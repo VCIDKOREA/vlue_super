@@ -9,6 +9,7 @@ import PasswordChangeSection from "./settings/PasswordChangeSection.jsx";
 import { isPasswordChangeCertPending } from "../lib/passwordChangeApi.js";
 import { sendAuthCode, EMAIL_AUTH_SUPPORT } from "../lib/emailAuthApi.js";
 import { UNREGISTERED_SNS_TOAST_MESSAGE } from "../lib/socialLoginPolicy.js";
+import { isVlueKidsApp } from "../lib/vlueKidsApp.js";
 
 const SAVED_ID_KEY = "vlue_saved_login_id";
 const SAVED_PASSWORD_KEY = "vlue_saved_login_password";
@@ -66,6 +67,7 @@ function LoginScreen({
   const [deviceEmailCode, setDeviceEmailCode] = useState("");
   const [deviceEmailHint, setDeviceEmailHint] = useState("");
   const [deviceConflict, setDeviceConflict] = useState(null);
+  const brandName = isVlueKidsApp() ? "VLUÉ Kids" : "VLUÉ";
 
   // 계정 복구 리다이렉트 진입 확인
   useEffect(() => {
@@ -321,13 +323,13 @@ function LoginScreen({
           <div className="flex w-full flex-col items-center px-1">
             <img
               src={VLUE_BRAND_LOGO}
-              alt="VLUÉ"
+              alt={brandName}
               width={56}
               height={56}
               className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-blue-900/10"
               draggable={false}
             />
-            <h1 className="mt-4 text-[26px] font-extrabold tracking-tight text-slate-900">VLUÉ</h1>
+            <h1 className="mt-4 text-[26px] font-extrabold tracking-tight text-slate-900">{brandName}</h1>
             <p className="mt-2 w-full max-w-[300px] text-center text-[13px] font-normal leading-snug text-slate-600 [text-wrap:pretty] [word-break:keep-all] sm:max-w-[320px] sm:text-[14px] sm:leading-relaxed">
               검증된 연결로 대화하고, 비즈니스를 이어갑니다.
             </p>
