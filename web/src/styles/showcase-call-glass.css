@@ -5263,6 +5263,11 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  cursor: grab;
+}
+.outgoing-call-logo__btn:active {
+  cursor: grabbing;
 }
 .outgoing-call-logo__mark-wrap {
   display: inline-flex;

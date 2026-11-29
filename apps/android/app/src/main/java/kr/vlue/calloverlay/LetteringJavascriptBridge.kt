@@ -205,6 +205,23 @@ class LetteringJavascriptBridge(
         }
     }
 
+    /**
+     * 발신 탭로고(중앙 로고) 창 위치를 드래그로 이동 — delta(px)만 반영.
+     * - absolute 좌표를 모르는 웹에서도 이동 가능하게 delta 방식만 제공한다.
+     * - BIG_PUSH + outgoing 단계에서만 적용 (서비스에서 가드).
+     */
+    @JavascriptInterface
+    fun updateOutgoingLogoFrameDelta(dx: String, dy: String) {
+        OverlayDebugLog.bridgeIn("updateOutgoingLogoFrameDelta", "dx=$dx dy=$dy")
+        try {
+            val dxi = dx.toFloatOrNull()?.toInt() ?: return
+            val dyi = dy.toFloatOrNull()?.toInt() ?: return
+            service.updateOutgoingLogoFrameDelta(dxi, dyi)
+        } catch (e: Exception) {
+            Log.e(TAG, "updateOutgoingLogoFrameDelta failed", e)
+        }
+    }
+
     @JavascriptInterface
     fun getScreenSizeJson(): String {
         val json = try {
@@ -454,6 +471,7 @@ class LetteringJavascriptBridge(
                 window.VlueLettering.restoreShowcaseOverlay = function(){ Android.restoreShowcaseOverlay(); };
                 window.VlueLettering.setMiniCaseVisibility = function(v){ Android.setMiniCaseVisibility(String(v||'VISIBLE')); };
                 window.VlueLettering.updateMiniOverlayFrame = function(x,y,w,h){ Android.updateMiniOverlayFrame(String(x),String(y),String(w),String(h)); };
+                window.VlueLettering.updateOutgoingLogoFrameDelta = function(dx,dy){ try{ Android.updateOutgoingLogoFrameDelta(String(dx||'0'), String(dy||'0')); }catch(e){} };
                 window.VlueLettering.getScreenSizeJson = function(){ return Android.getScreenSizeJson(); };
                 window.VlueLettering.setMicrophoneMute = function(v){ return Android.setMicrophoneMute(String(v)); };
                 window.VlueLettering.isMicrophoneMute = function(){ return Android.isMicrophoneMute(); };

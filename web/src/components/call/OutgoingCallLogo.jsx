@@ -1,8 +1,9 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { VlueNavLogoMark, useVlueLogoBlink } from "../VlueNavLogoMark.jsx";
 import VlueCyanVerifiedSeal from "../VlueCyanVerifiedSeal.jsx";
 import { OUTGOING_LOGO_TAP_HINT } from "../../lib/call/outgoingLogoLabel.js";
 import RollingIdentityLabel from "./RollingIdentityLabel.jsx";
+import { nativeGetScreenSize } from "../../lib/call/nativeCallControl.js";
 
 /** 발신 중앙 로고 — 화면 정중앙 타일 (과대 금지) */
 const OUTGOING_LOGO_SIZE = 48;
@@ -30,8 +31,29 @@ export default function OutgoingCallLogo({
   const shownLabels = rollLabels.length ? rollLabels : [OUTGOING_LOGO_TAP_HINT];
   const { blinkSeq, triggerBlink } = useVlueLogoBlink();
   const expandingRef = useRef(false);
+  const draggingRef = useRef(false);
+  const dragRef = useRef({
+    active: false,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0
+  });
+
+  const density = useMemo(() => {
+    const s = nativeGetScreenSize();
+    const d = Number(s?.d) || 1;
+    return d > 0 ? d : 1;
+  }, []);
+
+  const canDragWindow = useMemo(() => {
+    return Boolean(
+      window.VlueLettering?.updateOutgoingLogoFrameDelta ||
+        window.Android?.updateOutgoingLogoFrameDelta
+    );
+  }, []);
 
   const handleTap = useCallback(() => {
+    if (draggingRef.current) return;
     if (expandingRef.current) return;
     expandingRef.current = true;
     triggerBlink();
@@ -47,6 +69,78 @@ export default function OutgoingCallLogo({
     }, 420);
   }, [onExpand, triggerBlink]);
 
+  const nudgeOutgoingLogoFrame = useCallback(
+    (dxCssPx, dyCssPx) => {
+      if (!canDragWindow) return;
+      const dx = Math.round((Number(dxCssPx) || 0) * density);
+      const dy = Math.round((Number(dyCssPx) || 0) * density);
+      if (!dx && !dy) return;
+      try {
+        window.VlueLettering?.updateOutgoingLogoFrameDelta?.(String(dx), String(dy));
+        window.Android?.updateOutgoingLogoFrameDelta?.(String(dx), String(dy));
+      } catch {
+        /* ignore */
+      }
+    },
+    [canDragWindow, density]
+  );
+
+  const onPointerDown = useCallback(
+    (e) => {
+      if (!canDragWindow) return;
+      // Only drag in the Android overlay; keep default behavior on desktop/web.
+      if (typeof e?.pointerId !== "number") return;
+      dragRef.current.active = true;
+      dragRef.current.pointerId = e.pointerId;
+      dragRef.current.lastX = e.clientX || 0;
+      dragRef.current.lastY = e.clientY || 0;
+      draggingRef.current = false;
+      try {
+        e.currentTarget?.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    },
+    [canDragWindow]
+  );
+
+  const onPointerMove = useCallback(
+    (e) => {
+      if (!dragRef.current.active) return;
+      if (dragRef.current.pointerId !== e.pointerId) return;
+      const x = e.clientX || 0;
+      const y = e.clientY || 0;
+      const dx = x - dragRef.current.lastX;
+      const dy = y - dragRef.current.lastY;
+      dragRef.current.lastX = x;
+      dragRef.current.lastY = y;
+      if (!draggingRef.current) {
+        if (Math.abs(dx) + Math.abs(dy) < 3) return;
+        draggingRef.current = true;
+      }
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      nudgeOutgoingLogoFrame(dx, dy);
+    },
+    [nudgeOutgoingLogoFrame]
+  );
+
+  const endDrag = useCallback((e) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    dragRef.current.pointerId = null;
+    if (draggingRef.current) {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+      // Click may still fire on some devices; keep a short guard window.
+      window.setTimeout(() => {
+        draggingRef.current = false;
+      }, 120);
+      return;
+    }
+    draggingRef.current = false;
+  }, []);
+
   return (
     <div className="outgoing-call-logo" data-connected={connected ? "1" : "0"}>
       <button
@@ -54,6 +148,10 @@ export default function OutgoingCallLogo({
         className="outgoing-call-logo__btn"
         aria-label={`${topText} — 탭하면 바로 열립니다`}
         onClick={handleTap}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
       >
         <span className="outgoing-call-logo__top">
           <RollingIdentityLabel labels={shownLabels} className="outgoing-call-logo__name" />

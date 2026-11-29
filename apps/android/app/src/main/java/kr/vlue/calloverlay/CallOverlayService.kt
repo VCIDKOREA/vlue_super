@@ -4856,6 +4856,57 @@ class CallOverlayService : Service() {
     }
 
     /**
+     * 발신 탭로고(OUTGOING_LOGO) — 오버레이 창 위치를 delta(px)로 이동.
+     * - BIG_PUSH + outgoing 로고 단계에서만 적용한다.
+     * - WebView 내부 drag 로직이 창을 이동시켜 중앙 터치 블로킹을 피할 수 있게 한다.
+     */
+    fun updateOutgoingLogoFrameDelta(dxPx: Int, dyPx: Int) {
+        mainHandler.post {
+            if (dismissing ||
+                companion.state != OverlayState.BIG_PUSH ||
+                !currentOutgoing ||
+                outgoingExpandRequestedByUser
+            ) {
+                return@post
+            }
+            val wm = windowManager ?: return@post
+            val view = rootContainer ?: return@post
+            val params = layoutParams ?: return@post
+            val (sw, sh) = screenSizePx()
+
+            // Only the outgoing-logo window size should be moved here.
+            val w = params.width.takeIf { it > 0 } ?: dp(outgoingLogoWindowDp)
+            val h = params.height.takeIf { it > 0 } ?: dp(outgoingLogoWindowDp)
+
+            // Convert CENTER gravity offsets → TOP|START absolute coords on first drag.
+            if (params.gravity != (Gravity.TOP or Gravity.START)) {
+                val xAbs = ((sw - w) / 2 + params.x).coerceAtLeast(0)
+                val yAbs = ((sh - h) / 2 + params.y).coerceAtLeast(0)
+                params.gravity = Gravity.TOP or Gravity.START
+                params.x = xAbs
+                params.y = yAbs
+            }
+
+            val keep = dp(24)
+            val minX = keep - w
+            val maxX = sw - keep
+            val minY = statusBarHeightPx() + dp(8)
+            val maxY = sh - keep
+            val nextX = (params.x + dxPx).coerceIn(minX, maxX)
+            val nextY = (params.y + dyPx).coerceIn(minY, maxY)
+            if (nextX == params.x && nextY == params.y) return@post
+            params.x = nextX
+            params.y = nextY
+            params.format = PixelFormat.TRANSLUCENT
+            applyPassThroughTouchFlags(params)
+            try {
+                wm.updateViewLayout(view, params)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
      * Controller position → 단일 Window updateViewLayout.
      * Bridge/boolean fullscreen API가 상태를 밀어 넣지 않는다.
      */
