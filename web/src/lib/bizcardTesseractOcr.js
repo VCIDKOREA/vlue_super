@@ -77,11 +77,39 @@ export function preloadBizcardTesseract() {
 
 /**
  * @param {string} dataUrl
- * @returns {Promise<string>}
+ * @returns {Promise<{ text: string, blocks: { text: string, box: { x: number, y: number, w: number, h: number } }[] }>}
  */
 export async function runTesseractBizcardOcr(dataUrl) {
   if (!dataUrl) return "";
   const worker = await getWorker();
   const result = await worker.recognize(dataUrl);
-  return String(result?.data?.text || "").trim();
+  const text = String(result?.data?.text || "").trim();
+  const lines = Array.isArray(result?.data?.lines) ? result.data.lines : [];
+  let maxX = 1;
+  let maxY = 1;
+  for (const line of lines) {
+    maxX = Math.max(maxX, Number(line?.bbox?.x1) || 0);
+    maxY = Math.max(maxY, Number(line?.bbox?.y1) || 0);
+  }
+  const blocks = lines
+    .map((line) => {
+      const lineText = String(line?.text || "").trim();
+      const box = line?.bbox;
+      if (!lineText || !box) return null;
+      const x0 = Number(box.x0) || 0;
+      const y0 = Number(box.y0) || 0;
+      const x1 = Number(box.x1) || x0;
+      const y1 = Number(box.y1) || y0;
+      return {
+        text: lineText,
+        box: {
+          x: (x0 / maxX) * 100,
+          y: (y0 / maxY) * 100,
+          w: ((x1 - x0) / maxX) * 100,
+          h: ((y1 - y0) / maxY) * 100
+        }
+      };
+    })
+    .filter(Boolean);
+  return { text, blocks };
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
-import { sampleBizcardAlignment } from "../../lib/bizcardAutoDetect.js";
+import { sampleBizcardAlignment, sampleGuideHold } from "../../lib/bizcardAutoDetect.js";
 import { EMPTY_BIZCARD, structureBizcardScan } from "../../lib/bizcardStructuredScan.js";
 import { hasNativeDocumentOcr, runNativeDocumentOcr } from "../../lib/documentOcrBridge.js";
 import { hasNativePosOcr, runNativePosBillOcr } from "../../lib/posBillNativeOcr.js";
@@ -13,6 +13,7 @@ const CARD_ASPECT = 90 / 50;
 const MAX_AUTO_FAILS = 3;
 const DETECT_INTERVAL_MS = 280;
 const AUTO_COOLDOWN_MS = 2200;
+const MANUAL_FALLBACK_MS = 9000;
 
 const EMPTY_FIELDS = { ...EMPTY_BIZCARD };
 const EMPTY_TRUST = { score: 0, badge: "미확인", notes: [] };
@@ -23,19 +24,23 @@ const EMPTY_TRUST = { score: 0, badge: "미확인", notes: [] };
 async function runBizcardOcr(dataUrl) {
   if (hasNativeDocumentOcr()) {
     const res = await runNativeDocumentOcr(dataUrl);
-    if (res?.text?.trim()) return { text: res.text, engine: "native" };
+    if (res?.text?.trim()) {
+      return { text: res.text, engine: "native", blocks: Array.isArray(res.blocks) ? res.blocks : [] };
+    }
   }
   if (hasNativePosOcr()) {
     const text = await runNativePosBillOcr(dataUrl);
-    if (String(text || "").trim()) return { text: String(text), engine: "native" };
+    if (String(text || "").trim()) return { text: String(text), engine: "native", blocks: [] };
   }
   try {
-    const text = await runTesseractBizcardOcr(dataUrl);
-    if (text) return { text, engine: "tesseract" };
+    const read = await runTesseractBizcardOcr(dataUrl);
+    const text = typeof read === "string" ? read : read?.text;
+    const blocks = typeof read === "string" ? [] : read?.blocks || [];
+    if (text) return { text, engine: "tesseract", blocks };
   } catch {
     /* fall through */
   }
-  return { text: "", engine: "none" };
+  return { text: "", engine: "none", blocks: [] };
 }
 
 function captureCardFromVideo(video, frameEl, stageEl) {
@@ -111,6 +116,7 @@ function trustBadgeClass(badge) {
   if (badge === "DB 검증 완료") return "bg-emerald-600 text-white";
   if (badge === "위치 실존 확인") return "bg-blue-600 text-white";
   if (badge === "부분 일치") return "bg-amber-500 text-white";
+  if (badge === "기기 분류") return "bg-slate-800 text-white";
   return "bg-slate-500 text-white";
 }
 
@@ -127,6 +133,8 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
   const streamRef = useRef(null);
   const detectTimerRef = useRef(0);
   const historyRef = useRef([]);
+  const holdHistoryRef = useRef([]);
+  const cameraSinceRef = useRef(0);
   const autoBusyRef = useRef(false);
   const cooldownUntilRef = useRef(0);
   const scanCompleteRef = useRef(false);
@@ -140,6 +148,10 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
   const [fields, setFields] = useState(EMPTY_FIELDS);
   const [trust, setTrust] = useState(EMPTY_TRUST);
   const [rawOcr, setRawOcr] = useState("");
+  const [ocrBlocks, setOcrBlocks] = useState([]);
+  const [evidence, setEvidence] = useState(null);
+  const [scanStep, setScanStep] = useState("");
+  const [activePickField, setActivePickField] = useState("name");
   const [guideReady, setGuideReady] = useState(false);
   const [scanComplete, setScanComplete] = useState(false);
   const [autoFailCount, setAutoFailCount] = useState(0);
@@ -180,6 +192,7 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
         video.srcObject = stream;
         await video.play().catch(() => undefined);
       }
+      cameraSinceRef.current = Date.now();
       setCameraReady(true);
     } catch {
       setCameraError("카메라 권한이 필요합니다. 설정에서 카메라를 허용해 주세요.");
@@ -189,6 +202,8 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
 
   const resetScanSession = useCallback(() => {
     historyRef.current = [];
+    holdHistoryRef.current = [];
+    cameraSinceRef.current = 0;
     autoBusyRef.current = false;
     cooldownUntilRef.current = 0;
     scanCompleteRef.current = false;
@@ -197,6 +212,10 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
     setFields(EMPTY_FIELDS);
     setTrust(EMPTY_TRUST);
     setRawOcr("");
+    setOcrBlocks([]);
+    setEvidence(null);
+    setScanStep("");
+    setActivePickField("name");
     setOcrLoading(false);
     setSaving(false);
     setGuideReady(false);
@@ -231,18 +250,24 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
     async (dataUrl, { fromAuto = false } = {}) => {
       setPreviewUrl(dataUrl);
       setOcrLoading(true);
+      setScanStep("텍스트 읽는 중…");
       setFields(EMPTY_FIELDS);
       setRawOcr("");
+      setOcrBlocks([]);
+      setEvidence(null);
       setScanComplete(false);
       scanCompleteRef.current = false;
       stopCamera();
       try {
-        const { text, engine } = await runBizcardOcr(dataUrl);
+        const { text, engine, blocks } = await runBizcardOcr(dataUrl);
         setRawOcr(text);
-        const structured = await structureBizcardScan({ text, imageDataUrl: dataUrl });
+        setOcrBlocks(Array.isArray(blocks) ? blocks : []);
+        setScanStep("명함 필드 분류 · 외부 대조 중…");
+        const structured = await structureBizcardScan({ text, imageDataUrl: dataUrl, blocks });
         const next = structured.card;
         setFields(next);
         setTrust(structured.trust || EMPTY_TRUST);
+        setEvidence(structured.evidence || null);
         const filled = fieldsHaveData(next);
         if (filled) {
           setScanComplete(true);
@@ -299,6 +324,7 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
         }
       } finally {
         setOcrLoading(false);
+        setScanStep("");
         autoBusyRef.current = false;
         cooldownUntilRef.current = Date.now() + AUTO_COOLDOWN_MS;
       }
@@ -312,6 +338,8 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
       if (!video || !cameraReady || ocrLoading || scanCompleteRef.current) return;
       if (autoBusyRef.current) return;
       autoBusyRef.current = true;
+      historyRef.current = [];
+      holdHistoryRef.current = [];
       try {
         const dataUrl = captureCardFromVideo(video, frameRef.current, stageRef.current);
         await processImage(dataUrl, { fromAuto });
@@ -349,12 +377,23 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
           stageRef.current,
           historyRef.current
         );
-        setGuideReady(sample.aligned);
+        const hold = sampleGuideHold(
+          video,
+          frameRef.current,
+          stageRef.current,
+          holdHistoryRef.current
+        );
+        setGuideReady(sample.aligned || hold.present);
+        if (
+          !manualUnlocked &&
+          cameraSinceRef.current &&
+          Date.now() - cameraSinceRef.current >= MANUAL_FALLBACK_MS
+        ) {
+          setManualUnlocked(true);
+        }
 
-        if (sample.ready && !manualUnlocked) {
+        if ((sample.ready || hold.ready) && !manualUnlocked) {
           void captureNow({ fromAuto: true });
-        } else if (sample.ready && manualUnlocked) {
-          /* 수동 모드: 초록 가이드만, 자동 셔터 중지 */
         }
         tick();
       }, DETECT_INTERVAL_MS);
@@ -465,6 +504,33 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
     return "명함을 프레임에 맞추면 자동으로 촬영합니다";
   })();
 
+  const pickTargets = [
+    ["name", "이름"],
+    ["company", "회사"],
+    ["department", "부서"],
+    ["position", "직함"],
+    ["mobile", "휴대"],
+    ["tel", "유선"],
+    ["fax", "팩스"],
+    ["email", "이메일"],
+    ["address", "주소"],
+    ["website", "홈페이지"]
+  ];
+  const blockTexts = (() => {
+    const uniq = new Set();
+    const out = [];
+    for (const b of Array.isArray(ocrBlocks) ? ocrBlocks : []) {
+      const t = String(b?.text || "").trim();
+      if (!t) continue;
+      const key = t.replace(/\s+/g, " ");
+      if (uniq.has(key)) continue;
+      uniq.add(key);
+      out.push(key);
+      if (out.length >= 28) break;
+    }
+    return out;
+  })();
+
   return (
     <div className="fixed inset-0 z-[120] flex flex-col bg-slate-950 text-white">
       <header className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -537,10 +603,13 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
           </div>
         ) : null}
         {ocrLoading ? (
-          <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-xl bg-blue-600/90 px-3 py-2 text-[12px] font-bold">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            명함 구조 분석 중…
-          </div>
+          <>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-blue-500/20 to-transparent" />
+            <div className="absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-xl bg-blue-600/90 px-3 py-2 text-[12px] font-bold">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {scanStep || "명함 구조 분석 중…"}
+            </div>
+          </>
         ) : null}
         {scanComplete && canSave && !ocrLoading ? (
           <div className="absolute inset-x-4 bottom-4 rounded-xl bg-emerald-600/90 px-3 py-2 text-center text-[12px] font-bold">
@@ -561,8 +630,102 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
               명함을 맞추면 자동으로 읽고, 저장 전에 칸을 확인할 수 있습니다.
             </p>
           )}
+          {scanComplete && Array.isArray(trust.notes) && trust.notes.length ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+              <p className="text-[11px] font-black text-slate-700">대조/분석 피드백</p>
+              <ul className="mt-1 space-y-0.5 text-[11px] font-semibold text-slate-600">
+                {trust.notes.slice(0, 6).map((note, idx) => (
+                  <li key={idx} className="leading-snug">
+                    - {String(note)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {scanComplete ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-black text-slate-700">외부 정보 확인</p>
+                <a
+                  href={`https://search.naver.com/search.naver?query=${encodeURIComponent(fields.company || fields.name || "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-black text-sky-600"
+                >
+                  네이버 검색 열기
+                </a>
+              </div>
+              <div className="mt-1 space-y-1 text-[11px] font-semibold text-slate-600">
+                {evidence?.kakaoPlace?.name ? (
+                  <p>
+                    <span className="font-black text-slate-700">카카오</span> {evidence.kakaoPlace.name}
+                    {evidence.kakaoPlace.phone ? ` · ${evidence.kakaoPlace.phone}` : ""}
+                    {evidence.kakaoPlace.address ? ` · ${evidence.kakaoPlace.address}` : ""}
+                  </p>
+                ) : null}
+                {evidence?.naverPlace?.name ? (
+                  <p>
+                    <span className="font-black text-slate-700">네이버</span> {evidence.naverPlace.name}
+                    {evidence.naverPlace.phone ? ` · ${evidence.naverPlace.phone}` : ""}
+                    {evidence.naverPlace.address ? ` · ${evidence.naverPlace.address}` : ""}
+                  </p>
+                ) : null}
+                {Array.isArray(evidence?.directoryRows) && evidence.directoryRows.length ? (
+                  <p>
+                    <span className="font-black text-slate-700">공공 DB</span>{" "}
+                    {evidence.directoryRows[0]?.displayName || "결과"}
+                    {evidence.directoryRows[0]?.phone ? ` · ${evidence.directoryRows[0].phone}` : ""}
+                    {evidence.directoryRows[0]?.address ? ` · ${evidence.directoryRows[0].address}` : ""}
+                  </p>
+                ) : null}
+                {!evidence?.kakaoPlace?.name &&
+                !evidence?.naverPlace?.name &&
+                !(Array.isArray(evidence?.directoryRows) && evidence.directoryRows.length) ? (
+                  <p className="text-slate-500">연동/검색 결과가 없으면 “부분 일치/미확인”으로 표시될 수 있습니다.</p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
           {scanComplete ? (
             <>
+              {blockTexts.length ? (
+                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                  <p className="text-[11px] font-black text-slate-700">OCR 텍스트 조각을 눌러 칸 채우기</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {pickTargets.map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setActivePickField(key)}
+                        className={`rounded-full px-2 py-1 text-[11px] font-black ${
+                          activePickField === key ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {blockTexts.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setFields((prev) => {
+                            const cur = String(prev?.[activePickField] || "");
+                            const next = (cur ? `${cur} ${t}` : t).replace(/\s+/g, " ").trim();
+                            return { ...prev, [activePickField]: next };
+                          });
+                          onToast?.(`"${t.slice(0, 18)}" → ${pickTargets.find(([k]) => k === activePickField)?.[1] || activePickField}`);
+                        }}
+                        className="max-w-full rounded-lg bg-slate-900/5 px-2 py-1 text-left text-[11px] font-semibold text-slate-800 active:scale-[0.99]"
+                      >
+                        {t.length > 42 ? `${t.slice(0, 42)}…` : t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <FieldRow label="이름" value={fields.name} onChange={setField("name")} placeholder="홍길동" />
               <FieldRow label="회사" value={fields.company} onChange={setField("company")} placeholder="(주)회사명" />
               <FieldRow label="부서" value={fields.department} onChange={setField("department")} placeholder="없으면 비움" />
@@ -642,7 +805,6 @@ export default function BizcardScannerScreen({ open, onClose, onToast }) {
             ref={galleryRef}
             type="file"
             accept="image/*"
-            capture="environment"
             className="hidden"
             onChange={(e) => void onPickGallery(e)}
           />

@@ -132,3 +132,92 @@ export function sampleBizcardAlignment(video, frameEl, stageEl, history) {
 
   return { aligned, ready, rect };
 }
+
+const HOLD_FRAMES = 4;
+const HOLD_DRIFT = 8;
+const HOLD_MIN_VARIANCE = 120;
+
+function meanAbs(a, b) {
+  if (!a?.length || !b?.length || a.length !== b.length) return 99;
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 1) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
+/** 프레임 안 명함을 고정했는지. 외곽선을 못 잡아도 조준 유지면 촬영한다. */
+export function guideHoldReady(samples, need = HOLD_FRAMES, maxDrift = HOLD_DRIFT) {
+  if (!Array.isArray(samples) || samples.length < need) return false;
+  const recent = samples.slice(-need);
+  if (recent.some((sample) => !sample?.present || !sample.signature)) return false;
+  const base = recent[0].signature;
+  return recent.every((sample) => meanAbs(base, sample.signature) <= maxDrift);
+}
+
+/**
+ * 가이드 칸 내부를 작게 줄여 글자 대비와 흔들림을 본다.
+ * @returns {{ present: boolean, ready: boolean }}
+ */
+export function sampleGuideHold(video, frameEl, stageEl, history) {
+  const guide = guideFrameToVideoPercent(video, frameEl, stageEl);
+  const vw = video?.videoWidth || 0;
+  const vh = video?.videoHeight || 0;
+  if (!guide || vw < 32 || vh < 32) {
+    history.length = 0;
+    return { present: false, ready: false };
+  }
+
+  const sx = (guide.x / 100) * vw;
+  const sy = (guide.y / 100) * vh;
+  const sw = (guide.w / 100) * vw;
+  const sh = (guide.h / 100) * vh;
+  if (sw < 12 || sh < 12) {
+    history.length = 0;
+    return { present: false, ready: false };
+  }
+
+  const cols = 8;
+  const rows = 4;
+  const fineW = 64;
+  const fineH = 36;
+  const fine = document.createElement("canvas");
+  fine.width = fineW;
+  fine.height = fineH;
+  const coarse = document.createElement("canvas");
+  coarse.width = cols;
+  coarse.height = rows;
+  const fineCtx = fine.getContext("2d", { willReadFrequently: true });
+  const coarseCtx = coarse.getContext("2d", { willReadFrequently: true });
+  if (!fineCtx || !coarseCtx) return { present: false, ready: false };
+
+  try {
+    fineCtx.drawImage(video, sx, sy, sw, sh, 0, 0, fineW, fineH);
+    coarseCtx.drawImage(video, sx, sy, sw, sh, 0, 0, cols, rows);
+  } catch {
+    history.length = 0;
+    return { present: false, ready: false };
+  }
+  const pixels = fineCtx.getImageData(0, 0, fineW, fineH).data;
+  const blocks = coarseCtx.getImageData(0, 0, cols, rows).data;
+  let sum = 0;
+  let sumSq = 0;
+  const count = fineW * fineH;
+  for (let i = 0; i < count; i += 1) {
+    const luma = (pixels[i * 4] + pixels[i * 4 + 1] + pixels[i * 4 + 2]) / 3;
+    sum += luma;
+    sumSq += luma * luma;
+  }
+  const mean = sum / count;
+  const variance = sumSq / count - mean * mean;
+  const signature = [];
+  for (let i = 0; i < cols * rows; i += 1) {
+    signature.push(Math.round((blocks[i * 4] + blocks[i * 4 + 1] + blocks[i * 4 + 2]) / 3));
+  }
+  const present = variance >= HOLD_MIN_VARIANCE && mean > 18 && mean < 248;
+  if (!present) {
+    history.length = 0;
+    return { present: false, ready: false };
+  }
+  history.push({ present: true, signature });
+  if (history.length > HOLD_FRAMES) history.shift();
+  return { present: true, ready: guideHoldReady(history) };
+}
