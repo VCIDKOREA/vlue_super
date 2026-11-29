@@ -58,6 +58,7 @@ import { applyShowcaseStyleToCard } from "../../lib/showcase/applyShowcaseStyleT
 import { syncShowcaseTagsToServer, fetchShowcaseSearchPrivacy, saveShowcaseSearchPrivacy } from "../../lib/showcase/showcaseTagsApi.js";
 import { checkShowcaseLinkUri, WEB_RISK_BLOCK_MESSAGE } from "../../lib/showcase/webRiskLinkCheck.js";
 import { compressAndUploadMediaImageOrThrow } from "../../lib/mediaImageUpload.js";
+import { SHOWCASE_SHORT_VIDEO_MAX_BYTES, SHOWCASE_SHORT_VIDEO_MAX_SECONDS, uploadShowcaseShortVideoOrThrow } from "../../lib/showcase/showcaseShortVideoUpload.js";
 import { VLUE_SHOWCASE } from "../../lib/vlueBrandSpaces.js";
 import ShowcasePremiumGateModal from "./ShowcasePremiumGateModal.jsx";
 import ShowcaseBgmPicker from "./ShowcaseBgmPicker.jsx";
@@ -280,6 +281,10 @@ export default function ShowcaseStyleSettingsPanel({
   const [openBiz, setOpenBiz] = useState(false);
   const [openReactions, setOpenReactions] = useState(() => layout !== "webDesk");
   const [openSearch, setOpenSearch] = useState(false);
+  const [openShortVideo, setOpenShortVideo] = useState(false);
+  const [shortVideoBusy, setShortVideoBusy] = useState(false);
+  const [shortVideoProgress, setShortVideoProgress] = useState(0);
+  const shortVideoInputRef = useRef(null);
   const [expandedPageId, setExpandedPageId] = useState("");
   const settingsScrollRef = useRef(null);
   const previewPortalRef = useRef(null);
@@ -528,6 +533,65 @@ export default function ShowcaseStyleSettingsPanel({
       persist({ pages: nextPages });
     },
     [persist]
+  );
+
+  const currentShortVideo = useMemo(() => {
+    const sv = config?.gallery?.shortVideo;
+    if (!sv || typeof sv !== "object" || Array.isArray(sv)) return null;
+    const videoUrl = String(sv.videoUrl || "").trim();
+    if (!videoUrl) return null;
+    return {
+      videoUrl,
+      thumbnailUrl: String(sv.thumbnailUrl || "").trim(),
+      hasAudio: sv.hasAudio === true,
+      durationMs: Number(sv.durationMs) || 0,
+      sizeBytes: Number(sv.sizeBytes) || 0
+    };
+  }, [config?.gallery?.shortVideo]);
+
+  const openShortVideoFilePicker = useCallback(() => {
+    if (!shortVideoInputRef.current) return;
+    try {
+      shortVideoInputRef.current.click();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const removeShortVideo = useCallback(() => {
+    if (shortVideoBusy) return;
+    persist({ gallery: { ...(config.gallery || {}), shortVideo: null } });
+    notify("숏폼 영상을 제거했습니다. 「적용하기」를 눌러 저장하세요.");
+  }, [shortVideoBusy, persist, config.gallery, notify]);
+
+  const onShortVideoFileChange = useCallback(
+    async (e) => {
+      const input = e?.target;
+      const file = input?.files?.[0];
+      if (!file || shortVideoBusy) return;
+      setShortVideoBusy(true);
+      setShortVideoProgress(0);
+      try {
+        const uploaded = await uploadShowcaseShortVideoOrThrow(file, {
+          onProgress: (pct) => setShortVideoProgress(Number(pct) || 0),
+          thumbnail: { maxWidth: 720, maxHeight: 720 }
+        });
+        persist({ gallery: { ...(config.gallery || {}), shortVideo: uploaded } });
+        notify("숏폼 영상을 올렸습니다. 「적용하기」를 눌러 저장하세요.");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "숏폼 영상 업로드에 실패했습니다.";
+        notify(msg);
+      } finally {
+        try {
+          if (input) input.value = "";
+        } catch {
+          /* ignore */
+        }
+        setShortVideoBusy(false);
+        setShortVideoProgress(0);
+      }
+    },
+    [shortVideoBusy, persist, config.gallery, notify]
   );
 
   const applyMycasePickItems = useCallback(
@@ -1436,6 +1500,79 @@ export default function ShowcaseStyleSettingsPanel({
             onToast={onToast}
             coexistWithPreview={isWebDesk}
           />
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        className="showcase-profile-row showcase-profile-row--btn"
+        onClick={() => setOpenShortVideo((v) => !v)}
+      >
+        <span className="showcase-profile-row__label">
+          <span className="showcase-profile-row__label-text">
+            숏폼 영상 (6번째 슬롯)
+            <HelpTip text={`이미지(최대 5장) 뒤에 고정으로 표시됩니다. mp4 · 최대 ${SHOWCASE_SHORT_VIDEO_MAX_SECONDS}초 · ${Math.round(SHOWCASE_SHORT_VIDEO_MAX_BYTES / (1024 * 1024))}MB 이하`} />
+          </span>
+        </span>
+        <span className="showcase-profile-row__trail">
+          <span className="showcase-profile-row__value">{currentShortVideo ? "설정됨" : "미설정"}</span>
+          {openShortVideo ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </span>
+      </button>
+      {openShortVideo ? (
+        <div className="showcase-profile-nested">
+          <input
+            ref={shortVideoInputRef}
+            type="file"
+            accept="video/mp4,video/*"
+            style={{ display: "none" }}
+            onChange={onShortVideoFileChange}
+          />
+
+          {currentShortVideo ? (
+            <div style={{ display: "grid", gap: 10 }}>
+              <video
+                src={currentShortVideo.videoUrl}
+                poster={currentShortVideo.thumbnailUrl || undefined}
+                preload="metadata"
+                playsInline
+                controls
+                style={{ width: "100%", borderRadius: 12, background: "#000" }}
+              />
+              <div style={{ fontSize: 12, color: "rgba(15,23,42,0.8)", display: "grid", gap: 4 }}>
+                <div>길이: {currentShortVideo.durationMs ? `${Math.round(currentShortVideo.durationMs / 1000)}초` : "-"}</div>
+                <div>오디오: {currentShortVideo.hasAudio ? "있음" : "없음(무음)"} </div>
+                <div>용량: {currentShortVideo.sizeBytes ? `${Math.round(currentShortVideo.sizeBytes / (1024 * 1024))}MB` : "-"}</div>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="showcase-profile-btn"
+                  disabled={shortVideoBusy}
+                  onClick={openShortVideoFilePicker}
+                >
+                  {shortVideoBusy ? `업로드 중… ${shortVideoProgress || 0}%` : "영상 교체"}
+                </button>
+                <button
+                  type="button"
+                  className="showcase-profile-btn showcase-profile-btn--danger"
+                  disabled={shortVideoBusy}
+                  onClick={removeShortVideo}
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="showcase-profile-btn"
+              disabled={shortVideoBusy}
+              onClick={openShortVideoFilePicker}
+            >
+              {shortVideoBusy ? `업로드 중… ${shortVideoProgress || 0}%` : "숏폼 영상 업로드"}
+            </button>
+          )}
         </div>
       ) : null}
 

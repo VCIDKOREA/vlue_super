@@ -47,6 +47,17 @@ export {
  * @property {Array<{ id: string, emoji: string, x: number, y: number }>} [emojiStickers]
  */
 
+/** @typedef {Object} ShowcaseShortVideo
+ * @property {string} videoUrl
+ * @property {string} thumbnailUrl
+ * @property {boolean} hasAudio
+ * @property {number} durationMs
+ * @property {number} width
+ * @property {number} height
+ * @property {number} sizeBytes
+ * @property {string} mime
+ */
+
 /** @typedef {Object} ShowcaseStyleConfig */
 
 export function createDefaultShowcaseStyle() {
@@ -89,7 +100,9 @@ export function createDefaultShowcaseStyle() {
       }
     },
     gallery: {
-      photos: []
+      photos: [],
+      /** 숏폼 영상(최대 1개) — 항상 마지막(6번째) 슬롯 전용 */
+      shortVideo: null
     },
     richCustom: {
       fontFamily: "pretendard",
@@ -172,6 +185,23 @@ export function createDefaultShowcaseStyle() {
   };
 }
 
+function normalizeShortVideo(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const videoUrl = String(raw.videoUrl || raw.url || "").trim();
+  const thumbnailUrl = String(raw.thumbnailUrl || raw.thumbUrl || raw.posterUrl || "").trim();
+  if (!videoUrl) return null;
+  return {
+    videoUrl,
+    thumbnailUrl,
+    hasAudio: raw.hasAudio === true,
+    durationMs: Math.max(0, Number(raw.durationMs) || 0),
+    width: Math.max(0, Number(raw.width) || 0),
+    height: Math.max(0, Number(raw.height) || 0),
+    sizeBytes: Math.max(0, Number(raw.sizeBytes) || 0),
+    mime: String(raw.mime || "video/mp4").trim() || "video/mp4"
+  };
+}
+
 function mergeDeep(defaults, parsed) {
   return {
     ...defaults,
@@ -182,7 +212,10 @@ function mergeDeep(defaults, parsed) {
       youtube: { ...defaults.bgm.youtube, ...parsed?.bgm?.youtube },
       soundcloud: { ...defaults.bgm.soundcloud, ...parsed?.bgm?.soundcloud }
     },
-    gallery: { photos: parsed?.gallery?.photos || defaults.gallery.photos },
+    gallery: {
+      photos: parsed?.gallery?.photos || defaults.gallery.photos,
+      shortVideo: normalizeShortVideo(parsed?.gallery?.shortVideo) || defaults.gallery.shortVideo
+    },
     richCustom: { ...defaults.richCustom, ...parsed?.richCustom },
     commercial: {
       ...defaults.commercial,

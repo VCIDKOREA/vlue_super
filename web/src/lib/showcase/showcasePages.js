@@ -197,7 +197,8 @@ export function syncLegacyFieldsFromPages(config) {
     ...config,
     pages,
     styleType,
-    gallery: { photos: allCustomPhotos.slice(0, SHOWCASE_MAX_PHOTOS_PER_PAGE) },
+    /* gallery는 레거시/일부 UI 호환용. 숏폼 영상(gallery.shortVideo)은 유지해야 한다. */
+    gallery: { ...(config.gallery || {}), photos: allCustomPhotos.slice(0, SHOWCASE_MAX_PHOTOS_PER_PAGE) },
     richCustom: firstCustom?.richCustom || config.richCustom,
     caseTheme: firstCustom?.caseTheme || config.caseTheme,
     commercial: {

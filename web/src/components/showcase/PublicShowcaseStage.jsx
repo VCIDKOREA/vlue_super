@@ -22,8 +22,18 @@ function styleHasMedia(style) {
   ) {
     return true;
   }
-  const gallery = style.gallery?.photos;
-  return Array.isArray(gallery) && gallery.some((ph) => String(ph?.url || "").startsWith("http"));
+  const gallery = style.gallery;
+  const photos = gallery?.photos;
+  if (Array.isArray(photos) && photos.some((ph) => String(ph?.url || "").startsWith("http"))) return true;
+  const shortVideoUrl =
+    gallery &&
+    typeof gallery === "object" &&
+    gallery.shortVideo &&
+    typeof gallery.shortVideo === "object" &&
+    !Array.isArray(gallery.shortVideo)
+      ? String(gallery.shortVideo.videoUrl || "").trim()
+      : "";
+  return Boolean(shortVideoUrl);
 }
 
 /**

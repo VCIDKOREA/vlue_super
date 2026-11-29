@@ -353,11 +353,38 @@ export default function ShowcaseCallCarousel({
   }, [suppressBgm, styleConfig, previewMode, scrollEnabled, muteForLiveCall, setPlaybackPhase]);
 
   const galleryPagePhotos = useMemo(() => {
-    return (Array.isArray(photos) ? photos : [])
+    const srcPhotos =
+      Array.isArray(photos) && photos.length
+        ? photos
+        : Array.isArray(styleConfig?.gallery?.photos)
+          ? styleConfig.gallery.photos
+          : [];
+
+    const picked = srcPhotos
       .filter((p) => p?.url)
       .slice(0, photosPerPage)
       .map((p) => pickPhotoSlideFields(p));
-  }, [photos, photosPerPage]);
+
+    const sv = styleConfig?.gallery?.shortVideo;
+    const svUrl =
+      sv && typeof sv === "object" && !Array.isArray(sv) ? String(sv.videoUrl || "").trim() : "";
+    if (svUrl) {
+      const thumb =
+        sv && typeof sv === "object" && !Array.isArray(sv) ? String(sv.thumbnailUrl || "").trim() : "";
+      picked.push({
+        id: "showcase-short-video",
+        url: thumb,
+        caption: "",
+        videoUrl: svUrl,
+        hasVideoContent: true,
+        isShortVideo: true,
+        hasAudio: sv?.hasAudio === true,
+        durationMs: Number(sv?.durationMs) || 0
+      });
+    }
+
+    return picked;
+  }, [photos, photosPerPage, styleConfig?.gallery?.photos, styleConfig?.gallery?.shortVideo]);
 
   const contentPages = useMemo(() => {
     const raw = Array.isArray(styleConfig?.pages) ? styleConfig.pages : [];

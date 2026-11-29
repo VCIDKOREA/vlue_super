@@ -41,6 +41,16 @@ export function styleHasShowcaseMedia(style) {
     if (meaningful) return true;
   }
   if (Array.isArray(style.gallery?.photos) && style.gallery.photos.length > 0) return true;
+  if (
+    style.gallery &&
+    typeof style.gallery === "object" &&
+    style.gallery.shortVideo &&
+    typeof style.gallery.shortVideo === "object" &&
+    !Array.isArray(style.gallery.shortVideo) &&
+    String(style.gallery.shortVideo.videoUrl || "").trim()
+  ) {
+    return true;
+  }
   const bgm = style.bgm;
   if (bgm && typeof bgm === "object") {
     if (String(bgm.audioUrl || "").trim()) return true;
@@ -97,6 +107,16 @@ export function styleHasRegisteredShowcase(style) {
     }
   }
   if (Array.isArray(style.gallery?.photos) && style.gallery.photos.some((photo) => photo?.url)) {
+    return true;
+  }
+  if (
+    style.gallery &&
+    typeof style.gallery === "object" &&
+    style.gallery.shortVideo &&
+    typeof style.gallery.shortVideo === "object" &&
+    !Array.isArray(style.gallery.shortVideo) &&
+    String(style.gallery.shortVideo.videoUrl || "").trim()
+  ) {
     return true;
   }
   return false;

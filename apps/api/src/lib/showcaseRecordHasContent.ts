@@ -21,6 +21,12 @@ function photoListHasUrl(raw: unknown): boolean {
   });
 }
 
+function shortVideoHasUrl(raw: unknown): boolean {
+  const v = asObj(raw);
+  if (!v) return false;
+  return filled(v.videoUrl) || filled(v.url);
+}
+
 /** 빈 페이지 껍데기는 기록이 아니다. 사진·본문·링크·음악이 있어야 한다. */
 function pageHasSubstance(raw: unknown): boolean {
   const page = asObj(raw);
@@ -44,6 +50,7 @@ export function showcaseRecordHasContent(raw: unknown): boolean {
   if (Array.isArray(style.pages) && style.pages.some(pageHasSubstance)) return true;
   const gallery = asObj(style.gallery) || {};
   if (photoListHasUrl(gallery.photos)) return true;
+  if (shortVideoHasUrl(gallery.shortVideo)) return true;
   const commercial = asObj(style.commercial) || {};
   const outlinks = asObj(commercial.outlinks) || {};
   if (Object.values(outlinks).some((v) => filled(v))) return true;

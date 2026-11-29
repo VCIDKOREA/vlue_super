@@ -46,6 +46,9 @@ export function ShowcaseBgmProvider({ children }) {
   const playOrderPosRef = useRef(0);
   const advanceTrackRef = useRef(() => {});
   const backgroundPausedRef = useRef(false);
+  /** 외부(영상 등)에서 BGM을 위치 보존으로 잠깐 멈춤 */
+  const externalPausedRef = useRef(false);
+  const externalPausedOwnerRef = useRef("");
   const [phase, setPhase] = useState("idle");
   const [styleConfig, setStyleConfig] = useState(null);
   const [userMuted, setUserMuted] = useState(false);
@@ -131,6 +134,8 @@ export function ShowcaseBgmProvider({ children }) {
 
   const applyIdleHard = useCallback(() => {
     backgroundPausedRef.current = false;
+    externalPausedRef.current = false;
+    externalPausedOwnerRef.current = "";
     visitKeyRef.current = "";
     setVisitSessionKey("");
     ownerRef.current = "";
@@ -325,6 +330,11 @@ export function ShowcaseBgmProvider({ children }) {
       return undefined;
     }
 
+    if (externalPausedRef.current) {
+      el.pause();
+      return undefined;
+    }
+
     if (alreadyPlaying) return undefined;
 
     /* settings_preview 는 setPlaybackPhase→tryPlayNow 가 제스처 안에서 이미 play 함.
@@ -398,6 +408,65 @@ export function ShowcaseBgmProvider({ children }) {
       window.removeEventListener("pageshow", resumeFromBackground);
     };
   }, [cancelFade, ensureAudioEl, resolveUrlFromConfig, tryPlayNow]);
+
+  /**
+   * 영상(숏폼) 등에서 "BGM 위치 보존"이 필요할 때 사용.
+   * - stop/idle 처럼 currentTime=0으로 리셋하지 않는다.
+   * - setPlaybackPhase를 바꾸지 않고, 자동 재생 효과(useEffect)도 막는다.
+   */
+  const pauseKeepPosition = useCallback(
+    (opts = {}) => {
+      const owner = opts.owner != null ? String(opts.owner) : "";
+      const steal = Boolean(opts.steal);
+      if (ownerRef.current === "settings" && owner !== "settings" && !steal) return false;
+      if (owner && ownerRef.current && ownerRef.current !== owner && !steal) return false;
+      if (!owner && ownerRef.current && ownerRef.current !== "settings" && !steal) return false;
+
+      cancelFade();
+      externalPausedRef.current = true;
+      externalPausedOwnerRef.current = owner || ownerRef.current || "";
+      const el = audioRef.current;
+      if (el) {
+        el.pause();
+        setAudioPlaying(false);
+      }
+      return true;
+    },
+    [cancelFade]
+  );
+
+  const resumeKeepPosition = useCallback(
+    async (opts = {}) => {
+      const owner = opts.owner != null ? String(opts.owner) : "";
+      const steal = Boolean(opts.steal);
+      if (!externalPausedRef.current) return false;
+      if (
+        owner &&
+        externalPausedOwnerRef.current &&
+        externalPausedOwnerRef.current !== owner &&
+        !steal
+      ) {
+        return false;
+      }
+      externalPausedRef.current = false;
+      if (steal) externalPausedOwnerRef.current = owner || "";
+
+      const p = phaseRef.current;
+      if (p !== "preview" && p !== "replay" && p !== "settings_preview") return true;
+      if (userMutedRef.current) return true;
+      ensureAudioEl();
+      const url = resolveUrlFromConfig(
+        styleConfigRef.current,
+        visitKeyRef.current,
+        safeIndexRef.current
+      );
+      if (!url) return true;
+      const ok = await tryPlayNow(url, resolveBgmVolumeGain(styleConfigRef.current));
+      setAudioPlaying(Boolean(ok));
+      return true;
+    },
+    [ensureAudioEl, resolveUrlFromConfig, tryPlayNow]
+  );
 
   const bumpPlayEpoch = useCallback(() => {
     playEpochRef.current += 1;
@@ -877,6 +946,8 @@ export function ShowcaseBgmProvider({ children }) {
       bindBgmPeerDisplay,
       unlockFromUserGesture,
       unlockAudioGesture,
+      pauseKeepPosition,
+      resumeKeepPosition,
       previewInSettings,
       stopSettingsPreview,
       hushMainAudio,
@@ -906,6 +977,8 @@ export function ShowcaseBgmProvider({ children }) {
       bindBgmPeerDisplay,
       unlockFromUserGesture,
       unlockAudioGesture,
+      pauseKeepPosition,
+      resumeKeepPosition,
       previewInSettings,
       stopSettingsPreview,
       hushMainAudio,
@@ -934,6 +1007,8 @@ export function useShowcaseBgm() {
       setPlaybackPhase: () => {},
       unlockFromUserGesture: () => {},
       unlockAudioGesture: () => {},
+      pauseKeepPosition: () => false,
+      resumeKeepPosition: () => Promise.resolve(false),
       effectiveMuted: true,
       canToggleMute: false,
       toggleMute: () => {},

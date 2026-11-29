@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ShowcasePhotoTextOverlay from "./ShowcasePhotoTextOverlay.jsx";
+import { useShowcaseBgm } from "../../context/ShowcaseBgmContext.jsx";
 
 const FALLBACK_SPONSOR_VIDEO_URL =
   "https://videos.pexels.com/video-files/855828/855828-hd_1920_1080_30fps.mp4";
@@ -238,6 +239,79 @@ function SponsorAdVideoPlayer({ src }) {
 }
 
 /**
+ * 숏폼(Showcase 마지막 슬롯) 전용 플레이어
+ * - preload=metadata: 이미지 구간에서 불필요한 대용량 다운로드 방지
+ * - hasAudio=false: muted로 자동재생 가능성을 높이고, BGM을 유지하도록 상위에서 처리
+ */
+function ShowcaseShortVideoPlayer({ src, poster, hasAudio }) {
+  const ref = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [playError, setPlayError] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    setReady(false);
+    setPlayError(false);
+    const onLoaded = () => setReady(true);
+    const onErr = () => setPlayError(true);
+    el.addEventListener("loadedmetadata", onLoaded);
+    el.addEventListener("error", onErr);
+    return () => {
+      el.removeEventListener("loadedmetadata", onLoaded);
+      el.removeEventListener("error", onErr);
+      try {
+        el.pause();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [src]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        // autoplay best-effort; if blocked, controls allow user gesture play.
+        await el.play();
+      } catch {
+        if (!cancelled) setPlayError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return (
+    <div className="showcase-media-page__video">
+      <video
+        ref={ref}
+        className="showcase-media-page__video-el"
+        src={src}
+        poster={poster || undefined}
+        preload="metadata"
+        playsInline
+        controls
+        muted={!hasAudio}
+      />
+      {!ready && !playError ? (
+        <div className="showcase-media-page__video-hint" aria-hidden>
+          영상 불러오는 중…
+        </div>
+      ) : null}
+      {playError ? (
+        <div className="showcase-media-page__video-hint" aria-hidden>
+          재생을 눌러주세요
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * 쇼케이스 한 페이지 — 최대 20장 사진을 VLUÉ 카드로 표시 (공식 Instagram 임베드 없음)
  * media_url 은 API/메타데이터 URL을 그대로 img src 에 사용 (파일 저장 없음)
  * 좌우 스와이프·화살표로 사진 전환 · 사진 위 텍스트 오버레이
@@ -248,6 +322,7 @@ export default function ShowcaseMediaPage({
   onImageError,
   onDoubleTap
 }) {
+  const { pauseKeepPosition, resumeKeepPosition } = useShowcaseBgm();
   const list = (Array.isArray(photos) ? photos : [])
     .map((p) => ({
       id: String(p?.id || p?.url || "").trim(),
@@ -270,7 +345,9 @@ export default function ShowcaseMediaPage({
       accentColor: p?.accentColor,
       specs: Array.isArray(p?.specs) ? p.specs : [],
       videoUrl: p?.videoUrl || "",
-      hasVideoContent: Boolean(p?.videoUrl || p?.hasVideoContent)
+      hasVideoContent: Boolean(p?.videoUrl || p?.hasVideoContent),
+      isShortVideo: Boolean(p?.isShortVideo),
+      hasAudio: p?.hasAudio === true
     }))
     .filter((p) => p.url || p.videoUrl)
     .slice(0, 20);
@@ -425,6 +502,28 @@ export default function ShowcaseMediaPage({
   const atStart = safeIndex <= 0;
   const atEnd = safeIndex >= list.length - 1;
 
+  // 숏폼(마지막 슬롯): 오디오가 있으면 BGM 위치 보존 pause → 이미지로 돌아오면 resume
+  const prevWasShortVideoRef = useRef(false);
+  const bgmPausedByShortVideoRef = useRef(false);
+  useEffect(() => {
+    const isShort = Boolean(current?.isShortVideo && current?.videoUrl);
+    if (isShort) {
+      prevWasShortVideoRef.current = true;
+      if (current?.hasAudio) {
+        const ok = pauseKeepPosition?.({ owner: "short-video", steal: true });
+        bgmPausedByShortVideoRef.current = Boolean(ok);
+      } else {
+        bgmPausedByShortVideoRef.current = false;
+      }
+      return;
+    }
+    if (prevWasShortVideoRef.current && bgmPausedByShortVideoRef.current) {
+      resumeKeepPosition?.({ owner: "short-video", steal: true });
+    }
+    prevWasShortVideoRef.current = false;
+    bgmPausedByShortVideoRef.current = false;
+  }, [current?.id, current?.isShortVideo, current?.videoUrl, current?.hasAudio, pauseKeepPosition, resumeKeepPosition]);
+
   return (
     <div
       className={`showcase-media-page${canSwipe ? " showcase-media-page--swipeable" : ""}`}
@@ -444,13 +543,19 @@ export default function ShowcaseMediaPage({
       }}
     >
       <div className="showcase-media-page__frame bg-black flex items-center justify-center overflow-hidden">
-        {current.isAdMobSponsor || current.videoUrl ? (
+        {current.isAdMobSponsor || (current.videoUrl && !current.isShortVideo) ? (
           <SponsorAdVideoPlayer
             src={
               current.videoUrl && !current.videoUrl.includes("commondatastorage.googleapis.com")
                 ? current.videoUrl
                 : (current.url && current.url.endsWith(".mp4") ? current.url : FALLBACK_SPONSOR_VIDEO_URL)
             }
+          />
+        ) : current.videoUrl && current.isShortVideo ? (
+          <ShowcaseShortVideoPlayer
+            src={current.videoUrl}
+            poster={current.url}
+            hasAudio={current.hasAudio}
           />
         ) : (
           <>

@@ -128,6 +128,14 @@ export function showcaseStyleHasContent(style) {
   const photos = Array.isArray(style.gallery?.photos)
     ? style.gallery.photos.filter((ph) => String(ph?.url || ph || "").trim()).length
     : 0;
+  const hasShortVideo = Boolean(
+    style.gallery &&
+      typeof style.gallery === "object" &&
+      style.gallery.shortVideo &&
+      typeof style.gallery.shortVideo === "object" &&
+      !Array.isArray(style.gallery.shortVideo) &&
+      String(style.gallery.shortVideo.videoUrl || "").trim()
+  );
   const pagePhotos = Array.isArray(style.pages) ? style.pages.some(pageHasSubstance) : false;
   const outlinks = style.commercial?.outlinks || {};
   const hasOutlink = Object.values(outlinks).some((v) => String(v || "").trim());
@@ -140,6 +148,7 @@ export function showcaseStyleHasContent(style) {
     (style.bgm?.mode && style.bgm.mode !== "none");
   return (
     photos > 0 ||
+    hasShortVideo ||
     pagePhotos ||
     hasOutlink ||
     links > 0 ||

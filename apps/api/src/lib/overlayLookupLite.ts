@@ -66,12 +66,16 @@ export function buildOverlayShowcaseStyleStubFromJson(
   if (!live || typeof live !== "object" || Array.isArray(live)) return null;
   const s = live as Record<string, unknown>;
   const idc = s.includeDigitalCard;
-  const gallery = s.gallery as { photos?: unknown } | undefined;
-  const hasGallery =
+  const gallery = s.gallery as { photos?: unknown; shortVideo?: unknown } | undefined;
+  const hasGallery = Boolean(
     !!gallery &&
-    typeof gallery === "object" &&
-    Array.isArray(gallery.photos) &&
-    gallery.photos.length > 0;
+      typeof gallery === "object" &&
+      ((Array.isArray(gallery.photos) && gallery.photos.length > 0) ||
+        (gallery.shortVideo &&
+          typeof gallery.shortVideo === "object" &&
+          !Array.isArray(gallery.shortVideo) &&
+          String((gallery.shortVideo as Record<string, unknown>).videoUrl || "").trim().length > 0))
+  );
   const bgmObj =
     s.bgm && typeof s.bgm === "object" && !Array.isArray(s.bgm)
       ? (s.bgm as Record<string, unknown>)
@@ -81,7 +85,7 @@ export function buildOverlayShowcaseStyleStubFromJson(
     (String(bgmObj.audioUrl || "").trim().length > 0 ||
       (Array.isArray(bgmObj.playlist) && bgmObj.playlist.length > 0));
   return buildOverlayShowcaseStyleFromRow({
-    include_digital_card: idc === true || idc === false ? idc : null,
+    include_digital_card: typeof idc === "boolean" ? idc : null,
     show_broadcast_name: s.showBroadcastName === false ? false : true,
     has_pages: Array.isArray(s.pages) && s.pages.length > 0,
     has_gallery: hasGallery,
@@ -147,6 +151,16 @@ export async function loadOverlayShowcaseStyleLite(
             '[]'::jsonb
           )
         ) > 0
+        OR NULLIF(
+          TRIM(
+            COALESCE(
+              showcase_live_style_json->'gallery'->'shortVideo'->>'videoUrl',
+              showcase_style_json->'gallery'->'shortVideo'->>'videoUrl',
+              ''
+            )
+          ),
+          ''
+        ) IS NOT NULL
       ) AS has_gallery,
       (
         NULLIF(
