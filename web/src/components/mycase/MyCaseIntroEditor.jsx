@@ -113,10 +113,6 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
           rows={4}
           placeholder="케이스 소개글 또는 링크를 입력하세요"
           onChange={(e) => onDraftChange(e.target.value)}
-          onBlur={() => {
-            const text = String(draft || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_LEN);
-            if (text && text !== saved.trim()) persist(text);
-          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -128,6 +124,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
           <button
             type="button"
             className="ig-mycase__intro-btn ig-mycase__intro-btn--primary"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => persist(draft)}
           >
             확인
@@ -136,6 +133,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
             <button
               type="button"
               className="ig-mycase__intro-btn"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 writeDraft("");
                 setDraft(saved);
@@ -188,6 +186,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
         <button
           type="button"
           className="ig-mycase__intro-btn"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setDraft(saved);
             setEditing(true);
@@ -198,6 +197,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
         <button
           type="button"
           className="ig-mycase__intro-btn ig-mycase__intro-btn--danger"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => persist("")}
         >
           삭제
