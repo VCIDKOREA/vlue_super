@@ -31,7 +31,7 @@ import { buildUserLetteringCard } from "../../lib/letteringBizcardProfile.js";
 import { resolveDccTitlePhotoUrl } from "../../lib/letteringCardNormalize.js";
 import { LETTERING_BIZCARD_CHANGED_EVENT, photoFocusToCss } from "../../lib/letteringBizcardStorage.js";
 import { readDigitalCardActive } from "../../lib/bizcardAccountSync.js";
-import { readStatusMessage } from "../../lib/vlueAppSettings.js";
+import { MYCASE_INTRO_CHANGED_EVENT, readMyCaseIntro } from "../../lib/mycase/mycaseIntroStorage.js";
 import {
   isBroadcastStoryUnseen,
   markBroadcastStorySeen
@@ -165,7 +165,7 @@ export default function MyCaseGrid({
   const [busyId, setBusyId] = useState(null);
   const [manageMode, setManageMode] = useState(false);
   const [storySeenTick, setStorySeenTick] = useState(0);
-  const [statusMessage, setStatusMessage] = useState(() => (isMine ? readStatusMessage() : ""));
+  const [statusMessage, setStatusMessage] = useState(() => (isMine ? readMyCaseIntro() : ""));
   const sentinelRef = useRef(null);
   const toastRef = useRef(onToast);
   const initialLoadDoneRef = useRef(false);
@@ -205,10 +205,14 @@ export default function MyCaseGrid({
 
   useEffect(() => {
     if (!isMine) return undefined;
-    const sync = () => setStatusMessage(readStatusMessage());
+    const sync = () => setStatusMessage(readMyCaseIntro());
     sync();
-    window.addEventListener("vlue-app-settings-changed", sync);
-    return () => window.removeEventListener("vlue-app-settings-changed", sync);
+    window.addEventListener(MYCASE_INTRO_CHANGED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(MYCASE_INTRO_CHANGED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, [isMine]);
 
   useEffect(() => {

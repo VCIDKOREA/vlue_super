@@ -53,7 +53,9 @@ const CONTENT_KEYS = new Set([
   "vlue_membership_kind",
   "vlue_membership_tier",
   "vlue_company_locked",
-  "vlue_mycase_live_broadcast_v1"
+  "vlue_mycase_live_broadcast_v1",
+  /** 케이스함 소개글(전용 키) — 같은 계정 재입장에서 지우면 다시 입력해야 한다 */
+  "vlue_mycase_intro_v1"
 ]);
 
 const SESSION_IDENTITY_KEYS = [

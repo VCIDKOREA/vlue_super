@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { writeAppSettings } from "../../lib/vlueAppSettings.js";
+import { writeMyCaseIntro } from "../../lib/mycase/mycaseIntroStorage.js";
 import {
   clipIntroLines,
   introNeedsMoreLines,
@@ -79,7 +79,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
       }
       writeDraft("");
       if (text !== String(savedRef.current || "").trim()) {
-        writeAppSettings({ statusMessage: text });
+        writeMyCaseIntro(text);
         onSavedRef.current?.(text);
       }
     };
@@ -91,7 +91,7 @@ export default function MyCaseIntroEditor({ value = "", onSaved }) {
       .trim()
       .slice(0, MAX_LEN);
     writeDraft("");
-    writeAppSettings({ statusMessage: normalized });
+    writeMyCaseIntro(normalized);
     onSaved?.(normalized);
     setEditing(!normalized);
     setDraft(normalized);

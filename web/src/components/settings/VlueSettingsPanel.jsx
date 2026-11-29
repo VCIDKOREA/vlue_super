@@ -5,6 +5,7 @@ import {
   writeAppSettings,
   applyAppSettingsToDocument
 } from "../../lib/vlueAppSettings.js";
+import { readMyCaseIntro, writeMyCaseIntro } from "../../lib/mycase/mycaseIntroStorage.js";
 import {
   getLegalName,
   getMemberHandle,
@@ -345,9 +346,9 @@ export default function VlueSettingsPanel({
     if (subView === "profileManage") {
       setChatNickInput(readChatNickname());
       setFeedNickInput(readFeedNickname());
-      setStatusInput(settings.statusMessage || "");
+      setStatusInput(readMyCaseIntro());
     }
-  }, [subView, settings.statusMessage]);
+  }, [subView]);
 
   const headText = isDarkMode ? "text-gray-100" : "text-gray-900";
   const boxClass = isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-gray-100 bg-white";
@@ -453,7 +454,7 @@ export default function VlueSettingsPanel({
                 chat: v1AppShell.chat ? chatNickInput : readChatNickname(),
                 feed: feedNickInput
               });
-              patchSettings({ statusMessage: statusInput.trim() });
+              writeMyCaseIntro(statusInput.trim());
               showSettingNotice?.("프로필이 저장되었습니다.");
             }}
             className="mt-4 w-full rounded-xl bg-blue-600 py-2.5 text-[13px] font-black text-white"
