@@ -18,6 +18,13 @@ export type BizcardTrust = {
   notes: string[];
 };
 
+export type BizcardTrustEvidence = {
+  directoryRows?: Array<{ displayName?: string | null; phone?: string | null; address?: string | null }>;
+  kakaoPlace?: { name?: string | null; phone?: string | null; address?: string | null } | null;
+  naverPlace?: { name?: string | null; phone?: string | null; address?: string | null; link?: string | null } | null;
+  publicStore?: { name?: string | null; phone?: string | null; address?: string | null } | null;
+};
+
 function digits(raw: string | null | undefined) {
   return String(raw || "").replace(/\D/g, "");
 }
@@ -120,7 +127,9 @@ export function decideBizcardTrust(input: {
   };
 }
 
-export async function scoreBizcardTrust(card: BizcardFields): Promise<BizcardTrust> {
+export async function scoreBizcardTrustDetail(
+  card: BizcardFields
+): Promise<{ trust: BizcardTrust; evidence: BizcardTrustEvidence }> {
   const company = card.company || "";
   const tel = card.tel || "";
   const address = card.address || "";
@@ -157,7 +166,7 @@ export async function scoreBizcardTrust(card: BizcardFields): Promise<BizcardTru
     (place && addressClose(address, place.road_address || place.address)) ||
       (naverItem && addressClose(address, naverItem.roadAddress || naverItem.address))
   );
-  return decideBizcardTrust({
+  const trust = decideBizcardTrust({
     dbPhone: dbPhone || Boolean(store && phonesClose(tel, store.telephone) && namesClose(company, store.storeName)),
     dbName: dbName || Boolean(store && namesClose(company, store.storeName)),
     dbAddress,
@@ -167,4 +176,39 @@ export async function scoreBizcardTrust(card: BizcardFields): Promise<BizcardTru
     publicStore: Boolean(store && namesClose(company, store.storeName)),
     phoneHint: phoneHit && !dbPhone
   });
+  const evidence: BizcardTrustEvidence = {
+    directoryRows: directoryRows.slice(0, 3).map((row) => ({
+      displayName: row.displayName || null,
+      phone: row.phoneE164 || row.phoneDigits || null,
+      address: row.address || null
+    })),
+    kakaoPlace: place
+      ? {
+          name: place.place_name || null,
+          phone: place.telephone || null,
+          address: place.road_address || place.address || null
+        }
+      : null,
+    naverPlace: naverItem
+      ? {
+          name: naverItem.title || null,
+          phone: naverItem.telephone || null,
+          address: naverItem.roadAddress || naverItem.address || null,
+          link: (naverItem as unknown as { link?: string }).link || null
+        }
+      : null,
+    publicStore: store
+      ? {
+          name: store.storeName || null,
+          phone: store.telephone || null,
+          address: store.address || null
+        }
+      : null
+  };
+  return { trust, evidence };
+}
+
+export async function scoreBizcardTrust(card: BizcardFields): Promise<BizcardTrust> {
+  const res = await scoreBizcardTrustDetail(card);
+  return res.trust;
 }
