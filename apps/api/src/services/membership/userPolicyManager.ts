@@ -2,7 +2,7 @@ import {
   hasCurrentSelfPaidEntitlement,
   resolveCurrentFamilyBeneficiary
 } from "./paidEntitlementDb.js";
-import { prisma } from "../../db/prisma.js";
+import { prisma } from "../../db/client.js";
 
 export type UserPolicyTier = "free" | "family" | "paid" | "official";
 
