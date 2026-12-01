@@ -14,6 +14,7 @@ import {
   deleteAdminNotice,
   deleteAdminPopup,
   fetchAdminEnterpriseDccPending,
+  fetchAdminOfficialAccountPending,
   fetchAdminHealth,
   fetchAdminManualReview,
   fetchAdminOnboardingStats,
@@ -33,6 +34,7 @@ import {
   adminGrantPaidUser,
   resolveAdminManualReview,
   reviewAdminEnterpriseDcc,
+  reviewAdminOfficialAccount,
   reviewAdminGroupAccount,
   saveAdminDigitalLetter,
   setAdminDigitalLetterActive,
@@ -55,6 +57,7 @@ const TABS = [
     : []),
   { id: "agencies", label: "국가기관 DCP" },
   { id: "enterpriseDcc", label: "기업명함 승인" },
+  { id: "officialAccount", label: "공식계정 승인" },
   { id: "groupAccount", label: "계좌 승인" },
   { id: "health", label: "상태 점검" },
   { id: "broadcast", label: "회원 알림" },
@@ -411,6 +414,125 @@ function HealthTab({ onToast }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function OfficialAccountAdminTab({ onToast }) {
+  const [items, setItems] = useState([]);
+  const [busyId, setBusyId] = useState("");
+  const [rejectReasons, setRejectReasons] = useState({});
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchAdminOfficialAccountPending();
+      setItems(data.items || []);
+    } catch (e) {
+      onToast?.(e?.message || "공식계정 승인 대기 조회 실패");
+    }
+  }, [onToast]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const review = async (id, decision) => {
+    const reason = String(rejectReasons[id] || "").trim();
+    if (decision === "reject" && !reason) {
+      onToast?.("반려 사유를 입력해 주세요.");
+      return;
+    }
+    setBusyId(id);
+    try {
+      await reviewAdminOfficialAccount(id, decision, reason);
+      onToast?.(decision === "approve" ? "공식계정 승인 완료" : "공식계정 반려 처리");
+      await load();
+    } catch (e) {
+      onToast?.(e?.message || "처리 실패");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-black text-slate-800">공식계정 신청 · VLUÉ 관리자 승인 대기</p>
+        <button type="button" onClick={() => void load()} className="rounded-lg bg-slate-100 px-3 py-1.5 text-[12px] font-bold">
+          새로고침
+        </button>
+      </div>
+      <Table
+        columns={[
+          {
+            key: "company",
+            label: "상호·사업자",
+            render: (row) => (
+              <div>
+                <p className="font-bold">{row.companyNameLocked || "—"}</p>
+                <p className="text-[10px] text-slate-500">{row.businessRegistrationNo}</p>
+              </div>
+            )
+          },
+          {
+            key: "org",
+            label: "유형·신청자",
+            render: (row) => (
+              <div className="text-[11px]">
+                <p>{row.orgType || "BUSINESS"}</p>
+                <p>{row.applicantRole || "REPRESENTATIVE"}</p>
+                <p className="text-slate-500">대표: {row.representativeNameOnBizReg || "—"}</p>
+              </div>
+            )
+          },
+          {
+            key: "proof",
+            label: "위임 증빙",
+            render: (row) => (
+              <div className="max-w-[180px] text-[11px] text-slate-600">
+                <p className="truncate">{row.delegationProofUrl || "—"}</p>
+                <p className="line-clamp-2">{row.delegationProofNote || ""}</p>
+              </div>
+            )
+          },
+          {
+            key: "actions",
+            label: "심사",
+            render: (row) => (
+              <div className="space-y-1.5">
+                <input
+                  value={rejectReasons[row.id] || ""}
+                  onChange={(e) =>
+                    setRejectReasons((prev) => ({ ...prev, [row.id]: e.target.value }))
+                  }
+                  placeholder="반려 사유"
+                  className="w-full rounded border border-slate-200 px-2 py-1 text-[11px]"
+                />
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void review(row.id, "approve")}
+                    className="rounded bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                  >
+                    승인
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void review(row.id, "reject")}
+                    className="rounded bg-rose-600 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                  >
+                    반려
+                  </button>
+                </div>
+              </div>
+            )
+          }
+        ]}
+        rows={(items || []).map((row) => ({ ...row, _key: row.id }))}
+        emptyLabel="승인 대기 신청 없음"
+      />
     </div>
   );
 }
@@ -1952,6 +2074,7 @@ export default function AdminConsoleDesk({ user, onLogout }) {
         ) : null}
         {tab === "agencies" ? <AdminAgencyDcpPanel onToast={showToast} /> : null}
         {tab === "enterpriseDcc" ? <EnterpriseDccAdminTab onToast={showToast} /> : null}
+        {tab === "officialAccount" ? <OfficialAccountAdminTab onToast={showToast} /> : null}
         {tab === "groupAccount" ? <GroupAccountAdminTab onToast={showToast} /> : null}
         {tab === "health" ? <HealthTab onToast={showToast} /> : null}
         {tab === "broadcast" ? <MemberBroadcastTab onToast={showToast} /> : null}

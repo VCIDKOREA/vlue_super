@@ -53,7 +53,7 @@ function exposeDevOtp() {
   return process.env.NODE_ENV !== "production" || process.env.ENTERPRISE_DCC_EXPOSE_OTP === "1";
 }
 
-/** migrate 없이 테이블 보장 */
+/** migrate 없이 테이블 보장 — Prisma prepared statement는 다중 명령 불가 → 문장 단위 실행 */
 export function ensureEnterpriseDccTable() {
   if (!tableReady) {
     tableReady = (async () => {
@@ -78,32 +78,42 @@ export function ensureEnterpriseDccTable() {
           "reviewed_by_user_id" UUID,
           "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
           "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_applicant_idx"
-          ON "enterprise_dcc_applications"("applicant_user_id", "created_at" DESC);
-        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_bno_idx"
-          ON "enterprise_dcc_applications"("business_registration_no");
-        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_status_idx"
-          ON "enterprise_dcc_applications"("status", "created_at" DESC);
+        )
       `);
-      /* 기존 테이블 호환 — 컬럼 추가 */
       await prisma.$executeRawUnsafe(`
-        ALTER TABLE "enterprise_dcc_applications"
-          ADD COLUMN IF NOT EXISTS "manage_login_id" VARCHAR(32),
-          ADD COLUMN IF NOT EXISTS "manage_password_hash" VARCHAR(256),
-          ADD COLUMN IF NOT EXISTS "dcc_contact_email" VARCHAR(254),
-          ADD COLUMN IF NOT EXISTS "scenario" VARCHAR(32),
-          ADD COLUMN IF NOT EXISTS "workplace_address" TEXT,
-          ADD COLUMN IF NOT EXISTS "workplace_lat" DOUBLE PRECISION,
-          ADD COLUMN IF NOT EXISTS "workplace_lng" DOUBLE PRECISION,
-          ADD COLUMN IF NOT EXISTS "hq_address" TEXT,
-          ADD COLUMN IF NOT EXISTS "hq_lat" DOUBLE PRECISION,
-          ADD COLUMN IF NOT EXISTS "hq_lng" DOUBLE PRECISION,
-          ADD COLUMN IF NOT EXISTS "workplace_same_as_hq" BOOLEAN NOT NULL DEFAULT FALSE,
-          ADD COLUMN IF NOT EXISTS "docs_json" JSONB,
-          ADD COLUMN IF NOT EXISTS "security_attested_at" TIMESTAMPTZ(6),
-          ADD COLUMN IF NOT EXISTS "owner_reject_reason" TEXT;
+        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_applicant_idx"
+          ON "enterprise_dcc_applications"("applicant_user_id", "created_at" DESC)
       `);
+      await prisma.$executeRawUnsafe(`
+        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_bno_idx"
+          ON "enterprise_dcc_applications"("business_registration_no")
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE INDEX IF NOT EXISTS "enterprise_dcc_applications_status_idx"
+          ON "enterprise_dcc_applications"("status", "created_at" DESC)
+      `);
+      /* 기존 테이블 호환 — 컬럼 추가 (문장별 실행) */
+      const alterCols = [
+        `ADD COLUMN IF NOT EXISTS "manage_login_id" VARCHAR(32)`,
+        `ADD COLUMN IF NOT EXISTS "manage_password_hash" VARCHAR(256)`,
+        `ADD COLUMN IF NOT EXISTS "dcc_contact_email" VARCHAR(254)`,
+        `ADD COLUMN IF NOT EXISTS "scenario" VARCHAR(32)`,
+        `ADD COLUMN IF NOT EXISTS "workplace_address" TEXT`,
+        `ADD COLUMN IF NOT EXISTS "workplace_lat" DOUBLE PRECISION`,
+        `ADD COLUMN IF NOT EXISTS "workplace_lng" DOUBLE PRECISION`,
+        `ADD COLUMN IF NOT EXISTS "hq_address" TEXT`,
+        `ADD COLUMN IF NOT EXISTS "hq_lat" DOUBLE PRECISION`,
+        `ADD COLUMN IF NOT EXISTS "hq_lng" DOUBLE PRECISION`,
+        `ADD COLUMN IF NOT EXISTS "workplace_same_as_hq" BOOLEAN NOT NULL DEFAULT FALSE`,
+        `ADD COLUMN IF NOT EXISTS "docs_json" JSONB`,
+        `ADD COLUMN IF NOT EXISTS "security_attested_at" TIMESTAMPTZ(6)`,
+        `ADD COLUMN IF NOT EXISTS "owner_reject_reason" TEXT`
+      ];
+      for (const clause of alterCols) {
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "enterprise_dcc_applications" ${clause}`
+        );
+      }
       /* 레거시: 실근무지만 있던 경우 본사 주소로도 복제 */
       await prisma.$executeRawUnsafe(`
         UPDATE "enterprise_dcc_applications"
@@ -113,7 +123,7 @@ export function ensureEnterpriseDccTable() {
             "workplace_same_as_hq" = TRUE
         WHERE "workplace_address" IS NOT NULL
           AND TRIM("workplace_address") <> ''
-          AND ("hq_address" IS NULL OR TRIM("hq_address") = '');
+          AND ("hq_address" IS NULL OR TRIM("hq_address") = '')
       `);
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "dcc_create_bans" (
@@ -121,13 +131,14 @@ export function ensureEnterpriseDccTable() {
           "reason" TEXT NOT NULL DEFAULT '',
           "source_application_id" UUID,
           "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
+        )
       `);
     })()
       .then(() => undefined)
       .catch((e) => {
         tableReady = null;
         console.warn("[enterprise-dcc] ensure table failed", e);
+        throw e;
       });
   }
   return tableReady;

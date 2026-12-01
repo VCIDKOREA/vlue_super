@@ -32,6 +32,7 @@ import {
   startOfficialAccountSignup,
   submitOfficialApplicationForReview
 } from "../../../lib/officialAccountApi.js";
+import { vlueLoginWithCredentials } from "../../../lib/vlueAuthApi.js";
 /** 브라우저 번들 — @vlue/shared 배럴(node:crypto) 회피, 정책 SoT와 동일 값 유지 */
 type OfficialApplicantRole = "REPRESENTATIVE" | "DELEGATE";
 type OfficialOrgType = "BUSINESS" | "INSTITUTION" | "ASSOCIATION";
@@ -61,8 +62,15 @@ function isOfficialAccountFullyActive(status: string | null | undefined): boolea
 }
 
 type Props = {
-  user?: { email?: string; loginId?: string; id?: string } | null;
+  user?: { email?: string; loginId?: string; id?: string; userId?: string } | null;
   onLoginClick?: () => void;
+  onAuthSuccess?: (user: {
+    userId: string;
+    loginId: string;
+    legalName?: string;
+    email: string;
+    grade?: "basic" | "certified";
+  }) => void;
   onNavigate?: (view: string) => void;
 };
 
@@ -106,15 +114,26 @@ type DirEntry = {
 /**
  * 공식계정 웹 관리페이지 — PC웹/모바일웹 동일 기능, 레이아웃만 반응형.
  */
-export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigate }: Props) {
+export default function OfficialAccountAdminPage({
+  user,
+  onLoginClick,
+  onAuthSuccess,
+  onNavigate
+}: Props) {
   const surface = useMemo(() => detectOfficialAdminSurface(), []);
   const isMobile = surface === "mobile_web";
 
   const [tab, setTab] = useState<TabId>("onboard");
   const [busy, setBusy] = useState(false);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
   const [error, setError] = useState("");
   const [okMsg, setOkMsg] = useState("");
   const [account, setAccount] = useState<Record<string, unknown> | null>(null);
+  const [gateLoginId, setGateLoginId] = useState("");
+  const [gatePassword, setGatePassword] = useState("");
+  const [gateBusy, setGateBusy] = useState(false);
+  const [gateError, setGateError] = useState("");
+  const [applyUnlocked, setApplyUnlocked] = useState(false);
   const [numbers, setNumbers] = useState<Array<Record<string, unknown>>>([]);
   const [staff, setStaff] = useState<Array<Record<string, unknown>>>([]);
   const [notifications, setNotifications] = useState<Array<Record<string, unknown>>>([]);
@@ -155,13 +174,16 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
   const [notifyBody, setNotifyBody] = useState("");
 
   const accountId = String(account?.id || "");
+  const hasAccount = Boolean(accountId);
   const lockedCompany = String(account?.companyNameLocked || companyName || "");
   const bizVerified = Boolean(account?.bizVerifiedAt);
   const repAuthed = Boolean(account?.repPhoneAuthAt);
-  const status = String(account?.status || "draft");
-  const reviewUx = resolveOfficialAccountReviewUx(status);
+  const status = hasAccount ? String(account?.status || "draft") : "";
+  const reviewUx = hasAccount ? resolveOfficialAccountReviewUx(status) : null;
   const isFullyActive = isOfficialAccountFullyActive(status);
   const rejectReason = String(account?.adminRejectReason || "");
+  const canShowApplyForm =
+    applyUnlocked || reviewUx === "DRAFT" || reviewUx === "REJECTED" || (!hasAccount && applyUnlocked);
 
   const flash = (msg: string) => {
     setOkMsg(msg);
@@ -208,9 +230,14 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
   }, [surface]);
 
   const refreshMine = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setAccountsLoaded(false);
+      setAccount(null);
+      return;
+    }
     setBusy(true);
     setError("");
+    setAccountsLoaded(false);
     try {
       const res = await fetchMyOfficialAccounts();
       const list = Array.isArray(res.accounts) ? res.accounts : [];
@@ -219,17 +246,54 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         const ux = resolveOfficialAccountReviewUx(String(list[0].status || ""));
         if (ux === "ACTIVE") setTab("dcc");
         else setTab("onboard");
+        if (ux === "DRAFT" || ux === "REJECTED") setApplyUnlocked(true);
+      } else {
+        setAccount(null);
+        setNumbers([]);
+        setStaff([]);
+        setNotifications([]);
+        try {
+          const intent = sessionStorage.getItem("vlue_official_intent");
+          if (intent === "apply") setApplyUnlocked(true);
+        } catch {
+          /* ignore */
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "공식계정 조회 실패");
+      setAccount(null);
     } finally {
       setBusy(false);
+      setAccountsLoaded(true);
     }
   }, [user, loadAccountBundle]);
 
   useEffect(() => {
     void refreshMine();
   }, [refreshMine]);
+
+  const submitOfficialGateLogin = async () => {
+    setGateError("");
+    setGateBusy(true);
+    try {
+      sessionStorage.setItem("vlue_after_login_view", "official-admin");
+      sessionStorage.setItem("vlue_auth_audience", "official");
+      sessionStorage.setItem("vlue_official_intent", "login");
+      const result = await vlueLoginWithCredentials({
+        loginId: gateLoginId,
+        password: gatePassword
+      });
+      if (!result.ok) {
+        setGateError(result.error || "로그인에 실패했습니다.");
+        return;
+      }
+      onAuthSuccess?.(result.user);
+    } catch {
+      setGateError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setGateBusy(false);
+    }
+  };
 
   const onStartSignup = async () => {
     if (!user) {
@@ -521,112 +585,96 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
   const shellPad = isMobile ? "px-3 py-4" : "px-6 py-8 sm:px-8";
   const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 
+  /** 1) 미인증 — 관리자 콘솔과 같은 인증 관문 (관리 폼 비노출) */
   if (!user) {
     return (
-      <main className={`mx-auto min-h-[70vh] max-w-3xl ${shellPad}`}>
-        <div className={`${card} p-8 text-center`}>
-          <VlueBrandMark size={28} className="mx-auto" />
-          <h1 className="mt-4 text-2xl font-black text-slate-900">공식계정 관리</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            불특정 다수 검색·접점용 회사 미니홈페이지 및 조직원 관리 포털입니다.
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-950 px-4 py-10">
+        <form
+          className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitOfficialGateLogin();
+          }}
+        >
+          <p className="text-center text-[11px] font-bold uppercase tracking-widest text-amber-400">
+            VLUÉ Official
           </p>
+          <h1 className="mt-2 text-center text-[20px] font-black text-white">공식계정 관리</h1>
+          <p className="mt-1 text-center text-[12px] text-slate-400" style={{ wordBreak: "keep-all" }}>
+            승인된 공식계정으로 로그인한 뒤에만 관리 화면에 진입할 수 있습니다. SNS 로그인은 사용할 수 없습니다.
+          </p>
+          <label className="mt-5 block text-[11px] font-bold text-slate-400">
+            아이디
+            <input
+              value={gateLoginId}
+              onChange={(e) => setGateLoginId(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
+              autoComplete="username"
+            />
+          </label>
+          <label className="mt-3 block text-[11px] font-bold text-slate-400">
+            비밀번호
+            <input
+              type="password"
+              value={gatePassword}
+              onChange={(e) => setGatePassword(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
+              autoComplete="current-password"
+            />
+          </label>
+          {gateError ? <p className="mt-3 text-[12px] font-semibold text-rose-400">{gateError}</p> : null}
+          <button
+            type="submit"
+            disabled={gateBusy}
+            className="mt-5 w-full rounded-xl bg-amber-500 py-3 text-[14px] font-black text-slate-950 disabled:opacity-60"
+          >
+            {gateBusy ? "로그인 중…" : "공식계정 로그인"}
+          </button>
           <button
             type="button"
-            onClick={() => onLoginClick?.()}
-            className="mt-6 rounded-xl bg-amber-500 px-5 py-3 text-sm font-extrabold text-slate-900"
+            onClick={() => {
+              try {
+                sessionStorage.setItem("vlue_after_login_view", "official-admin");
+                sessionStorage.setItem("vlue_auth_audience", "official");
+                sessionStorage.setItem("vlue_official_intent", "apply");
+              } catch {
+                /* ignore */
+              }
+              setApplyUnlocked(true);
+              onLoginClick?.();
+            }}
+            className="mt-3 w-full rounded-xl border border-slate-600 bg-slate-800 py-2.5 text-[13px] font-bold text-slate-200"
           >
-            로그인 후 시작
+            공식계정 신청하기 (로그인 후)
           </button>
-        </div>
-      </main>
+        </form>
+      </div>
     );
   }
 
-  return (
-    <main
-      className={`mx-auto min-h-[70vh] max-w-5xl ${shellPad} ${
-        isMobile ? "pb-24" : "pb-16"
-      }`}
-    >
-      <header className={`${card} mb-4 p-4 sm:p-5`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-              <Building2 className="h-3.5 w-3.5" />
-              {isMobile ? "모바일웹 관리" : "PC웹 관리"}
-            </div>
-            <h1 className="mt-2 text-xl font-black text-slate-900 sm:text-2xl">
-              공식계정 관리페이지
-            </h1>
-            <p className="mt-1 text-[12px] leading-relaxed text-slate-600" style={{ wordBreak: "keep-all" }}>
-              VLUÉ 템플릿 틀을 유지한 회사 미니홈페이지 · 조직원 관리. 개인 DCC와 목적이 다릅니다.
-            </p>
-          </div>
-          <div className="text-right text-[11px] text-slate-500">
-            <p>
-              상태:{" "}
-              <strong className="text-slate-800">
-                {reviewUx === "PENDING"
-                  ? "PENDING · 관리자 승인 대기"
-                  : reviewUx === "REJECTED"
-                    ? "REJECTED · 반려"
-                    : reviewUx === "ACTIVE"
-                      ? "승인 · 이용 중"
-                      : status}
-              </strong>
-            </p>
-            {lockedCompany ? (
-              <p className="mt-1 flex items-center justify-end gap-1 font-bold text-slate-800">
-                <Lock className="h-3 w-3" />
-                {lockedCompany}
-                {bizVerified ? " (고정)" : ""}
-              </p>
-            ) : null}
-          </div>
-        </div>
+  /** 2) 세션·승인 상태 확인 전 — 폼/관리 UI 차단 */
+  if (!accountsLoaded) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-950 px-4">
+        <p className="text-[14px] font-bold text-slate-300">공식계정 인증·승인 상태 확인 중…</p>
+      </div>
+    );
+  }
 
-        {isFullyActive ? (
-          <div className={`mt-4 flex gap-1.5 ${isMobile ? "overflow-x-auto pb-1" : "flex-wrap"}`}>
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
-                  tab === t.id
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-200 bg-white text-slate-600"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </header>
-
-      {(error || okMsg) && (
-        <p
-          className={`mb-3 rounded-xl px-3 py-2 text-[12px] font-semibold ${
-            error ? "border border-rose-200 bg-rose-50 text-rose-800" : "border border-emerald-200 bg-emerald-50 text-emerald-800"
-          }`}
-        >
-          {error || okMsg}
-        </p>
-      )}
-
-      {reviewUx === "PENDING" ? (
+  /** 3) PENDING — 심사 안내만 */
+  if (reviewUx === "PENDING") {
+    return (
+      <main className={`mx-auto min-h-[70vh] max-w-3xl ${shellPad}`}>
         <section className={`${card} space-y-3 p-5 sm:p-6`}>
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">
             PENDING · 검토 중
           </div>
-          <h2 className="text-lg font-black text-slate-900">신청서가 접수되었습니다</h2>
+          <h1 className="text-lg font-black text-slate-900">신청서가 접수되었습니다</h1>
           <p className="text-sm leading-relaxed text-slate-600" style={{ wordBreak: "keep-all" }}>
-            VLUÉ 관리자 승인 대기 중입니다. 승인 완료 전까지 공식계정 관리 기능(DCC·번호·쇼케이스·직원 등)은
-            이용할 수 없습니다. 승인되면 이 페이지에서 바로 관리를 시작할 수 있습니다.
+            VLUÉ 관리자 승인 대기 중입니다. 승인 완료 전까지 공식계정 관리 기능은 열리지 않습니다.
           </p>
           <ul className="space-y-1.5 text-[12px] text-slate-600">
-            <li>· 상호/기관/단체명: <strong>{lockedCompany || "—"}</strong> (증빙 확인 후 고정)</li>
+            <li>· 상호/기관/단체명: <strong>{lockedCompany || "—"}</strong></li>
             <li>· 유형: {OFFICIAL_ORG_TYPE_LABELS_KO[orgType]} · {OFFICIAL_APPLICANT_ROLE_LABELS_KO[applicantRole]}</li>
             <li>· 대표자명: {String(account?.representativeNameOnBizReg || repName || "—")}</li>
           </ul>
@@ -639,25 +687,70 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
             심사 상태 새로고침
           </button>
         </section>
-      ) : null}
+      </main>
+    );
+  }
 
-      {reviewUx === "REJECTED" ? (
-        <section className={`${card} space-y-3 border-rose-200 p-5 sm:p-6`}>
-          <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-800">
-            REJECTED · 반려
-          </div>
-          <h2 className="text-lg font-black text-slate-900">신청이 반려되었습니다</h2>
-          <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-900" style={{ wordBreak: "keep-all" }}>
-            반려 사유: {rejectReason || "관리자에게 문의해 주세요."}
+  /** 4) 승인 전(미신청·DRAFT·REJECTED) — 관리페이지 대신 신청/상태 관문 */
+  if (!isFullyActive) {
+    return (
+      <main className={`mx-auto min-h-[70vh] max-w-3xl ${shellPad}`}>
+        {(error || okMsg) && (
+          <p
+            className={`mb-3 rounded-xl px-3 py-2 text-[12px] font-semibold ${
+              error
+                ? "border border-rose-200 bg-rose-50 text-rose-800"
+                : "border border-emerald-200 bg-emerald-50 text-emerald-800"
+            }`}
+          >
+            {error || okMsg}
           </p>
-          <p className="text-[12px] text-slate-600" style={{ wordBreak: "keep-all" }}>
-            아래 신청서를 수정한 뒤 다시 제출하면 재심사를 요청할 수 있습니다. 관리 기능은 승인 후에만 열립니다.
-          </p>
-        </section>
-      ) : null}
+        )}
 
-      {(reviewUx === "DRAFT" || reviewUx === "REJECTED") && (
-        <section className={`${card} mt-3 space-y-4 p-4 sm:p-5`}>
+        {reviewUx === "REJECTED" ? (
+          <section className={`${card} mb-3 space-y-3 border-rose-200 p-5 sm:p-6`}>
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-800">
+              REJECTED · 반려
+            </div>
+            <h1 className="text-lg font-black text-slate-900">신청이 반려되었습니다</h1>
+            <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-900" style={{ wordBreak: "keep-all" }}>
+              반려 사유: {rejectReason || "관리자에게 문의해 주세요."}
+            </p>
+          </section>
+        ) : null}
+
+        {!canShowApplyForm ? (
+          <section className={`${card} space-y-4 p-6 text-center`}>
+            <VlueBrandMark size={28} className="mx-auto" />
+            <h1 className="text-xl font-black text-slate-900">공식계정 포털</h1>
+            <p className="text-sm text-slate-600" style={{ wordBreak: "keep-all" }}>
+              승인된 공식계정이 없습니다. 신청서를 제출한 뒤 VLUÉ 관리자 승인을 받으면 관리 화면이 열립니다.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem("vlue_official_intent", "apply");
+                } catch {
+                  /* ignore */
+                }
+                setApplyUnlocked(true);
+              }}
+              className="w-full rounded-xl bg-amber-500 py-3 text-[14px] font-extrabold text-slate-950"
+            >
+              공식계정 신청서 작성
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void refreshMine()}
+              className="w-full rounded-xl border border-slate-200 py-2.5 text-[13px] font-bold text-slate-700"
+            >
+              승인 상태 다시 확인
+            </button>
+          </section>
+        ) : (
+        <section className={`${card} mt-0 space-y-4 p-4 sm:p-5`}>
           <h2 className="text-sm font-black text-slate-800">공식계정 신청서 · 증빙 · 대표자/담당자 인증</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-[11px] font-bold text-slate-600">
@@ -791,9 +884,75 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
             담당자 신청은 재직·위임 증빙과 VLUÉ 관리자 승인이 필요합니다. 제출 즉시 이용이 시작되지 않습니다.
           </p>
         </section>
+        )}
+      </main>
+    );
+  }
+
+  /** 5) APPROVED — 공식계정 관리페이지 */
+  return (
+    <main
+      className={`mx-auto min-h-[70vh] max-w-5xl ${shellPad} ${
+        isMobile ? "pb-24" : "pb-16"
+      }`}
+    >
+      <header className={`${card} mb-4 p-4 sm:p-5`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+              <Building2 className="h-3.5 w-3.5" />
+              {isMobile ? "모바일웹 관리" : "PC웹 관리"}
+            </div>
+            <h1 className="mt-2 text-xl font-black text-slate-900 sm:text-2xl">
+              공식계정 관리페이지
+            </h1>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-600" style={{ wordBreak: "keep-all" }}>
+              VLUÉ 템플릿 틀을 유지한 회사 미니홈페이지 · 조직원 관리. 개인 DCC와 목적이 다릅니다.
+            </p>
+          </div>
+          <div className="text-right text-[11px] text-slate-500">
+            <p>
+              상태: <strong className="text-slate-800">승인 · 이용 중</strong>
+            </p>
+            {lockedCompany ? (
+              <p className="mt-1 flex items-center justify-end gap-1 font-bold text-slate-800">
+                <Lock className="h-3 w-3" />
+                {lockedCompany} (고정)
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <div className={`mt-4 flex gap-1.5 ${isMobile ? "overflow-x-auto pb-1" : "flex-wrap"}`}>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+                tab === t.id
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {(error || okMsg) && (
+        <p
+          className={`mb-3 rounded-xl px-3 py-2 text-[12px] font-semibold ${
+            error
+              ? "border border-rose-200 bg-rose-50 text-rose-800"
+              : "border border-emerald-200 bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {error || okMsg}
+        </p>
       )}
 
-      {isFullyActive && tab === "onboard" && (
+      {tab === "onboard" && (
         <section className={`${card} space-y-3 p-4 sm:p-5`}>
           <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800">
             <Check className="h-4 w-4" /> VLUÉ 관리자 승인 완료 · 공식계정 이용 중
@@ -805,7 +964,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {isFullyActive && tab === "dcc" && (
+      {tab === "dcc" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <LayoutTemplate className="h-4 w-4 text-primary-600" />
@@ -893,7 +1052,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {isFullyActive && tab === "numbers" && (
+      {tab === "numbers" && (
         <section className="space-y-4">
           <div className={`${card} space-y-3 p-4 sm:p-5`}>
             <div className="flex items-center gap-2">
@@ -1020,7 +1179,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {isFullyActive && tab === "showcase" && (
+      {tab === "showcase" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary-600" />
@@ -1084,7 +1243,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {isFullyActive && tab === "staff" && (
+      {tab === "staff" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-amber-600" />
@@ -1138,7 +1297,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {isFullyActive && tab === "notify" && (
+      {tab === "notify" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <Megaphone className="h-4 w-4 text-primary-600" />

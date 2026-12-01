@@ -372,6 +372,15 @@ export async function submitOfficialApplicationForReview(input: {
   });
 }
 
+/** VLUÉ 관리자 — 승인 대기 큐 */
+export async function listPendingOfficialAccountReviews(limit = 80) {
+  return prisma.officialAccount.findMany({
+    where: { status: "pending_admin_review" },
+    orderBy: [{ adminReviewSubmittedAt: "asc" }, { createdAt: "asc" }],
+    take: Math.min(Math.max(limit, 1), 200)
+  });
+}
+
 /** VLUÉ 관리자 — 공식계정 신청 승인/반려 */
 export async function reviewOfficialAccountApplication(input: {
   accountId: string;

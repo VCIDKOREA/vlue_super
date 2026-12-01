@@ -17,6 +17,7 @@ import {
   listMyOfficialAccounts,
   listOfficialAccountNotifications,
   removeOfficialAccountNumber,
+  listPendingOfficialAccountReviews,
   reviewOfficialAccountApplication,
   sendOfficialAccountNotification,
   setOfficialAccountAdminComp,
@@ -382,9 +383,30 @@ officialAccountRoutes.get("/:id/notifications", async (c) => {
   }
 });
 
-/** 관리자 — 무상 승인 */
+/** 관리자 — 무상 승인 · 신청 심사 */
 export const officialAccountAdminRoutes = new Hono<{ Variables: Vars }>();
 officialAccountAdminRoutes.use("*", requireAdminConsoleBearer);
+
+/** GET /api/admin/console/official-accounts/pending */
+officialAccountAdminRoutes.get("/pending", async (c) => {
+  try {
+    const items = await listPendingOfficialAccountReviews(
+      Number(c.req.query("limit") || 80)
+    );
+    return c.json({
+      ok: true,
+      items: items.map((a) => ({
+        ...a,
+        reviewUx: resolveOfficialAccountReviewUx(a.status)
+      }))
+    });
+  } catch (e) {
+    return c.json(
+      { error: e instanceof Error ? e.message : "공식계정 승인 대기 조회 실패" },
+      500
+    );
+  }
+});
 
 officialAccountAdminRoutes.post("/:id/admin-comp", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { approved?: boolean };

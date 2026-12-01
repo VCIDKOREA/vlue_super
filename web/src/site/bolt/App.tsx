@@ -444,6 +444,7 @@ export default function App() {
               }
               handleLoginRequired();
             }}
+            onAuthSuccess={handleAuthSuccess}
             onNavigate={handleNavigate}
           />
         )}

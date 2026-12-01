@@ -422,6 +422,26 @@ export async function reviewAdminEnterpriseDcc(id, action, adminNote = "") {
   return parseJson(res);
 }
 
+/** 공식계정 신청 승인 대기 */
+export async function fetchAdminOfficialAccountPending() {
+  const res = await fetch(apiUrl("/api/admin/console/official-accounts/pending"), {
+    headers: adminHeaders()
+  });
+  return parseJson(res);
+}
+
+export async function reviewAdminOfficialAccount(id, decision, reason = "") {
+  const res = await fetch(
+    apiUrl(`/api/admin/console/official-accounts/${encodeURIComponent(id)}/review`),
+    {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ decision, reason })
+    }
+  );
+  return parseJson(res);
+}
+
 /** 모임/단체 계좌 승인 대기 */
 export async function fetchAdminGroupAccountPending() {
   const res = await fetch(apiUrl("/api/admin/console/group-account/pending"), {

@@ -294,8 +294,16 @@ export const enterpriseDccAdminRoutes = new Hono<{ Variables: { adminConsoleUser
 enterpriseDccAdminRoutes.use("*", requireAdminConsoleBearer);
 
 enterpriseDccAdminRoutes.get("/pending", async (c) => {
-  const items = await listPendingEnterpriseDccApplications(80);
-  return c.json({ ok: true, items });
+  try {
+    const items = await listPendingEnterpriseDccApplications(80);
+    return c.json({ ok: true, items });
+  } catch (e) {
+    console.error("[enterprise-dcc] pending list failed", e);
+    return c.json(
+      { error: e instanceof Error ? e.message : "승인 대기 목록 조회 실패" },
+      500
+    );
+  }
 });
 
 enterpriseDccAdminRoutes.post("/:id/review", async (c) => {
