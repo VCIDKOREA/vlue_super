@@ -2,9 +2,9 @@ import { prisma } from "../../db/client.js";
 import { familyProtectionDb } from "../../db/familyProtectionDb.js";
 import { canRegisterFamilyMembers } from "./familyProtectionPaidGate.js";
 
-/** 본인(보호자) 1 + 가족 3 = 1:3 · 총 4명 */
+/** 개인 유료 기본 등록 상한(보호자 포함) — UI에 ‘4인 패키지’로 홍보하지 않음 */
 export const FAMILY_BASE_MAX_MEMBERS = 4;
-/** 추가 인원 패키지(추가 요금) 시 최대 8명 (유료 2계정×4명 마케팅 정합) */
+/** 추가 등록 한도(보호자 포함) */
 export const FAMILY_EXTENDED_MAX_MEMBERS = 8;
 
 export type FamilyProtectionSlotSnapshot = {
@@ -90,10 +90,12 @@ export function buildFamilyProtectionSlots(input: {
     blockCode = "FAMILY_SLOT_MAX";
   } else if (needsExtension) {
     canInvite = false;
-    blockReason = "가족 보호 인원 한도(4명)를 초과했습니다. 추가 요금 결제가 필요합니다.";
+    blockReason =
+      "가족 보호 등록 한도에 도달했습니다. 개인 유료 멤버십 정책에 따른 추가 등록이 필요합니다.";
     blockCode = "FAMILY_SLOT_NEEDS_EXTENSION";
   } else if (!canInvite && isAtBaseLimit) {
-    blockReason = "가족 보호 인원 한도(4명)를 초과했습니다. 추가 요금 결제가 필요합니다.";
+    blockReason =
+      "가족 보호 등록 한도에 도달했습니다. 개인 유료 멤버십 정책에 따른 추가 등록이 필요합니다.";
     blockCode = "FAMILY_SLOT_LIMIT";
   }
 

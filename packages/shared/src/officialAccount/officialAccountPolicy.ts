@@ -44,9 +44,57 @@ export type OfficialAccountStatus =
   | "draft"
   | "pending_biz_verify"
   | "pending_rep_phone_auth"
+  | "pending_admin_review"
   | "active"
   | "suspended"
-  | "comp_approved";
+  | "comp_approved"
+  | "rejected";
+
+/** UX·라우팅용 상위 심사 상태 */
+export type OfficialAccountReviewUxStatus = "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED";
+
+export type OfficialApplicantRole = "REPRESENTATIVE" | "DELEGATE";
+export type OfficialOrgType = "BUSINESS" | "INSTITUTION" | "ASSOCIATION";
+
+export const OFFICIAL_ORG_TYPE_LABELS_KO: Record<OfficialOrgType, string> = {
+  BUSINESS: "사업자",
+  INSTITUTION: "기관",
+  ASSOCIATION: "단체"
+};
+
+export const OFFICIAL_APPLICANT_ROLE_LABELS_KO: Record<OfficialApplicantRole, string> = {
+  REPRESENTATIVE: "대표자 본인",
+  DELEGATE: "담당자(위임)"
+};
+
+/**
+ * 사업자·기관·단체 인증 기준 SoT
+ * — 증빙 확인 후 상호/기관/단체명 고정
+ * — 대표자명 = PASS 실명 일치
+ * — 담당자 신청 시 재직/위임 증빙 + 관리자 승인 필수
+ */
+export const OFFICIAL_APPLICATION_VERIFY_POLICY = {
+  lockNameAfterEvidenceVerify: true,
+  representativePassNameMustMatchBizReg: true,
+  delegateRequiresEmploymentOrDelegationProof: true,
+  requiresVlueAdminApprovalBeforeActive: true,
+  snsLoginForbidden: true
+} as const;
+
+export function resolveOfficialAccountReviewUx(
+  status: string | null | undefined
+): OfficialAccountReviewUxStatus {
+  const s = String(status || "");
+  if (s === "rejected") return "REJECTED";
+  if (s === "suspended") return "SUSPENDED";
+  if (s === "active" || s === "comp_approved") return "ACTIVE";
+  if (s === "pending_admin_review") return "PENDING";
+  return "DRAFT";
+}
+
+export function isOfficialAccountFullyActive(status: string | null | undefined): boolean {
+  return resolveOfficialAccountReviewUx(status) === "ACTIVE";
+}
 
 export type OfficialAccountStaffRole = "OWNER" | "ADMIN" | "STAFF";
 

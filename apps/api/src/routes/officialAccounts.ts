@@ -17,14 +17,21 @@ import {
   listMyOfficialAccounts,
   listOfficialAccountNotifications,
   removeOfficialAccountNumber,
+  reviewOfficialAccountApplication,
   sendOfficialAccountNotification,
   setOfficialAccountAdminComp,
   startOfficialAccountSignup,
+  submitOfficialApplicationForReview,
   upsertOfficialDccFields,
   upsertOfficialPublicDirectory,
   upsertOfficialShowcase,
   upsertOfficialStripBanner
 } from "../services/officialAccount/officialAccountService.js";
+import {
+  resolveOfficialAccountReviewUx,
+  type OfficialApplicantRole,
+  type OfficialOrgType
+} from "@vlue/shared";
 import {
   buildOfficialAccountLookupBody,
   resolveOfficialAccountLookup
@@ -68,13 +75,16 @@ officialAccountRoutes.get("/mine", async (c) => {
   const accounts = await listMyOfficialAccounts(userId);
   return c.json({
     ok: true,
-    accounts,
+    accounts: accounts.map((a) => ({
+      ...a,
+      reviewUx: resolveOfficialAccountReviewUx(a.status)
+    })),
     surfaces: getOfficialAccountPolicyManifest().adminSurfaces,
     adminRoutes: getOfficialAccountPolicyManifest().adminRoutes
   });
 });
 
-/** POST /api/official-accounts/signup — 앱 「공식계정 가입하기」 */
+/** POST /api/official-accounts/signup — 「공식계정 신청하기」 */
 officialAccountRoutes.post("/signup", async (c) => {
   const userId = c.get("vlueUserId");
   const body = (await c.req.json().catch(() => ({}))) as {
@@ -82,6 +92,10 @@ officialAccountRoutes.post("/signup", async (c) => {
     proposedCompanyName?: string;
     representativeNameOnBizReg?: string;
     surface?: OfficialAdminSurface;
+    orgType?: OfficialOrgType;
+    applicantRole?: OfficialApplicantRole;
+    delegationProofUrl?: string | null;
+    delegationProofNote?: string | null;
   };
   try {
     const result = await startOfficialAccountSignup({
@@ -89,11 +103,19 @@ officialAccountRoutes.post("/signup", async (c) => {
       businessRegistrationNo: String(body.businessRegistrationNo || ""),
       proposedCompanyName: String(body.proposedCompanyName || ""),
       representativeNameOnBizReg: String(body.representativeNameOnBizReg || ""),
-      surface: parseSurface(body.surface)
+      surface: parseSurface(body.surface),
+      orgType: body.orgType,
+      applicantRole: body.applicantRole,
+      delegationProofUrl: body.delegationProofUrl,
+      delegationProofNote: body.delegationProofNote
     });
-    return c.json({ ok: true, ...result });
+    return c.json({
+      ok: true,
+      reviewUx: resolveOfficialAccountReviewUx(result.account.status),
+      ...result
+    });
   } catch (e) {
-    return c.json({ error: e instanceof Error ? e.message : "가입 시작 실패" }, 400);
+    return c.json({ error: e instanceof Error ? e.message : "신청 시작 실패" }, 400);
   }
 });
 
@@ -102,7 +124,12 @@ officialAccountRoutes.get("/:id", async (c) => {
   const userId = c.get("vlueUserId");
   try {
     const account = await getOfficialAccountForAdmin(c.req.param("id"), userId);
-    return c.json({ ok: true, account, surface: parseSurface(c.req.query("surface")) });
+    return c.json({
+      ok: true,
+      account,
+      reviewUx: resolveOfficialAccountReviewUx(account?.status),
+      surface: parseSurface(c.req.query("surface"))
+    });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : "조회 실패" }, 403);
   }
@@ -136,9 +163,41 @@ officialAccountRoutes.post("/:id/rep-phone-auth", async (c) => {
       accountId: c.req.param("id"),
       actorUserId: userId
     });
-    return c.json({ ok: true, account });
+    return c.json({
+      ok: true,
+      account,
+      reviewUx: resolveOfficialAccountReviewUx(account.status)
+    });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : "대표자 인증 실패" }, 400);
+  }
+});
+
+/** POST /api/official-accounts/:id/submit-review — 신청서 제출 → 관리자 승인 대기 */
+officialAccountRoutes.post("/:id/submit-review", async (c) => {
+  const userId = c.get("vlueUserId");
+  const body = (await c.req.json().catch(() => ({}))) as {
+    delegationProofUrl?: string | null;
+    delegationProofNote?: string | null;
+    orgType?: OfficialOrgType;
+    applicantRole?: OfficialApplicantRole;
+  };
+  try {
+    const account = await submitOfficialApplicationForReview({
+      accountId: c.req.param("id"),
+      actorUserId: userId,
+      delegationProofUrl: body.delegationProofUrl,
+      delegationProofNote: body.delegationProofNote,
+      orgType: body.orgType,
+      applicantRole: body.applicantRole
+    });
+    return c.json({
+      ok: true,
+      account,
+      reviewUx: resolveOfficialAccountReviewUx(account.status)
+    });
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : "신청서 제출 실패" }, 400);
   }
 });
 
@@ -337,5 +396,28 @@ officialAccountAdminRoutes.post("/:id/admin-comp", async (c) => {
     return c.json({ ok: true, account });
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : "무상 승인 실패" }, 400);
+  }
+});
+
+/** POST /api/admin/console/official-accounts/:id/review — 신청 승인/반려 */
+officialAccountAdminRoutes.post("/:id/review", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    decision?: "approve" | "reject";
+    reason?: string | null;
+  };
+  const decision = body.decision === "reject" ? "reject" : "approve";
+  try {
+    const account = await reviewOfficialAccountApplication({
+      accountId: c.req.param("id"),
+      decision,
+      reason: body.reason
+    });
+    return c.json({
+      ok: true,
+      account,
+      reviewUx: resolveOfficialAccountReviewUx(account.status)
+    });
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : "심사 처리 실패" }, 400);
   }
 });

@@ -11,10 +11,10 @@ import {
   B2B_MOBILE_LINE_PRICING_NOTE
 } from "./membershipBm.js";
 
-/** 유료 전용 — 가족보호 1:3 (유료 1계정=4인, 2계정=8인) */
-export const FAMILY_PROTECTION_SUMMARY_SHORT = "유료 1계정 4인 · 2계정 8인";
+/** 유료 전용 — 출시 요금제(개인 유료)에 가족보호 포함 */
+export const FAMILY_PROTECTION_SUMMARY_SHORT = "개인 유료(월 2,200원) 포함";
 export const FAMILY_PROTECTION_SUMMARY =
-  "가족보호시스템(1:3): 유료 개인 계정 1개당 최대 4인(유료회원+가족 3명), 유료 2계정 시 최대 8인까지 등록.";
+  "가족보호: 개인 유료(월 2,200원, VAT 포함) 멤버십에 포함됩니다. DCC는 별도 옵션(월 +1,100원), 공식계정은 월 14,100원입니다.";
 export const FAMILY_PROTECTION_B2B_NOTE =
   "공식계정 회선은 업무 전용입니다. 가족보호는 개인 유료 계정으로 이용할 수 있습니다.";
 

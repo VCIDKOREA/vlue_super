@@ -64,6 +64,18 @@ export async function completeOfficialRepPhoneAuth(id) {
   return parseJson(res);
 }
 
+export async function submitOfficialApplicationForReview(id, body = {}) {
+  const res = await vlueAuthFetch(
+    apiUrl(`/api/official-accounts/${encodeURIComponent(id)}/submit-review`),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...vlueAuthHeaders() },
+      body: JSON.stringify(body)
+    }
+  );
+  return parseJson(res);
+}
+
 export async function saveOfficialDccFields(id, rows) {
   const res = await vlueAuthFetch(
     apiUrl(`/api/official-accounts/${encodeURIComponent(id)}/dcc-fields`),

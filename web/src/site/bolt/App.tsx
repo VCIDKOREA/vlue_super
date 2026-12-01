@@ -438,6 +438,7 @@ export default function App() {
             onLoginClick={() => {
               try {
                 sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+                sessionStorage.setItem('vlue_auth_audience', 'official');
               } catch {
                 /* ignore */
               }
@@ -535,6 +536,17 @@ export default function App() {
         <AuthModal
           initialMode={authInitialMode}
           autoStartSignup={authAutoStartSignup}
+          initialAudience={
+            (() => {
+              try {
+                return sessionStorage.getItem('vlue_auth_audience') === 'official'
+                  ? 'official'
+                  : 'personal';
+              } catch {
+                return 'personal';
+              }
+            })()
+          }
           onClose={() => { setShowAuth(false); setAuthAutoStartSignup(false); }}
           onSuccess={handleAuthSuccess}
         />

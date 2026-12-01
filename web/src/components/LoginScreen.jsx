@@ -47,6 +47,10 @@ function LoginScreen({
   const [loginBusy, setLoginBusy] = useState(false);
   const [socialBusy, setSocialBusy] = useState("");
   const [loginError, setLoginError] = useState("");
+  /** 개인 | 공식계정 2분류 */
+  const [audience, setAudience] = useState("personal");
+  /** 공식계정 로그인 모달에서 SNS 차단 */
+  const [officialLoginOpen, setOfficialLoginOpen] = useState(false);
 
   // 모달 상태 (VLUÉ 전용 로그인 모달 & SNS 간편로그인 모달)
   const [vlueLoginModalOpen, setVlueLoginModalOpen] = useState(false);
@@ -169,7 +173,34 @@ function LoginScreen({
   const handleStartSignup = () => {
     setVlueLoginModalOpen(false);
     setSnsModalOpen(false);
+    setOfficialLoginOpen(false);
     onSignup?.("general");
+  };
+
+  const goOfficialApply = () => {
+    try {
+      sessionStorage.setItem("vlue_after_login_view", "official-admin");
+      sessionStorage.setItem("vlue_auth_audience", "official");
+      sessionStorage.setItem("vlue_official_intent", "apply");
+    } catch {
+      /* ignore */
+    }
+    const url = resolveOfficialAdminPortalUrl(detectOfficialAdminSurface());
+    window.location.assign(url);
+  };
+
+  const openOfficialLogin = () => {
+    try {
+      sessionStorage.setItem("vlue_after_login_view", "official-admin");
+      sessionStorage.setItem("vlue_auth_audience", "official");
+      sessionStorage.setItem("vlue_official_intent", "login");
+    } catch {
+      /* ignore */
+    }
+    setLoginError("");
+    setSnsModalOpen(false);
+    setOfficialLoginOpen(true);
+    setVlueLoginModalOpen(true);
   };
 
   const handleSubmitLogin = async (opts = {}) => {
@@ -340,168 +371,201 @@ function LoginScreen({
           </div>
 
           {/* ============================================================== */}
-          {/* 3원화 진입 UI (Top to Bottom 순서 배치)                         */}
+          {/* 개인 / 공식계정 2분류 + 하위 버튼                                */}
           {/* ============================================================== */}
           <div className="mt-8 flex w-full max-w-[320px] flex-col items-center gap-3">
-            {/* 1) [최초 회원가입 (본인인증)] (1순위 - 메인 CTA) */}
-            <div className="w-full">
-              <button
-                ref={signupBtnRef}
-                type="button"
-                onClick={handleStartSignup}
-                style={
-                  isSignupHighlighted
-                    ? { animation: "vlueShakePulse 1.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) both" }
-                    : undefined
-                }
-                className={[
-                  "group relative flex w-full items-center justify-center gap-2.5 rounded-xl py-3.5 px-4 text-[15px] font-bold text-white transition",
-                  "bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:from-[#1D4ED8] hover:to-[#4338CA]",
-                  "shadow-md shadow-blue-500/25 active:scale-[0.99]",
-                  isSignupHighlighted ? "ring-4 ring-blue-400/60 brightness-105" : ""
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                aria-label="최초 회원가입 (본인인증)"
-              >
-                <span
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/20 text-white shadow-xs"
-                  aria-hidden
-                >
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 2a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H3a1 1 0 110-2h6V3a1 1 0 011-1z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-                <span>아이디 회원가입</span>
-              </button>
-              <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-blue-700/80 [word-break:keep-all]">
-                카카오·네이버·Google로 바로 간편 가입할 수 있습니다. DCC 발급 시에만 본인인증이 필요합니다.
-              </p>
+            <div
+              className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+              role="tablist"
+              aria-label="계정 유형"
+            >
               <button
                 type="button"
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem("vlue_after_login_view", "official-admin");
-                  } catch {
-                    /* ignore */
-                  }
-                  const url = resolveOfficialAdminPortalUrl(detectOfficialAdminSurface());
-                  window.location.assign(url);
-                }}
-                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-3 px-4 text-[14px] font-extrabold text-amber-950 shadow-sm transition hover:bg-amber-100 active:scale-[0.99]"
-                aria-label="공식계정 가입하기"
+                role="tab"
+                aria-selected={audience === "personal"}
+                onClick={() => setAudience("personal")}
+                className={`rounded-lg py-2.5 text-[13px] font-bold transition ${
+                  audience === "personal"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
               >
-                <span
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-amber-400/80 text-amber-950"
-                  aria-hidden
-                >
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
-                    <path
-                      fillRule="evenodd"
-                      d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 01-1.447.894L10 14.118l-4.553 2.776A1 1 0 014 16V4zm2-1a1 1 0 00-1 1v10.382l3.553-2.166a1 1 0 01.894 0L14 14.382V4a1 1 0 00-1-1H6z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-                <span>공식계정 가입하기</span>
+                개인
               </button>
-              <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-amber-800/80 [word-break:keep-all]">
-                사업자 인증 후 회사 미니홈페이지·조직원 관리 포털로 이동합니다.
-              </p>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={audience === "official"}
+                onClick={() => setAudience("official")}
+                className={`rounded-lg py-2.5 text-[13px] font-bold transition ${
+                  audience === "official"
+                    ? "bg-white text-amber-950 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                공식계정
+              </button>
             </div>
 
-            {/* 2) [VLUÉ 전용 로그인] (2순위 - 보조 버튼) */}
-            <div className="w-full pt-1">
-              <button
-                type="button"
+            {audience === "personal" ? (
+              <>
+                <div className="w-full">
+                  <button
+                    ref={signupBtnRef}
+                    type="button"
+                    onClick={handleStartSignup}
+                    style={
+                      isSignupHighlighted
+                        ? { animation: "vlueShakePulse 1.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) both" }
+                        : undefined
+                    }
+                    className={[
+                      "group relative flex w-full items-center justify-center gap-2.5 rounded-xl py-3.5 px-4 text-[15px] font-bold text-white transition",
+                      "bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:from-[#1D4ED8] hover:to-[#4338CA]",
+                      "shadow-md shadow-blue-500/25 active:scale-[0.99]",
+                      isSignupHighlighted ? "ring-4 ring-blue-400/60 brightness-105" : ""
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-label="최초 회원가입 (본인인증)"
+                  >
+                    <span
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/20 text-white shadow-xs"
+                      aria-hidden
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
+                        <path
+                          fillRule="evenodd"
+                          d="M10 2a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H3a1 1 0 110-2h6V3a1 1 0 011-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                    <span>아이디 회원가입</span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-blue-700/80 [word-break:keep-all]">
+                    카카오·네이버·Google로 바로 간편 가입할 수 있습니다. DCC 발급 시에만 본인인증이 필요합니다.
+                  </p>
+                </div>
+
+                <div className="w-full pt-1">
+                  <button
+                    type="button"
                 onClick={() => {
                   setLoginError("");
+                  setOfficialLoginOpen(false);
                   setVlueLoginModalOpen(true);
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3.5 px-4 text-[15px] font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.99]"
               >
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-500" aria-hidden>
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-                <span>VLUÉ 전용 로그인</span>
-              </button>
-              <p className="mt-1.5 text-center text-[11px] font-normal leading-tight text-slate-500 [word-break:keep-all]">
-                가입 완료된 VLUÉ 아이디 · 비밀번호로 로그인
-              </p>
-            </div>
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-500" aria-hidden>
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+                        <path
+                          fillRule="evenodd"
+                          d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                    <span>VLUÉ 전용 로그인</span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] font-normal leading-tight text-slate-500 [word-break:keep-all]">
+                    가입 완료된 VLUÉ 아이디 · 비밀번호로 로그인
+                  </p>
+                </div>
 
-            {/* 3) [SNS 간편로그인] (3순위 - 세컨더리 영역) */}
-            <div className="w-full pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSnsModalOpen(true);
-                }}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/90 py-3 px-4 text-[14px] font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-[0.99]"
-              >
-                <span className="flex items-center gap-2">
-                  <span>SNS 간편로그인</span>
-                </span>
-                <span className="flex items-center gap-1.5" aria-hidden>
-                  {/* 카카오 미니 배지 */}
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#FEE500] text-[10px] font-black text-[#191919]">
-                    K
-                  </span>
-                  {/* Google 미니 배지 */}
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-slate-200 bg-white">
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5">
-                      <path
-                        fill="#4285F4"
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                      />
-                    </svg>
-                  </span>
-                  {/* 네이버 미니 배지 */}
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#03C75A] text-[10px] font-black text-white">
-                    N
-                  </span>
-                  {/* 인스타그램 미니 배지 */}
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none">
-                      <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2.2" />
-                      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2.2" />
-                    </svg>
-                  </span>
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="ml-1 h-4 w-4 text-slate-400">
-                    <path
-                      fillRule="evenodd"
-                      d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-              </button>
-              <p className="mt-1.5 text-center text-[10.5px] font-normal leading-tight text-slate-400 [word-break:keep-all]">
-                본인인증 가입 후 마이페이지에서 SNS를 연동한 기존 회원 전용
-              </p>
-            </div>
+                <div className="w-full pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSnsModalOpen(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/90 py-3 px-4 text-[14px] font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-[0.99]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>SNS 간편로그인</span>
+                    </span>
+                    <span className="flex items-center gap-1.5" aria-hidden>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#FEE500] text-[10px] font-black text-[#191919]">
+                        K
+                      </span>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-slate-200 bg-white">
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5">
+                          <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                          />
+                        </svg>
+                      </span>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#03C75A] text-[10px] font-black text-white">
+                        N
+                      </span>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
+                        <svg viewBox="0 0 24 24" width="11" height="11" fill="none">
+                          <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2.2" />
+                          <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2.2" />
+                        </svg>
+                      </span>
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="ml-1 h-4 w-4 text-slate-400">
+                        <path
+                          fillRule="evenodd"
+                          d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[10.5px] font-normal leading-tight text-slate-400 [word-break:keep-all]">
+                    본인인증 가입 후 마이페이지에서 SNS를 연동한 기존 회원 전용
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-full rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2.5 text-center text-[11.5px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
+                  공식계정은 카카오·구글·네이버·인스타그램 SNS 연동을 사용할 수 없습니다.
+                  신청서 제출 후 VLUÉ 관리자 승인이 필요합니다.
+                </div>
+                <div className="w-full">
+                  <button
+                    type="button"
+                    onClick={goOfficialApply}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-3.5 px-4 text-[15px] font-extrabold text-amber-950 shadow-sm transition hover:bg-amber-100 active:scale-[0.99]"
+                    aria-label="공식계정 신청하기"
+                  >
+                    <span>공식계정 신청하기</span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-amber-800/80 [word-break:keep-all]">
+                    사업자·기관·단체 증빙 후 관리자 승인 대기 상태로 전환됩니다.
+                  </p>
+                </div>
+                <div className="w-full pt-1">
+                  <button
+                    type="button"
+                    onClick={openOfficialLogin}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3.5 px-4 text-[15px] font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99]"
+                    aria-label="공식계정 로그인하기"
+                  >
+                    <span>공식계정 로그인하기</span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] font-normal leading-tight text-slate-500 [word-break:keep-all]">
+                    승인 완료 계정은 관리페이지로 바로 이동합니다.
+                  </p>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -521,7 +585,10 @@ function LoginScreen({
           aria-modal="true"
           aria-labelledby="vlue-login-modal-title"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setVlueLoginModalOpen(false);
+            if (e.target === e.currentTarget) {
+              setVlueLoginModalOpen(false);
+              setOfficialLoginOpen(false);
+            }
           }}
         >
           <div className="relative w-full max-w-[340px] rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-black/5 sm:p-7">
@@ -529,15 +596,20 @@ function LoginScreen({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h2 id="vlue-login-modal-title" className="text-[17px] font-bold text-slate-900">
-                  VLUÉ 전용 로그인
+                  {officialLoginOpen ? "공식계정 로그인" : "VLUÉ 전용 로그인"}
                 </h2>
                 <p className="text-[11.5px] text-slate-500 mt-0.5">
-                  가입하신 아이디와 비밀번호를 입력해 주세요.
+                  {officialLoginOpen
+                    ? "승인된 공식계정 아이디·비밀번호로 로그인합니다. SNS 연동은 사용할 수 없습니다."
+                    : "가입하신 아이디와 비밀번호를 입력해 주세요."}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setVlueLoginModalOpen(false)}
+                onClick={() => {
+                  setVlueLoginModalOpen(false);
+                  setOfficialLoginOpen(false);
+                }}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 active:scale-95"
                 aria-label="닫기"
               >
@@ -692,16 +764,35 @@ function LoginScreen({
                 </button>
               </div>
 
-              {/* 하단 회원가입 전환 링크 */}
+              {/* 하단 전환 링크 */}
               <div className="mt-4 pt-3 border-t border-slate-100 text-center">
-                <span className="text-[12px] text-slate-500">계정이 없으신가요? </span>
-                <button
-                  type="button"
-                  onClick={handleStartSignup}
-                  className="text-[12px] font-bold text-indigo-600 hover:underline"
-                >
-                  최초 회원가입 (본인인증)
-                </button>
+                {officialLoginOpen ? (
+                  <>
+                    <span className="text-[12px] text-slate-500">아직 신청 전이신가요? </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVlueLoginModalOpen(false);
+                        setOfficialLoginOpen(false);
+                        goOfficialApply();
+                      }}
+                      className="text-[12px] font-bold text-amber-800 hover:underline"
+                    >
+                      공식계정 신청하기
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[12px] text-slate-500">계정이 없으신가요? </span>
+                    <button
+                      type="button"
+                      onClick={handleStartSignup}
+                      className="text-[12px] font-bold text-indigo-600 hover:underline"
+                    >
+                      최초 회원가입 (본인인증)
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

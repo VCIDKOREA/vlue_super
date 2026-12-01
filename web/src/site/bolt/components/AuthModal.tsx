@@ -32,21 +32,38 @@ interface AuthModalProps {
   onSuccess: (user: MarketingAuthUser) => void;
   initialMode?: Mode;
   autoStartSignup?: boolean;
+  /** 개인 | 공식계정 — 공식계정은 SNS·개인 가입 차단 */
+  initialAudience?: AuthAudience;
 }
 
 type Mode = 'login' | 'signup' | 'signup_certified';
+type AuthAudience = 'personal' | 'official';
 
 const SAVED_ID_KEY = 'vlue_saved_login_id';
 const SAVED_PASSWORD_KEY = 'vlue_saved_login_password';
 const REMEMBER_KEY = 'vlue_remember_login';
+const AFTER_LOGIN_KEY = 'vlue_after_login_view';
+
+function readInitialAudience(fallback: AuthAudience): AuthAudience {
+  try {
+    const stored = sessionStorage.getItem('vlue_auth_audience');
+    if (stored === 'official') return 'official';
+    if (stored === 'personal') return 'personal';
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}
 
 export default function AuthModal({
   onClose,
   onSuccess,
   initialMode = 'login',
   autoStartSignup = false,
+  initialAudience = 'personal',
 }: AuthModalProps) {
   const [mode, setMode] = useState<Mode>(initialMode);
+  const [audience, setAudience] = useState<AuthAudience>(() => readInitialAudience(initialAudience));
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [rememberLogin, setRememberLogin] = useState(false);
@@ -180,6 +197,36 @@ export default function AuthModal({
     }
   };
 
+  const setAudienceTrack = (next: AuthAudience) => {
+    setAudience(next);
+    setError('');
+    setGeneralAuthOpen(next === 'official');
+    try {
+      sessionStorage.setItem('vlue_auth_audience', next);
+      if (next === 'official') {
+        sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const goOfficialApply = () => {
+    try {
+      sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+      sessionStorage.setItem('vlue_auth_audience', 'official');
+      sessionStorage.setItem('vlue_official_intent', 'apply');
+    } catch {
+      /* ignore */
+    }
+    onClose();
+    try {
+      window.location.hash = 'official-admin';
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleLoginSubmit = async () => {
     const id = String(loginId || '').trim();
     const pw = String(password || '').trim();
@@ -190,6 +237,13 @@ export default function AuthModal({
     setError('');
     setLoading(true);
     try {
+      if (audience === 'official') {
+        try {
+          sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+        } catch {
+          /* ignore */
+        }
+      }
       const result = await vlueLoginWithCredentials({ loginId: id, password: pw });
       if (!result.ok) {
         setError(result.error);
@@ -255,13 +309,114 @@ export default function AuthModal({
             검증된 연결로 대화하고, 비즈니스를 이어갑니다.
           </p>
 
+          <div
+            className="mt-5 grid w-full max-w-[300px] grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+            role="tablist"
+            aria-label="계정 유형"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={audience === 'personal'}
+              onClick={() => setAudienceTrack('personal')}
+              className={`rounded-lg py-2 text-[13px] font-bold transition ${
+                audience === 'personal' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              개인
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={audience === 'official'}
+              onClick={() => setAudienceTrack('official')}
+              className={`rounded-lg py-2 text-[13px] font-bold transition ${
+                audience === 'official' ? 'bg-white text-amber-950 shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              공식계정
+            </button>
+          </div>
+
           {error ? (
             <p className="mt-4 w-full max-w-[300px] rounded-lg bg-rose-50 px-3 py-2 text-center text-[12px] text-rose-600" role="alert">
               {error}
             </p>
           ) : null}
 
-          {!generalAuthOpen ? (
+          {audience === 'official' ? (
+            <div className="mt-5 flex w-full max-w-[300px] flex-col items-center">
+              <p className="mb-3 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
+                공식계정은 SNS 연동(카카오·구글·네이버·인스타그램)을 사용할 수 없습니다.
+                신청 후 VLUÉ 관리자 승인이 필요합니다.
+              </p>
+              <button
+                type="button"
+                onClick={goOfficialApply}
+                className="w-full rounded-xl border border-amber-300 bg-amber-50 py-3 text-[14px] font-extrabold text-amber-950 transition hover:bg-amber-100 active:scale-[0.99]"
+              >
+                공식계정 신청하기
+              </button>
+              <div className="my-3 flex w-full items-center gap-2">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-medium text-slate-400">또는 로그인</span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+              <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <input
+                  type="text"
+                  name="loginId"
+                  autoComplete="username"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  placeholder="공식계정 아이디"
+                  className="w-full border-0 bg-white px-3 py-2.5 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0"
+                  spellCheck={false}
+                />
+                <div className="h-px bg-slate-100" />
+                <div className="relative flex items-center">
+                  <input
+                    type={passwordVisible ? 'text' : 'password'}
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleLoginSubmit();
+                    }}
+                    placeholder="비밀번호"
+                    className="w-full border-0 bg-white py-2.5 pl-3 pr-11 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={togglePasswordVisible}
+                    className="absolute right-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 active:scale-95"
+                    aria-label={passwordVisible ? '비밀번호 숨기기' : '비밀번호 표시'}
+                  >
+                    <VlueEyeMark
+                      key={pwEyeBlinkSeq}
+                      variant="header"
+                      tone="muted"
+                      svgWidth={22}
+                      svgHeight={20}
+                      wrapClassName={`vlue-header-eye-wrap vlue-login-pw-eye ${pwEyeBlinkSeq > 0 ? 'vlue-header-eye-wrap--nav-loading' : ''}`}
+                    />
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleLoginSubmit()}
+                disabled={loading}
+                className="mt-3 w-full rounded-xl bg-slate-900 py-3 text-[14px] font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-70"
+              >
+                {loading ? '로그인 중…' : '공식계정 로그인하기'}
+              </button>
+            </div>
+          ) : !generalAuthOpen ? (
             <div className="mt-6 flex w-full max-w-[300px] flex-col items-center">
               <button
                 type="button"

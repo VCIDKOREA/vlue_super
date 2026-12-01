@@ -246,8 +246,8 @@ export default function FamilyProtectionRegister({ isDarkMode = false, prefillHa
               {slots?.isPaid === false
                 ? "일반 회원은 가족 보호 초대가 불가합니다 (0명)."
                 : slots?.extraMemberPackActive
-                  ? "추가 인원 패키지 적용 · 최대 8명까지 등록 가능합니다."
-                  : "유료 1:3 — 본인 포함 기본 4명. 5~8명은 추가 요금(인원 확장)이 필요합니다."}
+                  ? "개인 유료 멤버십 · 추가 등록 한도가 적용된 상태입니다."
+                  : "개인 유료(월 2,200원) 멤버십에 가족보호가 포함됩니다."}
             </p>
             {showExpandCta ? (
               <button
@@ -255,7 +255,7 @@ export default function FamilyProtectionRegister({ isDarkMode = false, prefillHa
                 onClick={() => setUpgradeOpen(true)}
                 className="mt-2 w-full rounded-lg bg-violet-600 py-2.5 text-[12px] font-black text-white shadow-sm"
               >
-                추가 인원 확장하기
+                등록 한도 안내
               </button>
             ) : null}
           </div>

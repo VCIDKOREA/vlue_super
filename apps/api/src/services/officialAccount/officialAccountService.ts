@@ -6,18 +6,25 @@ import { prisma } from "../../db/client.js";
 import { normalizeToE164KR } from "../../lib/phoneE164.js";
 import {
   classifyOfficialAccountNumber,
+  isOfficialAccountFullyActive,
   OFFICIAL_ACCOUNT_MONTHLY_KRW,
   OFFICIAL_ADMIN_ROUTE_PATHS,
   OFFICIAL_ADMIN_SURFACES,
   OFFICIAL_ACCOUNT_PURPOSE_KO,
   OFFICIAL_ACCOUNT_SIGNUP_CTA_KEY,
+  OFFICIAL_APPLICATION_VERIFY_POLICY,
+  OFFICIAL_APPLICANT_ROLE_LABELS_KO,
   OFFICIAL_BILLING_POLICY,
   OFFICIAL_COMPANY_NAME_LOCKED_AFTER_BIZ_VERIFY,
+  OFFICIAL_ORG_TYPE_LABELS_KO,
   OFFICIAL_REP_AUTH_RULE,
   OFFICIAL_STAFF_BRANDING_POLICY,
   OFFICIAL_TEMPLATE_CONSTRAINTS,
   PERSONAL_DCC_PURPOSE_KO,
-  type OfficialAdminSurface
+  resolveOfficialAccountReviewUx,
+  type OfficialAdminSurface,
+  type OfficialApplicantRole,
+  type OfficialOrgType
 } from "@vlue/shared";
 import {
   validateOfficialDccFieldRows,
@@ -33,9 +40,11 @@ type OfficialAccountStatus =
   | "draft"
   | "pending_biz_verify"
   | "pending_rep_phone_auth"
+  | "pending_admin_review"
   | "active"
   | "suspended"
-  | "comp_approved";
+  | "comp_approved"
+  | "rejected";
 
 type OfficialAccountStaffRole = "OWNER" | "ADMIN" | "STAFF";
 
@@ -67,11 +76,20 @@ export function getOfficialAccountPolicyManifest() {
     adminRoutes: OFFICIAL_ADMIN_ROUTE_PATHS,
     companyNameLockedAfterBizVerify: OFFICIAL_COMPANY_NAME_LOCKED_AFTER_BIZ_VERIFY,
     repAuthRule: OFFICIAL_REP_AUTH_RULE,
+    applicationVerify: OFFICIAL_APPLICATION_VERIFY_POLICY,
+    orgTypeLabelsKo: OFFICIAL_ORG_TYPE_LABELS_KO,
+    applicantRoleLabelsKo: OFFICIAL_APPLICANT_ROLE_LABELS_KO,
     templateConstraints: OFFICIAL_TEMPLATE_CONSTRAINTS,
     staffBranding: OFFICIAL_STAFF_BRANDING_POLICY,
     billing: OFFICIAL_BILLING_POLICY,
     dccCatalog: OFFICIAL_DCC_CATALOG,
-    publicDirectoryRoles: OFFICIAL_PUBLIC_DIRECTORY_ROLES
+    publicDirectoryRoles: OFFICIAL_PUBLIC_DIRECTORY_ROLES,
+    snsLoginForbidden: true,
+    reviewGate: {
+      pendingStatus: "pending_admin_review",
+      rejectedStatus: "rejected",
+      activeStatuses: ["active", "comp_approved"] as const
+    }
   };
 }
 
@@ -91,20 +109,55 @@ async function assertAccountManager(accountId: string, userId: string) {
   return account;
 }
 
-/** 앱 「공식계정 가입하기」 → 웹 관리 진입용 draft 생성 */
+function assertFullyActiveForManagement(status: string) {
+  if (!isOfficialAccountFullyActive(status)) {
+    const ux = resolveOfficialAccountReviewUx(status);
+    if (ux === "PENDING") {
+      throw new Error("VLUÉ 관리자 승인 대기 중입니다. 승인 완료 후 관리 기능을 이용할 수 있습니다.");
+    }
+    if (ux === "REJECTED") {
+      throw new Error("신청이 반려되었습니다. 반려 사유를 확인한 뒤 재신청해 주세요.");
+    }
+    throw new Error("공식계정 이용이 승인된 후에 관리 기능을 사용할 수 있습니다.");
+  }
+}
+
+function parseOrgType(v: unknown): OfficialOrgType {
+  if (v === "INSTITUTION" || v === "ASSOCIATION" || v === "BUSINESS") return v;
+  return "BUSINESS";
+}
+
+function parseApplicantRole(v: unknown): OfficialApplicantRole {
+  if (v === "DELEGATE" || v === "REPRESENTATIVE") return v;
+  return "REPRESENTATIVE";
+}
+
+/** 앱 「공식계정 신청하기」 → 웹 관리 진입용 draft 생성 (즉시 active 아님) */
 export async function startOfficialAccountSignup(input: {
   ownerUserId: string;
   businessRegistrationNo: string;
   proposedCompanyName: string;
   representativeNameOnBizReg: string;
   surface?: OfficialAdminSurface;
+  orgType?: OfficialOrgType | string;
+  applicantRole?: OfficialApplicantRole | string;
+  delegationProofUrl?: string | null;
+  delegationProofNote?: string | null;
 }) {
   const bizNo = normalizeBizNo(input.businessRegistrationNo);
   if (bizNo.length < 10) throw new Error("사업자등록번호가 올바르지 않습니다.");
   const companyName = String(input.proposedCompanyName || "").trim();
-  if (!companyName) throw new Error("상호명을 입력해 주세요.");
+  if (!companyName) throw new Error("상호·기관·단체명을 입력해 주세요.");
   const repName = String(input.representativeNameOnBizReg || "").trim();
-  if (!repName) throw new Error("사업자등록증상 대표자명을 입력해 주세요.");
+  if (!repName) throw new Error("사업자·기관 등록증상 대표자명을 입력해 주세요.");
+
+  const orgType = parseOrgType(input.orgType);
+  const applicantRole = parseApplicantRole(input.applicantRole);
+  const delegationProofUrl = String(input.delegationProofUrl || "").trim() || null;
+  const delegationProofNote = String(input.delegationProofNote || "").trim() || null;
+  if (applicantRole === "DELEGATE" && !delegationProofUrl && !delegationProofNote) {
+    throw new Error("담당자(위임) 신청 시 재직·위임 증빙 URL 또는 메모를 입력해 주세요.");
+  }
 
   const existing = await prisma.officialAccount.findUnique({
     where: { businessRegistrationNo: bizNo }
@@ -112,12 +165,20 @@ export async function startOfficialAccountSignup(input: {
   if (existing && existing.ownerUserId !== input.ownerUserId) {
     throw new Error("이미 등록된 사업자번호입니다.");
   }
+  if (existing && resolveOfficialAccountReviewUx(existing.status) === "ACTIVE") {
+    throw new Error("이미 승인된 공식계정이 있습니다. 공식계정 로그인하기를 이용해 주세요.");
+  }
 
   const data = {
     ownerUserId: input.ownerUserId,
     businessRegistrationNo: bizNo,
     companyNameLocked: companyName,
     representativeNameOnBizReg: repName,
+    orgType,
+    applicantRole,
+    delegationProofUrl,
+    delegationProofNote,
+    adminRejectReason: null as string | null,
     status: "pending_biz_verify" as OfficialAccountStatus,
     monthlyAmountKrw: OFFICIAL_ACCOUNT_MONTHLY_KRW,
     dccFieldsJson: [
@@ -212,6 +273,7 @@ export async function completeOfficialBizVerify(input: {
 
 /**
  * 대표자 휴대폰 본인인증 — 사업자등록증상 대표자명과 PASS 실명 일치 필수.
+ * 완료 시 즉시 이용 시작이 아니라 VLUÉ 관리자 승인 대기(pending_admin_review)로 전환.
  */
 export async function completeOfficialRepPhoneAuth(input: {
   accountId: string;
@@ -220,6 +282,11 @@ export async function completeOfficialRepPhoneAuth(input: {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
   if (!account.bizVerifiedAt) {
     throw new Error("사업자번호 인증을 먼저 완료해 주세요.");
+  }
+  if (account.applicantRole === "DELEGATE") {
+    throw new Error(
+      "담당자(위임) 신청은 재직·위임 증빙 제출 후 「신청서 제출」로 관리자 심사를 요청해 주세요."
+    );
   }
 
   const user = await prisma.user.findUnique({
@@ -248,7 +315,99 @@ export async function completeOfficialRepPhoneAuth(input: {
       repPhoneAuthUserId: user.id,
       repPhoneAuthAt: new Date(),
       repPhoneAuthLegalName: user.legalName,
-      status: "active"
+      status: "pending_admin_review",
+      adminReviewSubmittedAt: new Date(),
+      adminReviewedAt: null,
+      adminRejectReason: null
+    }
+  });
+}
+
+/**
+ * 담당자(위임) 신청 등 — 증빙 확인 후 관리자 심사 대기 제출.
+ * 대표자 본인 신청은 PASS 실명 인증 완료 후 자동으로 pending_admin_review 로 전환됨.
+ */
+export async function submitOfficialApplicationForReview(input: {
+  accountId: string;
+  actorUserId: string;
+  delegationProofUrl?: string | null;
+  delegationProofNote?: string | null;
+  orgType?: OfficialOrgType | string;
+  applicantRole?: OfficialApplicantRole | string;
+}) {
+  const account = await assertAccountManager(input.accountId, input.actorUserId);
+  if (!account.bizVerifiedAt) {
+    throw new Error("사업자·기관 증빙 인증을 먼저 완료해 주세요.");
+  }
+
+  const applicantRole = parseApplicantRole(input.applicantRole ?? account.applicantRole);
+  const orgType = parseOrgType(input.orgType ?? account.orgType);
+  const delegationProofUrl =
+    String(input.delegationProofUrl ?? account.delegationProofUrl ?? "").trim() || null;
+  const delegationProofNote =
+    String(input.delegationProofNote ?? account.delegationProofNote ?? "").trim() || null;
+
+  if (applicantRole === "REPRESENTATIVE") {
+    if (!account.repPhoneAuthAt) {
+      throw new Error("대표자 휴대폰 본인인증(PASS 실명 일치)을 먼저 완료해 주세요.");
+    }
+  } else {
+    if (!delegationProofUrl && !delegationProofNote) {
+      throw new Error("담당자 신청 시 재직·위임 증빙 URL 또는 메모가 필요합니다.");
+    }
+  }
+
+  return prisma.officialAccount.update({
+    where: { id: account.id },
+    data: {
+      orgType,
+      applicantRole,
+      delegationProofUrl,
+      delegationProofNote,
+      status: "pending_admin_review",
+      adminReviewSubmittedAt: new Date(),
+      adminReviewedAt: null,
+      adminRejectReason: null
+    }
+  });
+}
+
+/** VLUÉ 관리자 — 공식계정 신청 승인/반려 */
+export async function reviewOfficialAccountApplication(input: {
+  accountId: string;
+  decision: "approve" | "reject";
+  reason?: string | null;
+}) {
+  const account = await prisma.officialAccount.findUnique({
+    where: { id: input.accountId }
+  });
+  if (!account) throw new Error("공식계정을 찾을 수 없습니다.");
+  if (account.status !== "pending_admin_review" && account.status !== "rejected") {
+    if (isOfficialAccountFullyActive(account.status) && input.decision === "approve") {
+      return account;
+    }
+    throw new Error("관리자 심사가 필요한 상태가 아닙니다.");
+  }
+
+  if (input.decision === "approve") {
+    return prisma.officialAccount.update({
+      where: { id: account.id },
+      data: {
+        status: "active",
+        adminReviewedAt: new Date(),
+        adminRejectReason: null
+      }
+    });
+  }
+
+  const reason = String(input.reason || "").trim();
+  if (!reason) throw new Error("반려 사유를 입력해 주세요.");
+  return prisma.officialAccount.update({
+    where: { id: account.id },
+    data: {
+      status: "rejected",
+      adminReviewedAt: new Date(),
+      adminRejectReason: reason.slice(0, 500)
     }
   });
 }
@@ -286,6 +445,7 @@ export async function upsertOfficialDccFields(input: {
   rows: OfficialDccFieldRow[];
 }) {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   if (!account.bizVerifiedAt && OFFICIAL_COMPANY_NAME_LOCKED_AFTER_BIZ_VERIFY) {
     // 인증 전이라도 상호 초안은 유지 — 검증은 locked 이름 기준
   }
@@ -307,6 +467,7 @@ export async function upsertOfficialPublicDirectory(input: {
   entries: OfficialPublicDirectoryEntry[];
 }) {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const validated = validateOfficialPublicDirectory(input.entries);
   if (!validated.ok) throw new Error(validated.message);
   return prisma.officialAccount.update({
@@ -321,6 +482,7 @@ export async function upsertOfficialShowcase(input: {
   showcaseStyleJson: Record<string, unknown>;
 }) {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   // 템플릿 셸 유지 — 클라이언트가 VLUE 기본 레이아웃 키를 보존하도록 메타 플래그 강제
   const style = {
     ...input.showcaseStyleJson,
@@ -340,6 +502,7 @@ export async function upsertOfficialStripBanner(input: {
   logoUrl?: string | null;
 }) {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   return prisma.officialAccount.update({
     where: { id: account.id },
     data: {
@@ -363,6 +526,7 @@ export async function addOfficialAccountNumber(input: {
   isPrimary?: boolean;
 }) {
   const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const existing = await prisma.officialAccountNumber.findMany({
     where: { officialAccountId: account.id, enabled: true },
     select: { kind: true }
@@ -406,7 +570,8 @@ export async function removeOfficialAccountNumber(input: {
   actorUserId: string;
   numberId: string;
 }) {
-  await assertAccountManager(input.accountId, input.actorUserId);
+  const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const row = await prisma.officialAccountNumber.findFirst({
     where: { id: input.numberId, officialAccountId: input.accountId }
   });
@@ -424,7 +589,8 @@ export async function addOfficialAccountStaff(input: {
   memberUserId: string;
   role?: OfficialAccountStaffRole;
 }) {
-  await assertAccountManager(input.accountId, input.actorUserId);
+  const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const role = input.role || "STAFF";
   const existing = await prisma.officialAccountStaff.findUnique({
     where: {
@@ -474,7 +640,8 @@ export async function leaveOfficialAccountStaff(input: {
   actorUserId: string;
   memberUserId: string;
 }) {
-  await assertAccountManager(input.accountId, input.actorUserId);
+  const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const row = await prisma.officialAccountStaff.findUnique({
     where: {
       officialAccountId_userId: {
@@ -503,7 +670,8 @@ export async function sendOfficialAccountNotification(input: {
   body: string;
   metaJson?: Record<string, unknown>;
 }) {
-  await assertAccountManager(input.accountId, input.actorUserId);
+  const account = await assertAccountManager(input.accountId, input.actorUserId);
+  assertFullyActiveForManagement(account.status);
   const title = String(input.title || "").trim();
   const body = String(input.body || "").trim();
   if (!title || !body) throw new Error("알림 제목과 본문이 필요합니다.");

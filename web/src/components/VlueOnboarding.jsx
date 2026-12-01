@@ -1345,7 +1345,7 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
                   {
                     id: "paid",
                     title: "유료 회원 (Paid)",
-                    sub: `${PAID_MEMBERSHIP_SUBLINE} · 풀 쇼케이스 · 가족보호(1:3)`
+                    sub: `${PAID_MEMBERSHIP_SUBLINE} · 풀 쇼케이스 · 가족보호 포함`
                   },
                   {
                     id: "b2b",

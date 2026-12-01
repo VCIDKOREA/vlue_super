@@ -259,7 +259,7 @@ export default function FamilyProtectionPage({ user, onLoginClick, onNavigate }:
                   가족 보호 인원: {slotCount} / {slotMax}명
                 </p>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  유료 1대3 — 본인 포함 기본 4명. 5~8명은 추가 인원 패키지가 필요합니다.
+                  개인 유료(월 2,200원) 멤버십에 가족보호가 포함됩니다. 등록 가능 인원은 계정 정책에 따릅니다.
                 </p>
               </div>
             ) : (

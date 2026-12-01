@@ -3857,9 +3857,24 @@ enum OfficialAccountStatus {
   draft
   pending_biz_verify
   pending_rep_phone_auth
+  /// 신청서 제출 완료 — VLUÉ 관리자 승인 대기
+  pending_admin_review
   active
   suspended
   comp_approved
+  /// 관리자 반려
+  rejected
+}
+
+enum OfficialApplicantRole {
+  REPRESENTATIVE
+  DELEGATE
+}
+
+enum OfficialOrgType {
+  BUSINESS
+  INSTITUTION
+  ASSOCIATION
 }
 
 enum OfficialAccountStaffRole {
@@ -3898,7 +3913,20 @@ model OfficialAccount {
   repPhoneAuthAt             DateTime? @map("rep_phone_auth_at") @db.Timestamptz(6)
   repPhoneAuthLegalName      String? @map("rep_phone_auth_legal_name") @db.VarChar(120)
 
+  /// 사업자 / 기관 / 단체
+  orgType OfficialOrgType @default(BUSINESS) @map("org_type")
+  /// 대표자 본인 신청 vs 담당자(위임) 신청
+  applicantRole OfficialApplicantRole @default(REPRESENTATIVE) @map("applicant_role")
+  /// 담당자 신청 시 재직·위임 증빙 URL/메모
+  delegationProofUrl  String? @map("delegation_proof_url") @db.Text
+  delegationProofNote String? @map("delegation_proof_note") @db.VarChar(500)
+
   status OfficialAccountStatus @default(draft) @map("status")
+
+  /// 신청서 제출(관리자 심사 대기) 시각
+  adminReviewSubmittedAt DateTime? @map("admin_review_submitted_at") @db.Timestamptz(6)
+  adminReviewedAt        DateTime? @map("admin_reviewed_at") @db.Timestamptz(6)
+  adminRejectReason      String?   @map("admin_reject_reason") @db.VarChar(500)
 
   /// 선택형 공식 DCC 필드 배열 (OfficialDccFieldRow[])
   dccFieldsJson Json? @map("dcc_fields_json") @db.JsonB

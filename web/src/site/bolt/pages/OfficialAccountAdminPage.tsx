@@ -29,8 +29,36 @@ import {
   saveOfficialShowcase,
   saveOfficialStripBanner,
   sendOfficialNotification,
-  startOfficialAccountSignup
+  startOfficialAccountSignup,
+  submitOfficialApplicationForReview
 } from "../../../lib/officialAccountApi.js";
+/** 브라우저 번들 — @vlue/shared 배럴(node:crypto) 회피, 정책 SoT와 동일 값 유지 */
+type OfficialApplicantRole = "REPRESENTATIVE" | "DELEGATE";
+type OfficialOrgType = "BUSINESS" | "INSTITUTION" | "ASSOCIATION";
+type OfficialReviewUx = "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED" | "SUSPENDED";
+
+const OFFICIAL_ORG_TYPE_LABELS_KO: Record<OfficialOrgType, string> = {
+  BUSINESS: "사업자",
+  INSTITUTION: "기관",
+  ASSOCIATION: "단체"
+};
+const OFFICIAL_APPLICANT_ROLE_LABELS_KO: Record<OfficialApplicantRole, string> = {
+  REPRESENTATIVE: "대표자 본인",
+  DELEGATE: "담당자(위임)"
+};
+
+function resolveOfficialAccountReviewUx(status: string | null | undefined): OfficialReviewUx {
+  const s = String(status || "");
+  if (s === "rejected") return "REJECTED";
+  if (s === "suspended") return "SUSPENDED";
+  if (s === "active" || s === "comp_approved") return "ACTIVE";
+  if (s === "pending_admin_review") return "PENDING";
+  return "DRAFT";
+}
+
+function isOfficialAccountFullyActive(status: string | null | undefined): boolean {
+  return resolveOfficialAccountReviewUx(status) === "ACTIVE";
+}
 
 type Props = {
   user?: { email?: string; loginId?: string; id?: string } | null;
@@ -95,6 +123,10 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
   const [bizNo, setBizNo] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [repName, setRepName] = useState("");
+  const [orgType, setOrgType] = useState<OfficialOrgType>("BUSINESS");
+  const [applicantRole, setApplicantRole] = useState<OfficialApplicantRole>("REPRESENTATIVE");
+  const [delegationProofUrl, setDelegationProofUrl] = useState("");
+  const [delegationProofNote, setDelegationProofNote] = useState("");
 
   /** DCC 선택형 */
   const [dccRows, setDccRows] = useState<DccRow[]>([]);
@@ -127,6 +159,9 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
   const bizVerified = Boolean(account?.bizVerifiedAt);
   const repAuthed = Boolean(account?.repPhoneAuthAt);
   const status = String(account?.status || "draft");
+  const reviewUx = resolveOfficialAccountReviewUx(status);
+  const isFullyActive = isOfficialAccountFullyActive(status);
+  const rejectReason = String(account?.adminRejectReason || "");
 
   const flash = (msg: string) => {
     setOkMsg(msg);
@@ -140,6 +175,17 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
     setAccount(acc);
     setNumbers(Array.isArray(acc.numbers) ? (acc.numbers as Array<Record<string, unknown>>) : []);
     setStaff(Array.isArray(acc.staff) ? (acc.staff as Array<Record<string, unknown>>) : []);
+    if (acc.orgType === "INSTITUTION" || acc.orgType === "ASSOCIATION" || acc.orgType === "BUSINESS") {
+      setOrgType(acc.orgType);
+    }
+    if (acc.applicantRole === "DELEGATE" || acc.applicantRole === "REPRESENTATIVE") {
+      setApplicantRole(acc.applicantRole);
+    }
+    setDelegationProofUrl(String(acc.delegationProofUrl || ""));
+    setDelegationProofNote(String(acc.delegationProofNote || ""));
+    setBizNo(String(acc.businessRegistrationNo || ""));
+    setCompanyName(String(acc.companyNameLocked || ""));
+    setRepName(String(acc.representativeNameOnBizReg || ""));
     const fields = Array.isArray(acc.dccFieldsJson) ? (acc.dccFieldsJson as DccRow[]) : [];
     setDccRows(fields);
     const dirs = Array.isArray(acc.publicDirectoryJson)
@@ -170,7 +216,9 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
       const list = Array.isArray(res.accounts) ? res.accounts : [];
       if (list.length) {
         await loadAccountBundle(String(list[0].id));
-        if (list[0].bizVerifiedAt && list[0].repPhoneAuthAt) setTab("dcc");
+        const ux = resolveOfficialAccountReviewUx(String(list[0].status || ""));
+        if (ux === "ACTIVE") setTab("dcc");
+        else setTab("onboard");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "공식계정 조회 실패");
@@ -195,13 +243,17 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         businessRegistrationNo: bizNo,
         proposedCompanyName: companyName,
         representativeNameOnBizReg: repName,
-        surface
+        surface,
+        orgType,
+        applicantRole,
+        delegationProofUrl: delegationProofUrl || null,
+        delegationProofNote: delegationProofNote || null
       });
       setAccount(res.account);
-      flash("가입 초안이 생성되었습니다. 사업자 인증을 진행해 주세요.");
+      flash("신청 초안이 생성되었습니다. 증빙 인증을 진행해 주세요.");
       setTab("onboard");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "가입 시작 실패");
+      setError(e instanceof Error ? e.message : "신청 시작 실패");
     } finally {
       setBusy(false);
     }
@@ -232,14 +284,35 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
     try {
       const res = await completeOfficialRepPhoneAuth(accountId);
       setAccount(res.account);
-      flash("대표자 휴대폰 인증이 완료되었습니다.");
-      setTab("dcc");
+      flash("대표자 인증 완료 · 신청서가 제출되었습니다. VLUÉ 관리자 승인을 기다려 주세요.");
+      setTab("onboard");
     } catch (e) {
       setError(
         e instanceof Error
           ? e.message
           : "대표자 인증 실패 (PASS 본인인증 실명 = 사업자등록증 대표자명)"
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSubmitReview = async () => {
+    if (!accountId) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await submitOfficialApplicationForReview(accountId, {
+        orgType,
+        applicantRole,
+        delegationProofUrl: delegationProofUrl || null,
+        delegationProofNote: delegationProofNote || null
+      });
+      setAccount(res.account);
+      flash("신청서가 제출되었습니다. VLUÉ 관리자 승인 대기 중입니다.");
+      setTab("onboard");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "신청서 제출 실패");
     } finally {
       setBusy(false);
     }
@@ -490,7 +563,18 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
             </p>
           </div>
           <div className="text-right text-[11px] text-slate-500">
-            <p>상태: <strong className="text-slate-800">{status}</strong></p>
+            <p>
+              상태:{" "}
+              <strong className="text-slate-800">
+                {reviewUx === "PENDING"
+                  ? "PENDING · 관리자 승인 대기"
+                  : reviewUx === "REJECTED"
+                    ? "REJECTED · 반려"
+                    : reviewUx === "ACTIVE"
+                      ? "승인 · 이용 중"
+                      : status}
+              </strong>
+            </p>
             {lockedCompany ? (
               <p className="mt-1 flex items-center justify-end gap-1 font-bold text-slate-800">
                 <Lock className="h-3 w-3" />
@@ -501,22 +585,24 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
           </div>
         </div>
 
-        <div className={`mt-4 flex gap-1.5 ${isMobile ? "overflow-x-auto pb-1" : "flex-wrap"}`}>
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
-                tab === t.id
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {isFullyActive ? (
+          <div className={`mt-4 flex gap-1.5 ${isMobile ? "overflow-x-auto pb-1" : "flex-wrap"}`}>
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+                  tab === t.id
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-600"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </header>
 
       {(error || okMsg) && (
@@ -529,49 +615,143 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </p>
       )}
 
-      {tab === "onboard" && (
-        <section className={`${card} space-y-4 p-4 sm:p-5`}>
-          <h2 className="text-sm font-black text-slate-800">가입 · 사업자번호 · 대표자 인증</h2>
+      {reviewUx === "PENDING" ? (
+        <section className={`${card} space-y-3 p-5 sm:p-6`}>
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">
+            PENDING · 검토 중
+          </div>
+          <h2 className="text-lg font-black text-slate-900">신청서가 접수되었습니다</h2>
+          <p className="text-sm leading-relaxed text-slate-600" style={{ wordBreak: "keep-all" }}>
+            VLUÉ 관리자 승인 대기 중입니다. 승인 완료 전까지 공식계정 관리 기능(DCC·번호·쇼케이스·직원 등)은
+            이용할 수 없습니다. 승인되면 이 페이지에서 바로 관리를 시작할 수 있습니다.
+          </p>
+          <ul className="space-y-1.5 text-[12px] text-slate-600">
+            <li>· 상호/기관/단체명: <strong>{lockedCompany || "—"}</strong> (증빙 확인 후 고정)</li>
+            <li>· 유형: {OFFICIAL_ORG_TYPE_LABELS_KO[orgType]} · {OFFICIAL_APPLICANT_ROLE_LABELS_KO[applicantRole]}</li>
+            <li>· 대표자명: {String(account?.representativeNameOnBizReg || repName || "—")}</li>
+          </ul>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void refreshMine()}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-bold text-slate-700"
+          >
+            심사 상태 새로고침
+          </button>
+        </section>
+      ) : null}
+
+      {reviewUx === "REJECTED" ? (
+        <section className={`${card} space-y-3 border-rose-200 p-5 sm:p-6`}>
+          <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-800">
+            REJECTED · 반려
+          </div>
+          <h2 className="text-lg font-black text-slate-900">신청이 반려되었습니다</h2>
+          <p className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-900" style={{ wordBreak: "keep-all" }}>
+            반려 사유: {rejectReason || "관리자에게 문의해 주세요."}
+          </p>
+          <p className="text-[12px] text-slate-600" style={{ wordBreak: "keep-all" }}>
+            아래 신청서를 수정한 뒤 다시 제출하면 재심사를 요청할 수 있습니다. 관리 기능은 승인 후에만 열립니다.
+          </p>
+        </section>
+      ) : null}
+
+      {(reviewUx === "DRAFT" || reviewUx === "REJECTED") && (
+        <section className={`${card} mt-3 space-y-4 p-4 sm:p-5`}>
+          <h2 className="text-sm font-black text-slate-800">공식계정 신청서 · 증빙 · 대표자/담당자 인증</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-[11px] font-bold text-slate-600">
-              사업자등록번호
+              유형 (사업자·기관·단체)
+              <select
+                value={orgType}
+                onChange={(e) => setOrgType(e.target.value as OfficialOrgType)}
+                disabled={bizVerified && reviewUx !== "REJECTED"}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
+              >
+                {(Object.keys(OFFICIAL_ORG_TYPE_LABELS_KO) as OfficialOrgType[]).map((k) => (
+                  <option key={k} value={k}>
+                    {OFFICIAL_ORG_TYPE_LABELS_KO[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[11px] font-bold text-slate-600">
+              신청자
+              <select
+                value={applicantRole}
+                onChange={(e) => setApplicantRole(e.target.value as OfficialApplicantRole)}
+                disabled={reviewUx === "PENDING"}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              >
+                {(Object.keys(OFFICIAL_APPLICANT_ROLE_LABELS_KO) as OfficialApplicantRole[]).map((k) => (
+                  <option key={k} value={k}>
+                    {OFFICIAL_APPLICANT_ROLE_LABELS_KO[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[11px] font-bold text-slate-600">
+              사업자·기관 등록번호
               <input
                 value={bizNo}
                 onChange={(e) => setBizNo(e.target.value)}
-                disabled={bizVerified}
+                disabled={bizVerified && reviewUx !== "REJECTED"}
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
                 placeholder="000-00-00000"
               />
             </label>
             <label className="block text-[11px] font-bold text-slate-600">
-              상호명 {bizVerified ? "(수정 불가)" : ""}
+              상호·기관·단체명 {bizVerified ? "(고정)" : ""}
               <input
                 value={bizVerified ? lockedCompany : companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                disabled={bizVerified}
+                disabled={bizVerified && reviewUx !== "REJECTED"}
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
               />
             </label>
             <label className="block text-[11px] font-bold text-slate-600 sm:col-span-2">
-              사업자등록증 대표자 성명
+              등록증 대표자 성명 (PASS 실명 일치)
               <input
                 value={repName}
                 onChange={(e) => setRepName(e.target.value)}
-                disabled={repAuthed}
+                disabled={repAuthed && reviewUx !== "REJECTED"}
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
-                placeholder="대표자 실명 (휴대폰 PASS 실명과 일치)"
+                placeholder="대표자 실명"
               />
             </label>
+            {applicantRole === "DELEGATE" ? (
+              <>
+                <label className="block text-[11px] font-bold text-slate-600 sm:col-span-2">
+                  재직·위임 증빙 URL
+                  <input
+                    value={delegationProofUrl}
+                    onChange={(e) => setDelegationProofUrl(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    placeholder="https://..."
+                  />
+                </label>
+                <label className="block text-[11px] font-bold text-slate-600 sm:col-span-2">
+                  재직·위임 증빙 메모
+                  <textarea
+                    value={delegationProofNote}
+                    onChange={(e) => setDelegationProofNote(e.target.value)}
+                    rows={2}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    placeholder="담당자 성명·부서·위임 관계 등"
+                  />
+                </label>
+              </>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            {!accountId ? (
+            {!accountId || reviewUx === "REJECTED" ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void onStartSignup()}
                 className="rounded-xl bg-amber-500 px-4 py-2.5 text-[13px] font-extrabold text-slate-900 disabled:opacity-50"
               >
-                공식계정 가입 시작
+                {reviewUx === "REJECTED" ? "신청서 다시 작성" : "공식계정 신청 시작"}
               </button>
             ) : null}
             {accountId && !bizVerified ? (
@@ -581,10 +761,10 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
                 onClick={() => void onBizVerify()}
                 className="rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white disabled:opacity-50"
               >
-                사업자번호 인증 · 상호 고정
+                증빙 인증 · 상호/기관명 고정
               </button>
             ) : null}
-            {bizVerified && !repAuthed ? (
+            {bizVerified && applicantRole === "REPRESENTATIVE" && !repAuthed ? (
               <button
                 type="button"
                 disabled={busy}
@@ -592,23 +772,40 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2.5 text-[13px] font-bold text-white disabled:opacity-50"
               >
                 <Shield className="h-4 w-4" />
-                대표자 휴대폰 인증 (PASS 실명 일치)
+                대표자 PASS 인증 후 신청서 제출
               </button>
             ) : null}
-            {repAuthed ? (
-              <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800">
-                <Check className="h-4 w-4" /> 가입·인증 완료
-              </span>
+            {bizVerified && applicantRole === "DELEGATE" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onSubmitReview()}
+                className="rounded-xl bg-amber-600 px-4 py-2.5 text-[13px] font-extrabold text-white disabled:opacity-50"
+              >
+                증빙 포함 신청서 제출 (관리자 승인 대기)
+              </button>
             ) : null}
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-500">
-            대표자 인증은 사업자등록증 대표자명과 동일한 휴대폰 본인인증(PASS) 계정으로만 완료됩니다.
-            인증 후 상호명은 변경할 수 없습니다.
+          <p className="text-[11px] leading-relaxed text-slate-500" style={{ wordBreak: "keep-all" }}>
+            증빙 확인 후 상호/기관/단체명은 고정됩니다. 대표자 본인 신청은 PASS 실명=등록증 대표자명 일치가 필수이며,
+            담당자 신청은 재직·위임 증빙과 VLUÉ 관리자 승인이 필요합니다. 제출 즉시 이용이 시작되지 않습니다.
           </p>
         </section>
       )}
 
-      {tab === "dcc" && (
+      {isFullyActive && tab === "onboard" && (
+        <section className={`${card} space-y-3 p-4 sm:p-5`}>
+          <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800">
+            <Check className="h-4 w-4" /> VLUÉ 관리자 승인 완료 · 공식계정 이용 중
+          </span>
+          <p className="text-[12px] text-slate-600" style={{ wordBreak: "keep-all" }}>
+            {lockedCompany} · {OFFICIAL_ORG_TYPE_LABELS_KO[orgType]} · 상호/기관명은 고정되어 변경할 수 없습니다.
+            상단 탭에서 DCC·번호·쇼케이스·직원·조직알림을 관리하세요.
+          </p>
+        </section>
+      )}
+
+      {isFullyActive && tab === "dcc" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <LayoutTemplate className="h-4 w-4 text-primary-600" />
@@ -696,7 +893,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {tab === "numbers" && (
+      {isFullyActive && tab === "numbers" && (
         <section className="space-y-4">
           <div className={`${card} space-y-3 p-4 sm:p-5`}>
             <div className="flex items-center gap-2">
@@ -823,7 +1020,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {tab === "showcase" && (
+      {isFullyActive && tab === "showcase" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary-600" />
@@ -887,7 +1084,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {tab === "staff" && (
+      {isFullyActive && tab === "staff" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-amber-600" />
@@ -941,7 +1138,7 @@ export default function OfficialAccountAdminPage({ user, onLoginClick, onNavigat
         </section>
       )}
 
-      {tab === "notify" && (
+      {isFullyActive && tab === "notify" && (
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <Megaphone className="h-4 w-4 text-primary-600" />
