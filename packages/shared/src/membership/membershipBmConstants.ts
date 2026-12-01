@@ -6,35 +6,43 @@ import {
   PRICE_REFERRAL_MONTHLY_KRW,
   ANNUAL_FREE_MONTHS as POLICY_ANNUAL_FREE_MONTHS,
   quotePaidCharge,
+  PRICE_DCC_ADDON_MONTHLY_KRW,
+  PRICE_PERSONAL_PAID_MONTHLY_KRW,
   type ChargeQuoteInput
 } from "./vluePricingPolicy2026.js";
+import {
+  PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
+  PRICE_OFFICIAL_ORG_MONTHLY_KRW
+} from "./vlueLaunchPricingPolicy.js";
 
 export const PAID_LIST_PRICE_MONTHLY_KRW = PRICE_LIST_MONTHLY_KRW;
-/** 정가 12개월 표시용 */
+/** @deprecated 연간 결제 없음 — 표시용 */
 export const PAID_LIST_PRICE_ANNUAL_KRW = PRICE_LIST_MONTHLY_KRW * 12;
 export const ANNUAL_FREE_MONTHS = POLICY_ANNUAL_FREE_MONTHS;
 
-/** @deprecated 슬라이딩 % — 신규는 quotePaidCharge 사용 */
-export const REFERRAL_DISCOUNT_RATE = 0.3;
-export const SLIDING_DISCOUNT_RATE = 0.15;
+/** @deprecated 추천인 요금 할인 제거 */
+export const REFERRAL_DISCOUNT_RATE = 0;
+export const SLIDING_DISCOUNT_RATE = 0;
 export const PROMO_BENEFIT_MONTHS = 12;
 export const REJOIN_REFERRAL_PENALTY_MONTHS = 6;
 export const REFERRAL_LOCK_MONTHS = 3;
-export const SLIDING_RENEWAL_MONTHLY_KRW = 24_050;
-export const SLIDING_RENEWAL_SUPPLY_KRW = 21_863.6;
-export const PROMO_SUPPLY_MONTHLY_KRW = 18_000;
+export const SLIDING_RENEWAL_MONTHLY_KRW = PRICE_PERSONAL_PAID_MONTHLY_KRW;
+export const SLIDING_RENEWAL_SUPPLY_KRW = PRICE_PERSONAL_PAID_MONTHLY_KRW;
+export const PROMO_SUPPLY_MONTHLY_KRW = PRICE_PERSONAL_PAID_MONTHLY_KRW;
 
-/** 모바일 이벤트가 (추천인 없음) — 기본 판매가 */
 export const PAID_EVENT_MONTHLY_KRW = PRICE_MOBILE_PROMO_MONTHLY_KRW;
 export const PAID_EVENT_ANNUAL_KRW = PRICE_MOBILE_PROMO_ANNUAL_KRW;
-/** 추천인+최초가입 판매가 */
 export const PAID_REFERRAL_MONTHLY_KRW = PRICE_REFERRAL_MONTHLY_KRW;
 export const PAID_REFERRAL_ANNUAL_KRW = PRICE_REFERRAL_ANNUAL_KRW;
 
-/** @deprecated 별칭 — 모바일 이벤트가 */
+/** @deprecated */
 export const PAID_MONTHLY_DISCOUNTED_KRW = PAID_EVENT_MONTHLY_KRW;
-/** @deprecated 별칭 — 모바일 연간 이벤트가 */
+/** @deprecated */
 export const PAID_ANNUAL_DISCOUNTED_KRW = PAID_EVENT_ANNUAL_KRW;
+
+export const PERIOD_EXPIRY_NOTICE_KO = PERIOD_EXPIRY_BENEFIT_NOTICE_KO;
+export const DCC_ADDON_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
+export const OFFICIAL_ORG_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 
 export type MembershipKind = "free" | "paid" | "b2b";
 export type PaidBillingCycle = "monthly" | "annual";
@@ -60,35 +68,40 @@ export function normalizeMembershipKind(raw: string | undefined | null): Members
 }
 
 export function paidListAmountKrw(cycle: PaidBillingCycle): number {
-  return cycle === "annual" ? PAID_LIST_PRICE_ANNUAL_KRW : PAID_LIST_PRICE_MONTHLY_KRW;
+  void cycle;
+  return PAID_LIST_PRICE_MONTHLY_KRW;
 }
 
 /**
- * 청구액 — 기본은 모바일 이벤트가.
- * 최초가입+추천인코드면 추천가. opts 없으면 모바일 이벤트가(하위호환).
+ * 청구액 — 추천인 할인 없음. annual 요청도 월 요금 반환(연간 결제 미지원).
  */
 export function paidChargeAmountKrw(
   cycle: PaidBillingCycle,
   isDiscountedOrOpts?: boolean | Partial<ChargeQuoteInput>
 ): number {
+  void cycle;
   if (typeof isDiscountedOrOpts === "object" && isDiscountedOrOpts) {
     return quotePaidCharge({
-      cycle,
+      cycle: "monthly",
       isFirstJoin: Boolean(isDiscountedOrOpts.isFirstJoin),
       hasReferrerCode: Boolean(isDiscountedOrOpts.hasReferrerCode),
-      isExtensionLine: Boolean(isDiscountedOrOpts.isExtensionLine)
+      isExtensionLine: Boolean(isDiscountedOrOpts.isExtensionLine),
+      withDccAddon: Boolean(isDiscountedOrOpts.withDccAddon),
+      launchKind: isDiscountedOrOpts.launchKind,
+      adminCompApproved: Boolean(isDiscountedOrOpts.adminCompApproved)
     }).amountKrw;
   }
-  /* 레거시: isDiscounted=true 를 추천가로 해석하지 않고 모바일 이벤트(기본 판매)로 유지 */
-  return cycle === "annual" ? PAID_EVENT_ANNUAL_KRW : PAID_EVENT_MONTHLY_KRW;
+  return PAID_EVENT_MONTHLY_KRW;
 }
 
 export { quotePaidCharge };
 export type { ChargeQuoteInput };
 
-export const PERSONAL_COMBO_ADDON_MONTHLY_KRW = 5100;
-export const PERSONAL_COMBO_ADDON_ANNUAL_KRW = 51000;
+/** @deprecated 개인 콤보 → DCC 추가로 대체 */
+export const PERSONAL_COMBO_ADDON_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
+export const PERSONAL_COMBO_ADDON_ANNUAL_KRW = PRICE_DCC_ADDON_MONTHLY_KRW * 12;
 
 export function personalComboAddonAmountKrw(cycle: PaidBillingCycle): number {
-  return cycle === "annual" ? PERSONAL_COMBO_ADDON_ANNUAL_KRW : PERSONAL_COMBO_ADDON_MONTHLY_KRW;
+  void cycle;
+  return PERSONAL_COMBO_ADDON_MONTHLY_KRW;
 }

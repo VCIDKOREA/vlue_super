@@ -5,6 +5,10 @@ import { getBroadcastLineForUser } from "./broadcastLineService.js";
 export type MembershipAccessSnapshot = {
   hasPrimarySoho: boolean;
   hasBroadcastAddon: boolean;
+  /** DCC 추가 옵션/포함 여부 (중복 결제 가드) */
+  hasDccAddon: boolean;
+  isOfficialOrg: boolean;
+  adminCompApproved: boolean;
   hasB2bLine: boolean;
   canUseChat: boolean;
   canUseShopping: boolean;
@@ -14,14 +18,16 @@ export type MembershipAccessSnapshot = {
 };
 
 /**
- * Primary(SOHO 활동형 19,800원) — 채팅·쇼핑 등 핵심 기능
- * Broadcast(4,200원 옵션) — 등록 발신번호로 디지털인증명함 송출(Secondary)
- * B2B(14,700원/회선) — PC 전용, 대량 회선과 별도 SKU
+ * Primary(개인 유료 2,200) — 채팅·쇼핑 등 핵심
+ * DCC 추가(1,100) — 옵션/추가결제
+ * 공식 기관·기업(14,100) — DCC 포함
  */
 export async function resolveMembershipAccess(userId: string): Promise<MembershipAccessSnapshot> {
   const cfg = await loadPricingConfig();
   const primaryKrw = cfg.plans.soho_activity.monthlyKrw;
-  const broadcastKrw = cfg.plans.soho_broadcast_addon.monthlyKrw;
+  const dccKrw =
+    cfg.plans.dcc_addon?.monthlyKrw ?? cfg.plans.soho_broadcast_addon.monthlyKrw;
+  const officialKrw = cfg.plans.b2b_full_package.monthlyKrw;
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -32,20 +38,22 @@ export async function resolveMembershipAccess(userId: string): Promise<Membershi
     return {
       hasPrimarySoho: true,
       hasBroadcastAddon: true,
+      hasDccAddon: true,
+      isOfficialOrg: true,
+      adminCompApproved: false,
       hasB2bLine: false,
       canUseChat: true,
       canUseShopping: true,
       canBroadcastDigitalCard: true,
       primaryMonthlyKrw: primaryKrw,
-      broadcastMonthlyKrw: broadcastKrw
+      broadcastMonthlyKrw: dccKrw
     };
   }
 
   const [activeSub, corp, broadcast] = await Promise.all([
     prisma.userSubscription.findFirst({
       where: { userId, status: "active" },
-      orderBy: { createdAt: "desc" },
-      select: { amountKrw: true, isPersonalCombo: true }
+      orderBy: { createdAt: "desc" }
     }),
     prisma.userCorporateMembership.findUnique({
       where: { userId },
@@ -54,21 +62,36 @@ export async function resolveMembershipAccess(userId: string): Promise<Membershi
     getBroadcastLineForUser(userId)
   ]);
 
+  const sub = activeSub as Record<string, unknown> | null;
   const hasB2bLine = Boolean(corp?.enterpriseId);
-  const paidAmount = activeSub?.amountKrw ?? 0;
+  const paidAmount = Number(sub?.amountKrw ?? 0) || 0;
+  const adminCompApproved = Boolean(sub?.adminCompApproved);
+  const isOfficialOrg =
+    Boolean(sub?.isOfficialOrg) ||
+    paidAmount === officialKrw ||
+    adminCompApproved ||
+    hasB2bLine;
+
   const hasPrimarySoho =
     paidAmount === primaryKrw ||
-    paidAmount === cfg.plans.soho_activity.annualKrw ||
-    activeSub?.isPersonalCombo === true ||
-    paidAmount >= cfg.legacy.paidListMonthlyKrw * (1 - cfg.legacy.referralDiscountRate);
+    paidAmount === primaryKrw + dccKrw ||
+    paidAmount === 3300 ||
+    Boolean(sub?.isPersonalCombo) ||
+    isOfficialOrg;
 
   const broadcastPaid = Boolean(
     broadcast?.paidAt && (broadcast.status === "active" || broadcast.status === "paused")
   );
-  const hasBroadcastAddon =
-    broadcastPaid ||
-    paidAmount === broadcastKrw ||
-    paidAmount === cfg.plans.soho_broadcast_addon.annualKrw;
+  const hasDccAddon =
+    Boolean(sub?.isDccAddon) ||
+    paidAmount === dccKrw ||
+    paidAmount === primaryKrw + dccKrw ||
+    paidAmount === 3300 ||
+    paidAmount === 1100 ||
+    isOfficialOrg ||
+    broadcastPaid;
+
+  const hasBroadcastAddon = hasDccAddon;
 
   const canBroadcastDigitalCard = Boolean(
     broadcast?.status === "active" &&
@@ -80,12 +103,15 @@ export async function resolveMembershipAccess(userId: string): Promise<Membershi
   return {
     hasPrimarySoho,
     hasBroadcastAddon,
+    hasDccAddon,
+    isOfficialOrg,
+    adminCompApproved,
     hasB2bLine,
     canUseChat: hasPrimarySoho || hasB2bLine,
     canUseShopping: hasPrimarySoho || hasB2bLine,
     canBroadcastDigitalCard,
     primaryMonthlyKrw: primaryKrw,
-    broadcastMonthlyKrw: broadcastKrw
+    broadcastMonthlyKrw: dccKrw
   };
 }
 
@@ -107,15 +133,20 @@ export async function resolveMembershipAccessSafe(userId: string): Promise<Membe
         broadcast.paidAt
     );
     const devRelax = process.env.NODE_ENV !== "production";
+    const dccKrw =
+      cfg.plans.dcc_addon?.monthlyKrw ?? cfg.plans.soho_broadcast_addon.monthlyKrw;
     return {
       hasPrimarySoho: devRelax,
       hasBroadcastAddon: broadcastPaid,
+      hasDccAddon: broadcastPaid,
+      isOfficialOrg: false,
+      adminCompApproved: false,
       hasB2bLine: false,
       canUseChat: devRelax,
       canUseShopping: devRelax,
       canBroadcastDigitalCard: canBroadcast,
       primaryMonthlyKrw: cfg.plans.soho_activity.monthlyKrw,
-      broadcastMonthlyKrw: cfg.plans.soho_broadcast_addon.monthlyKrw
+      broadcastMonthlyKrw: dccKrw
     };
   }
 }

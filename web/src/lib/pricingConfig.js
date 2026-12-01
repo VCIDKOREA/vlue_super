@@ -1,51 +1,69 @@
-/** 요금제 중앙 설정 — API /api/pricing/config 와 동기화 (V1) */
+/** 요금제 중앙 설정 — API /api/pricing/config 와 동기화 (정식 출시) */
 
 import { apiUrl } from "./apiBase.js";
 
 const DEFAULT = {
-  version: 1,
+  version: 2,
   vatIncluded: true,
   currency: "KRW",
   plans: {
+    free: {
+      sku: "free",
+      label: "무료",
+      monthlyKrw: 0,
+      annualKrw: 0,
+      description:
+        "기본 기능(쇼케이스 1개·BGM 1개). 그 외는 보상형 광고로 해금. 띠배너·보상형 광고 노출. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+    },
     b2b_full_package: {
       sku: "b2b_full_package",
-      label: "B2B 풀 패키지",
+      label: "공식 기관·기업",
       monthlyKrw: 14100,
-      annualKrw: 141000,
-      listMonthlyKrw: 14700,
+      annualKrw: 169200,
+      listMonthlyKrw: 14100,
       description:
-        "비즈니스 / B2B 풀 패키지. 대표자 계정 28,300원 + 모바일 회선(직원·개인 무관) 월 14,100원(최초+추천인 CI 시 9,900원). 내선·대표번호 추가 월 5,200원(추천인 할인 불가). 회선 단위 블루 쇼케이스·디지털 인증명함."
+        "공식 기관·기업 월 14,100원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     soho_activity: {
       sku: "soho_activity",
-      label: "유료 회원",
-      monthlyKrw: 14100,
-      annualKrw: 141000,
-      listMonthlyKrw: 28300,
+      label: "개인 유료",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
+      listMonthlyKrw: 2200,
       description:
-        "모바일 이벤트가 월 14,100원(정가 28,300원). 최초 가입+추천인 코드 시 월 9,900원. 재가입(본인인증 CI)은 추천 할인 불가. 본 서비스는 결제일로부터 1개월 동안 제공되며 기간 경과 시 서비스 이용 권한이 자동 소진/종료됩니다."
+        "개인 유료 월 2,200원(VAT 포함). 쇼케이스 자동 해금·BGM 광고 없음. 띠배너 광고는 노출. 연간 결제 없음. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+    },
+    dcc_addon: {
+      sku: "dcc_addon",
+      label: "DCC 추가",
+      monthlyKrw: 1100,
+      annualKrw: 13200,
+      description:
+        "DCC 추가 월 1,100원. 요금제 선택 시 옵션 또는 기존 개인 유료 회원의 별도 추가결제. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     soho_broadcast_addon: {
       sku: "soho_broadcast_addon",
-      label: "내선·대표번호 추가(레거시 SKU)",
-      monthlyKrw: 5200,
-      annualKrw: 52000,
-      description:
-        "내선·대표번호 추가 개당 월 5,200원(추천인 할인 불가). 대표자 모바일 기본 플랜 결제 후 발급."
+      label: "DCC 추가(레거시 SKU)",
+      monthlyKrw: 1100,
+      annualKrw: 13200,
+      description: "레거시 SKU — DCC 추가와 동일(월 1,100원)."
     }
   },
   legacy: {
-    paidListMonthlyKrw: 28300,
-    paidListAnnualKrw: 339600,
-    referralDiscountRate: 4200,
-    personalComboAddonMonthlyKrw: 5100,
-    personalComboAddonAnnualKrw: 51000,
-    b2bRepListMonthlyKrw: 28300,
-    b2bStaffListMonthlyKrw: 14700,
-    mobilePromoMonthlyKrw: 14100,
-    mobilePromoAnnualKrw: 141000,
-    referralMonthlyKrw: 9900,
-    referralAnnualKrw: 99000
+    paidListMonthlyKrw: 2200,
+    paidListAnnualKrw: 26400,
+    referralDiscountRate: 0,
+    personalComboAddonMonthlyKrw: 1100,
+    personalComboAddonAnnualKrw: 13200,
+    b2bRepListMonthlyKrw: 14100,
+    b2bStaffListMonthlyKrw: 14100,
+    mobilePromoMonthlyKrw: 2200,
+    mobilePromoAnnualKrw: 26400,
+    referralMonthlyKrw: 2200,
+    referralAnnualKrw: 26400,
+    dccAddonMonthlyKrw: 1100,
+    officialOrgMonthlyKrw: 14100,
+    periodExpiryNoticeKo: "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
   }
 };
 
@@ -61,19 +79,23 @@ export function pricingNumbers() {
   return {
     b2bMonthly: cfg.plans.b2b_full_package.monthlyKrw,
     b2bAnnual: cfg.plans.b2b_full_package.annualKrw,
-    b2bStaffListMonthly: cfg.legacy.b2bStaffListMonthlyKrw ?? 14700,
-    b2bRepListMonthly: cfg.legacy.b2bRepListMonthlyKrw ?? 28300,
+    b2bStaffListMonthly: cfg.legacy.b2bStaffListMonthlyKrw ?? 14100,
+    b2bRepListMonthly: cfg.legacy.b2bRepListMonthlyKrw ?? 14100,
     sohoMonthly: cfg.plans.soho_activity.monthlyKrw,
     sohoAnnual: cfg.plans.soho_activity.annualKrw,
-    broadcastMonthly: cfg.plans.soho_broadcast_addon.monthlyKrw,
-    broadcastAnnual: cfg.plans.soho_broadcast_addon.annualKrw,
+    broadcastMonthly:
+      cfg.plans.dcc_addon?.monthlyKrw ?? cfg.plans.soho_broadcast_addon.monthlyKrw,
+    broadcastAnnual:
+      cfg.plans.dcc_addon?.annualKrw ?? cfg.plans.soho_broadcast_addon.annualKrw,
     paidListMonthly: cfg.legacy.paidListMonthlyKrw,
     paidListAnnual: cfg.legacy.paidListAnnualKrw,
-    referralDiscountRate: cfg.legacy.referralDiscountRate,
-    referralMonthly: cfg.legacy.referralMonthlyKrw ?? 9900,
-    referralAnnual: cfg.legacy.referralAnnualKrw ?? 99000,
+    referralDiscountRate: 0,
+    referralMonthly: cfg.plans.soho_activity.monthlyKrw,
+    referralAnnual: cfg.plans.soho_activity.annualKrw,
     personalComboMonthly: cfg.legacy.personalComboAddonMonthlyKrw,
-    personalComboAnnual: cfg.legacy.personalComboAddonAnnualKrw ?? 51000
+    personalComboAnnual: cfg.legacy.personalComboAddonAnnualKrw ?? 13200,
+    dccAddonMonthly: cfg.legacy.dccAddonMonthlyKrw ?? 1100,
+    officialOrgMonthly: cfg.legacy.officialOrgMonthlyKrw ?? 14100
   };
 }
 

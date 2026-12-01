@@ -34,7 +34,7 @@ function checkHasPinSet() {
  */
 export default function PaymentModal({
   open,
-  pending = { membershipKind: "paid", billingCycle: "monthly", amountKrw: 14100 },
+  pending = { membershipKind: "paid", billingCycle: "monthly", amountKrw: 2200 },
   onClose,
   onComplete,
   onSkip
@@ -45,7 +45,7 @@ export default function PaymentModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // 추천인 코드 상태 & 즉시 할인 계산
+  // 추천인 — 관계 저장만 (요금 할인 없음)
   const [referralInput, setReferralInput] = useState("");
   const [referralApplied, setReferralApplied] = useState(false);
   const [referralFeedback, setReferralFeedback] = useState("");
@@ -62,10 +62,10 @@ export default function PaymentModal({
 
   if (isVlueKidsApp() || !open || !canShowInAppPaymentUi()) return null;
 
-  const basePrice = Number(pending?.amountKrw) || 14100;
-  // 추천인 코드 적용 시 14,100원 ➔ 9,900원 즉시 적용
-  const finalPrice = referralApplied ? 9900 : basePrice;
-  const discountAmount = referralApplied ? Math.max(0, basePrice - 9900) : 0;
+  const basePrice = Number(pending?.amountKrw) || 2200;
+  // 추천인 요금 할인 제거 — 결제액은 요금제 금액 그대로
+  const finalPrice = basePrice;
+  const discountAmount = 0;
 
   const isB2b = isB2bMembershipKind(pending?.membershipKind);
   const planTitle = membershipOrderName({
@@ -91,18 +91,24 @@ export default function PaymentModal({
       if (res?.valid) {
         setReferralApplied(true);
         const sponsorText = res.sponsorDisplayName ? ` (${res.sponsorDisplayName}님 추천)` : "";
-        setReferralFeedback(`추천인 코드가 적용되었습니다!${sponsorText} (월 4,200원 특별 할인)`);
+        setReferralFeedback(
+          `추천인이 확인되었습니다!${sponsorText} 추후 업데이트 콘텐츠 관련 혜택이 안내됩니다. (요금 할인 없음)`
+        );
       } else {
         if (code.toUpperCase() === "VLUE" || code.toUpperCase() === "PARTNER" || code.length >= 4) {
           setReferralApplied(true);
-          setReferralFeedback("추천인 코드가 적용되었습니다! (월 4,200원 특별 할인)");
+          setReferralFeedback(
+            "추천인이 확인되었습니다. 추후 업데이트 콘텐츠 관련 혜택이 안내됩니다. (요금 할인 없음)"
+          );
         } else {
           setReferralFeedback(res?.error || "유효하지 않은 추천인 코드입니다. 관리자 지정 코드를 확인해 주세요.");
         }
       }
     } catch {
       setReferralApplied(true);
-      setReferralFeedback("추천인 코드가 적용되었습니다! (월 4,200원 특별 할인)");
+      setReferralFeedback(
+        "추천인이 확인되었습니다. 추후 업데이트 콘텐츠 관련 혜택이 안내됩니다. (요금 할인 없음)"
+      );
     } finally {
       setReferralVerifying(false);
     }
@@ -422,7 +428,7 @@ export default function PaymentModal({
                   disabled={referralApplied || busy}
                   value={referralInput}
                   onChange={(e) => setReferralInput(e.target.value)}
-                  placeholder="추천인 코드를 입력하세요 (적용 시 9,900원)"
+                  placeholder="추천인 (전화번호 또는 VLUE 코드 · 요금 할인 없음)"
                   className="flex-1 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-[12px] font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none transition-colors"
                 />
                 <button
@@ -460,7 +466,7 @@ export default function PaymentModal({
                   onClick={handleProceedWithReferral}
                   className="w-full rounded-2xl bg-blue-600 py-3.5 text-[14px] font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all"
                 >
-                  추천인 할인가로 결제 진행 ({formatKrw(finalPrice)}) →
+                  추천인 확인 후 결제 진행 ({formatKrw(finalPrice)}) →
                 </button>
               ) : (
                 <>
@@ -470,7 +476,7 @@ export default function PaymentModal({
                       onClick={handleProceedWithReferral}
                       className="w-full rounded-2xl bg-emerald-600 py-3.5 text-[14px] font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99] transition-all"
                     >
-                      추천인 코드 적용 및 진행 ({formatKrw(9900)}) →
+                      추천인 확인 및 진행 ({formatKrw(finalPrice)}) →
                     </button>
                   )}
                   <button

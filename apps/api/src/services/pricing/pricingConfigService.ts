@@ -117,8 +117,8 @@ export function pricingNumbersFromConfig(cfg: PricingConfigFile = getPricingConf
   return {
     B2B_MONTHLY_PER_LINE_KRW: cfg.plans.b2b_full_package.monthlyKrw,
     B2B_ANNUAL_PER_LINE_KRW: cfg.plans.b2b_full_package.annualKrw,
-    REFERRAL_MONTHLY_KRW: legacy.referralMonthlyKrw ?? 9900,
-    REFERRAL_ANNUAL_KRW: legacy.referralAnnualKrw ?? 99000,
+    REFERRAL_MONTHLY_KRW: legacy.referralMonthlyKrw ?? cfg.plans.soho_activity.monthlyKrw,
+    REFERRAL_ANNUAL_KRW: legacy.referralAnnualKrw ?? cfg.plans.soho_activity.monthlyKrw * 12,
     SOHO_ACTIVITY_MONTHLY_KRW: cfg.plans.soho_activity.monthlyKrw,
     SOHO_ACTIVITY_ANNUAL_KRW: cfg.plans.soho_activity.annualKrw,
     SOHO_BROADCAST_MONTHLY_KRW: cfg.plans.soho_broadcast_addon.monthlyKrw,

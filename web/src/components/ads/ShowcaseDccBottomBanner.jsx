@@ -6,19 +6,26 @@ import {
   readRibbonBanner,
   RIBBON_BANNER_CHANGED_EVENT
 } from "../../lib/showcase/ribbonBannerStorage.js";
-import { isPaidLetteringTier } from "../../lib/letteringMembership.js";
+import { shouldShowGoogleStripBanner } from "../../lib/ads/officialStripBannerPolicy.js";
 
 const BANNER_H = 50;
 
 /**
- * DCC+ 쇼케이스 하단 띠배너 — 라벨 없이 배너 영역만 최대 활용.
+ * 쇼케이스 하단 띠배너
+ * - 개인 유료/무료: 항상 구글 띠배너
+ * - 공식 기관·기업: 발신/수신 분기에 따라 커스텀 또는 구글 띠배너
  */
 export default function ShowcaseDccBottomBanner({
   membershipTier = "free",
   enabled = true,
-  className = ""
+  className = "",
+  /** 공식 기관·기업 요금제 */
+  isOfficialOrg = false,
+  customStripBannerAllowed = false,
+  /** outbound | inbound | idle */
+  callDirection = "idle",
+  peerIsOfficial = false
 }) {
-  const isPaid = isPaidLetteringTier(membershipTier);
   const [custom, setCustom] = useState(() => readRibbonBanner());
 
   useEffect(() => {
@@ -52,7 +59,16 @@ export default function ShowcaseDccBottomBanner({
     paddingBottom: "env(safe-area-inset-bottom, 0px)"
   };
 
-  if (isPaid && hasCustomRibbonBanner(custom)) {
+  const useGoogle = shouldShowGoogleStripBanner({
+    isOfficialOrg: isOfficialOrg || membershipTier === "official" || membershipTier === "b2b",
+    customStripBannerAllowed:
+      customStripBannerAllowed || membershipTier === "official" || membershipTier === "b2b",
+    hasCustomBanner: hasCustomRibbonBanner(custom),
+    callDirection,
+    peerIsOfficial
+  });
+
+  if (!useGoogle && hasCustomRibbonBanner(custom)) {
     const href = String(custom.linkUrl || "").trim();
     const img = (
       <img src={custom.imageUrl} alt="" className="h-full w-full object-cover" draggable={false} />

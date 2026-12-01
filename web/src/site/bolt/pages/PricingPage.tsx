@@ -105,9 +105,9 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-3" style={{ letterSpacing: '-0.035em' }}>멤버십 · 요금제</h1>
           <p className="text-slate-600 text-base max-w-lg mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>
-            블루 쇼케이스·디지털 인증명함·가족보호 중심 요금제입니다.<br />
-            유료 월 14,100원(정가 28,300원 · 모바일 이벤트).
-            최초 가입+추천인 코드 시 월 9,900원(본인인증 CI 기준 1회).
+            무료 · 개인 유료(월 2,200원) · DCC 추가(+1,100원) · 공식 기관·기업(월 14,100원).<br />
+            웹 PG 월 정기결제만 지원하며, 연간 결제·추천인 요금 할인은 없습니다.
+            이용 기간 만료 시 잔여 혜택은 자동 소진됩니다.
           </p>
           <p className="mt-4 text-sm font-semibold text-slate-700 max-w-xl mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>
             플랜을 선택해 결제를 이어가면, 완료 즉시 앱 계정 권한·인증배지가 동기화됩니다.
@@ -333,14 +333,14 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
                 </div>
                 <div>
                   <h3 className="text-white font-bold text-lg">B2B 기업 맞춤 요금제</h3>
-                  <p className="text-white/60 text-xs">모바일 14,100원 · 추천인+CI 9,900원 · 내선 5,200원</p>
+                  <p className="text-white/60 text-xs">공식 기관·기업 월 14,100원 · DCC·커스텀 배너 포함</p>
                 </div>
               </div>
               <p className="text-white/70 text-sm leading-relaxed mb-4" style={{ wordBreak: 'keep-all' }}>
-                대표자·회선 단위로 풀 쇼케이스·디지털 인증명함을 제공합니다. 모바일 기기(직원·개인 무관)는 월 14,100원이며, 최초 가입(CI)+추천인 코드 시 9,900원입니다. 내선·대표번호 추가는 개당 월 5,200원(추천인 할인 불가)입니다.
+                공식 인증 배지·DCC·전용 커스텀 배너·외부 링크를 제공합니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다. 연간 결제·추천인 요금 할인은 없습니다.
               </p>
               <ul className="grid grid-cols-2 gap-2">
-                {['회선 단위 풀 쇼케이스', '디지털 인증명함', '모바일 14,100원', '추천인 시 9,900원'].map((f) => (
+                {['공식 인증 배지', 'DCC 포함', '월 14,100원', '무상 지원(승인 시)'].map((f) => (
                   <li key={f} className="flex items-center gap-1.5 text-xs text-white/80">
                     <Sparkles className="w-3 h-3 text-amber-400 flex-shrink-0" />
                     {f}

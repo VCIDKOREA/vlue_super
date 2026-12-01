@@ -33,7 +33,7 @@ lineBillingRoutes.post("/cart/prepare", requireUserHeader, async (c) => {
     const lines = await prepareLineCart({
       userId,
       businessCardIds: parsed.data.businessCardIds,
-      amountKrw: parsed.data.amountKrw ?? 9900,
+      amountKrw: parsed.data.amountKrw ?? 2200,
       plan: parsed.data.plan
     });
     return c.json({ ok: true, lines });

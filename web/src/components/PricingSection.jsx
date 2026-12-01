@@ -23,84 +23,84 @@ import PricingDetailModal from "./PricingDetailModal.jsx";
 export const COMPACT_PRICING_TIERS = [
   {
     id: "free",
-    name: "일반 회원",
+    name: "무료",
     badge: "기본 무료",
     badgeColor: "bg-slate-100 text-slate-700 border-slate-200",
     theme: "slate",
     price: 0,
     listPrice: null,
-    discountBadge: "영구 무료 제공",
+    discountBadge: "영구 무료",
     period: "무료",
-    shortDesc: "발신자 확인 및 기본 쇼케이스 체험",
+    shortDesc: "쇼케이스 1개·BGM 1개 · 나머지는 보상형 광고",
     bullets: [
-      "수신 화면 발신자 신원·인증 확인 (스팸/사기 제보)",
-      "블루 쇼케이스 1페이지 & 기본 BGM 1곡 무료 제공",
-      "케이스함 저장 및 소셜 링크 연동 지원"
+      "쇼케이스 1개·BGM 1개 기본 제공",
+      "추가 슬롯/항목은 보상형 광고로 해금",
+      "띠배너 광고 및 보상형 광고 노출"
     ],
-    ctaText: "앱에서 무료로 시작",
+    ctaText: "무료로 시작",
     ctaStyle: "bg-slate-100 hover:bg-slate-200 text-slate-800",
     isRecommended: false
   },
   {
     id: "paid",
-    name: "유료 회원",
-    badge: "BEST · 초특가 50%",
+    name: "개인 유료",
+    badge: "추천",
     badgeColor: "bg-blue-600 text-white shadow-xs",
     theme: "blue",
-    price: 14100,
-    listPrice: 28300,
-    discountBadge: "50% 할인",
-    discountSubNote: "추천인 입력 시 월 9,900원",
+    price: 2200,
+    listPrice: null,
+    discountBadge: "월 정기결제",
+    discountSubNote: "DCC 추가는 +1,100원 옵션",
     period: "월",
-    shortDesc: "디지털 인증명함 & 5페이지 풀 쇼케이스",
+    shortDesc: "기본·보호 기능 · 쇼케이스/BGM 광고 없음",
     bullets: [
-      "디지털 인증명함(DCC) & 블루 쇼케이스 5페이지 풀 송출",
-      "온가족 안심 '가족보호' 시스템 (최대 4인 등록)",
-      "풀 BGM 플레이어, 비즈니스 링크 & 커스텀 스타일"
+      "쇼케이스 자동 해금 · BGM 설정에 광고 없음",
+      "띠배너 광고는 유료 회원도 노출",
+      "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     ],
     ctaText: "가입·결제 계속하기",
     ctaStyle: "bg-primary-600 hover:bg-primary-700 text-white shadow-md shadow-primary-500/20",
     isRecommended: true
   },
   {
-    id: "extension_line",
-    name: "내선·대표번호 추가",
-    badge: "회선 확장",
+    id: "dcc_addon",
+    name: "DCC 추가",
+    badge: "옵션·추가결제",
     badgeColor: "bg-violet-100 text-violet-700 border-violet-200",
     theme: "purple",
-    price: 5200,
-    listPrice: 14100,
-    discountBadge: "63% 할인",
-    discountSubNote: "추천인 할인 제외",
-    period: "회선/월",
-    shortDesc: "사업장 유선·대표번호와 직통 휴대폰 연동",
+    price: 1100,
+    listPrice: null,
+    discountBadge: "추가 옵션",
+    discountSubNote: "2,200원 회원 추가결제 가능",
+    period: "월",
+    shortDesc: "디지털 인증명함(DCC) 추가",
     bullets: [
-      "사업장 대표번호(02/1588 등) 및 내선 번호 쇼케이스 연동",
-      "직통 휴대폰과 대표번호 간 발신자 브랜딩 실시간 일치",
-      "대표자 모바일 플랜 결제 후 무제한 개별 회선 추가"
+      "요금제 선택 시 추가 옵션으로 선택",
+      "기존 2,200원 회원은 별도 추가결제",
+      "본 요금제 이용 기간에 연동 · 중복 결제 방지"
     ],
-    ctaText: "회선 추가 신청하기",
+    ctaText: "DCC 추가하기",
     ctaStyle: "bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20",
     isRecommended: false
   },
   {
     id: "b2b",
-    name: "B2B 풀 패키지",
-    badge: "기업 전용",
+    name: "공식 기관·기업",
+    badge: "공식",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
     theme: "gold",
     price: 14100,
-    listPrice: 28300,
-    discountBadge: "임직원 50%",
-    discountSubNote: "대표자 계정 월 28,300원",
-    period: "모바일 회선/월",
-    shortDesc: "기업 CI/BI 연동 & 전사 임직원 일괄 인증",
+    listPrice: null,
+    discountBadge: "공식 인증",
+    discountSubNote: "지자체·복지는 승인 시 0원",
+    period: "월",
+    shortDesc: "공식 배지·DCC·커스텀 배너·외부 링크",
     bullets: [
-      "기업 전용 CI/BI 워터마크 & 대표번호 단체 인증명함",
-      "임직원 모바일 회선 전원 풀 쇼케이스 및 명함 배포",
-      "관리자 전용 일괄 라이선스 관리 및 조직도/DCC 연동"
+      "공식 인증 배지 및 DCC 포함",
+      "전용 커스텀 배너·외부 링크 등록",
+      "발신 시 커스텀 배너 송출 · 수신 시 구글 띠배너"
     ],
-    ctaText: "B2B 상담·가입하기",
+    ctaText: "공식·기업 가입하기",
     ctaStyle: "bg-amber-400 hover:bg-amber-300 text-slate-900 font-black shadow-md shadow-amber-400/20",
     isRecommended: false
   }
@@ -147,7 +147,7 @@ export default function PricingSection({
         {COMPACT_PRICING_TIERS.map((tier) => {
           const isFree = tier.id === "free";
           const isPaid = tier.id === "paid";
-          const isExtension = tier.id === "extension_line";
+          const isExtension = tier.id === "dcc_addon";
           const isB2b = tier.id === "b2b";
 
           return (

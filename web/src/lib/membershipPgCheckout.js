@@ -1,6 +1,6 @@
 /**
- * 멤버십 구독 결제 — 설정 › KPN 테스트 결제와 동일한 포트원 V2(KPN) 결제창 호출.
- * 모바일은 PG 페이지로 리다이렉트 후 /app/payment/v2/callback 에서 applyPendingMembershipPayment 로 마무리.
+ * 멤버십 구독 결제 — 포트원 V2(KPN/KCP) 결제창.
+ * 정식 출시: 월간만. 금액 구분 — 2,200 / 3,300 / 1,100 / 14,100.
  */
 import { defaultPortoneV2RedirectUrl, requestPortoneV2Payment } from "./portoneV2Payment.js";
 import { getPortoneV2ChannelKey, getPortoneV2StoreId } from "./portoneV2Env.js";
@@ -10,61 +10,99 @@ import { clearPendingPayment } from "./postSignupPayment.js";
 const PENDING_KEY = "vlue_v2_pay_membership";
 
 /**
- * PG 결제창에 표시할 상품명 (종류·결제주기별).
- * NHN KCP PG 승인 심사 기준: 월간 결제 전용 및 "(1개월)" 형태 명시.
  * @param {object} [opts]
- * @param {string} [opts.kind] paid | b2b | extension_line | multi_profile
- * @param {string} [opts.tier] paid | b2b (kind 없을 때)
- * @param {"monthly"|"annual"} [opts.billingCycle]
+ * @param {string} [opts.kind]
+ * @param {string} [opts.tier]
+ * @param {boolean} [opts.withDccAddon]
  */
 export function membershipOrderName(opts = {}) {
   const kind = String(opts.kind || opts.tier || "paid").toLowerCase();
-  // NHN KCP PG 승인 심사 기준: 월간 결제 전용 및 "(1개월)" 형태 고정
   const cycleLabel = "1개월";
 
   switch (kind) {
+    case "official_org":
     case "b2b":
-      return `VLUE B2B 플랜 (${cycleLabel})`;
     case "b2b_admin":
-      return `VLUE B2B 대표자 계정 (${cycleLabel})`;
+      return `VLUE 공식 기관·기업 (${cycleLabel})`;
+    case "dcc_addon":
     case "extension_line":
-      return `VLUE 내선 대표번호 추가 회선 (${cycleLabel})`;
-    case "multi_profile":
-      return `VLUE 멀티 프로필 추가 슬롯 (${cycleLabel})`;
+      return `VLUE DCC 추가 (${cycleLabel})`;
+    case "personal_paid_with_dcc":
+      return `VLUE 개인 유료 + DCC (${cycleLabel})`;
+    case "personal_paid":
     case "paid":
     default:
-      return `VLUE 유료 플랜 (${cycleLabel})`;
+      return opts.withDccAddon
+        ? `VLUE 개인 유료 + DCC (${cycleLabel})`
+        : `VLUE 개인 유료 (${cycleLabel})`;
   }
 }
 
 /**
  * @param {object} opts
- * @param {"paid"|"b2b"} opts.tier 결제 후 반영할 멤버십 등급
- * @param {string} [opts.kind] 상품 종류 (표시명·메타용)
+ * @param {"paid"|"b2b"} opts.tier
+ * @param {string} [opts.kind]
  * @param {number} opts.amount
- * @param {"monthly"|"annual"} [opts.billingCycle]
+ * @param {"monthly"|"annual"} [opts.billingCycle] — 항상 monthly로 강제
+ * @param {boolean} [opts.withDccAddon]
  * @param {string|null} [opts.referralCode]
- * @returns {Promise<{ redirected?: boolean, paymentId: string, complete?: object }>}
  */
 export async function openPaymentGateway({
   tier,
   kind,
   amount,
   billingCycle = "monthly",
+  withDccAddon = false,
   referralCode = null
 }) {
   if (!getPortoneV2StoreId() || !getPortoneV2ChannelKey()) {
     throw new Error("결제 설정(Store/Channel)이 없습니다. 웹 배포 환경변수를 확인해 주세요.");
   }
-  const productKind = kind || tier || "paid";
+
+  const amountKrw = Math.max(0, Math.floor(Number(amount) || 0));
+  const allowed = new Set([2200, 1100, 3300, 14100, 0]);
+  if (!allowed.has(amountKrw)) {
+    throw new Error(`허용되지 않은 결제 금액입니다: ${amountKrw.toLocaleString("ko-KR")}원`);
+  }
+  if (amountKrw === 0) {
+    throw new Error("결제 금액이 0원입니다. 무상 지원 계정은 별도 결제가 필요 없습니다.");
+  }
+
+  let productKind = String(kind || tier || "personal_paid").toLowerCase();
+  if (amountKrw === 3300) productKind = "personal_paid_with_dcc";
+  else if (amountKrw === 1100) productKind = "dcc_addon";
+  else if (amountKrw === 14100) productKind = "official_org";
+  else if (amountKrw === 2200) productKind = "personal_paid";
+
+  const includesDcc =
+    Boolean(withDccAddon) ||
+    productKind === "dcc_addon" ||
+    productKind === "personal_paid_with_dcc" ||
+    productKind === "official_org";
+
   const membershipTier =
-    tier === "b2b" || productKind === "b2b" || productKind === "b2b_admin" ? "b2b" : "paid";
-  // 심사 보완: 월간 결제 전용 고정
+    tier === "b2b" || productKind === "official_org" || productKind === "b2b" || productKind === "b2b_admin"
+      ? "b2b"
+      : "paid";
   const cycle = "monthly";
-  const orderName = membershipOrderName({ kind: productKind, billingCycle: cycle });
-  const pending = { tier: membershipTier, kind: productKind, billingCycle: cycle, referralCode, amount, orderName };
+  void billingCycle;
+
+  const orderName = membershipOrderName({
+    kind: productKind,
+    withDccAddon: includesDcc && productKind !== "dcc_addon"
+  });
+  const pending = {
+    tier: membershipTier,
+    kind: productKind,
+    billingCycle: cycle,
+    referralCode,
+    amount: amountKrw,
+    orderName,
+    withDccAddon: includesDcc,
+    isOfficialOrg: productKind === "official_org"
+  };
   try {
-    sessionStorage.setItem("vlue_v2_pay_amount", String(amount));
+    sessionStorage.setItem("vlue_v2_pay_amount", String(amountKrw));
     sessionStorage.setItem("vlue_v2_pay_order_name", orderName);
     sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
   } catch {
@@ -75,10 +113,9 @@ export async function openPaymentGateway({
     orderName,
     goods_name: orderName,
     good_name: orderName,
-    totalAmount: amount,
+    totalAmount: amountKrw,
     payMethod: "CARD",
     redirectUrl: defaultPortoneV2RedirectUrl(),
-    // NHN KCP / KPN 심사 보완: 서비스 제공기간 "구매일로부터 1개월" 명시
     period: "구매일로부터 1개월",
     service_period: "구매일로부터 1개월",
     servicePeriod: "구매일로부터 1개월",
@@ -111,9 +148,13 @@ export async function openPaymentGateway({
       membershipTier,
       productKind,
       billingCycle: cycle,
+      amountKrw,
+      withDccAddon: includesDcc,
+      isOfficialOrg: productKind === "official_org",
       period: "구매일로부터 1개월",
       service_period: "구매일로부터 1개월",
-      goods_name: orderName
+      goods_name: orderName,
+      expiryNotice: "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     }
   });
 
@@ -123,16 +164,29 @@ export async function openPaymentGateway({
   return result;
 }
 
-/** PG 승인(서버 검증) 완료 후 로컬 등급·결제 메타 반영 */
-export function applyMembershipPaid({ tier, billingCycle = "monthly", referralCode = null }) {
+export function applyMembershipPaid({
+  tier,
+  billingCycle = "monthly",
+  referralCode = null,
+  withDccAddon = false,
+  kind = null
+}) {
   const cycle = "monthly";
+  void billingCycle;
   const membershipTier = tier === "b2b" ? "b2b" : "paid";
+  const productKind = String(kind || "").toLowerCase();
   try {
     const paidAt = new Date();
     localStorage.setItem("vlue_subscription_paid", "1");
     localStorage.setItem("membershipTier", membershipTier);
     localStorage.setItem("vlue_membership_tier", membershipTier);
     localStorage.setItem("vlue_membership_kind", membershipTier);
+    if (withDccAddon || productKind.includes("dcc") || productKind === "official_org") {
+      localStorage.setItem("vlue_dcc_addon", "1");
+    }
+    if (productKind === "official_org" || membershipTier === "b2b") {
+      localStorage.setItem("vlue_official_org", "1");
+    }
     if (referralCode) localStorage.setItem("vlue_used_referral_code", referralCode);
     const validity = resolveAuthValidityPeriod({ billingCycle: cycle, paidAt });
     writeMembershipBillingMeta({ billingCycle: cycle, paidAt, cycleEndAt: validity?.validUntil || null });
@@ -144,7 +198,7 @@ export function applyMembershipPaid({ tier, billingCycle = "monthly", referralCo
   try {
     window.dispatchEvent(
       new CustomEvent("vlue-membership-changed", {
-        detail: { membershipTier, tier: membershipTier }
+        detail: { membershipTier, tier: membershipTier, withDccAddon: Boolean(withDccAddon) }
       })
     );
   } catch {
@@ -152,7 +206,6 @@ export function applyMembershipPaid({ tier, billingCycle = "monthly", referralCo
   }
 }
 
-/** 리다이렉트 복귀 시 대기 중인 멤버십 결제가 있으면 반영하고 그 정보를 반환 */
 export function applyPendingMembershipPayment() {
   let pending = null;
   try {

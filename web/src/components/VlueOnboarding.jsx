@@ -1395,30 +1395,19 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
 
               {isPaidMembershipKind(membershipKind) && (
                 <div className="vlue-onb-paid-panel mt-4 space-y-3 rounded-xl border border-blue-100 bg-blue-50/50 p-3 sm:p-4">
-                  <p className="text-[12px] font-black text-slate-900">유료 회원 · 결제 주기 (가입 후 결제)</p>
+                  <p className="text-[12px] font-black text-slate-900">개인 유료 · 월간 정기결제 (가입 후 결제)</p>
                   <div className="flex gap-2">
-                    {[
-                      { id: "monthly", label: `월 ${PAID_EVENT_MONTHLY_KRW.toLocaleString("ko-KR")}원` },
-                      { id: "annual", label: "1년 구독" }
-                    ].map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setPaidBillingCycle(b.id)}
-                        className={`flex-1 rounded-lg py-2.5 text-[12px] font-black ${
-                          paidBillingCycle === b.id ? "bg-blue-600 text-white" : "bg-white text-slate-700 border border-slate-200"
-                        }`}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPaidBillingCycle("monthly")}
+                      className="flex-1 rounded-lg bg-blue-600 py-2.5 text-[12px] font-black text-white"
+                    >
+                      월 {PAID_EVENT_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 1개월
+                    </button>
                   </div>
                   <p className="rounded-lg border border-amber-100 bg-amber-50/80 px-3 py-2 text-[10px] leading-relaxed text-amber-950">
-                    <span className="mr-1 line-through opacity-60">
-                      {PAID_LIST_PRICE_MONTHLY_KRW.toLocaleString("ko-KR")}원
-                    </span>
-                    → {PAID_LAUNCH_DISCOUNT_NOTE}
-                    <span className="mt-1 block text-slate-600">{PAID_ANNUAL_BENEFIT_NOTE}</span>
+                    {PAID_LAUNCH_DISCOUNT_NOTE}
+                    <span className="mt-1 block text-slate-600">연간 결제 없음 · 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다</span>
                   </p>
                   {v1AppShell.referralProgram ? (
                     <ReferralCodeVerifyBlock
@@ -1439,7 +1428,7 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
                         {paidPaymentPreview.amountLabel}
                       </p>
                       <p className="text-[10px] text-slate-600">
-                        {paidPaymentPreview.detailLine} · {paidBillingCycle === "annual" ? "1년 구독" : "월결제"}
+                        {paidPaymentPreview.detailLine} · 월결제
                       </p>
                       {paidPaymentPreview.badges?.length ? (
                         <p className="mt-0.5 text-[10px] font-semibold text-blue-900/85">
@@ -2220,7 +2209,7 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
               {isBillableMembershipKind(membershipKind) && (
                 <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
                   <p className="text-[12px] font-bold text-indigo-950">
-                    {isB2b ? "기업 단체 B2B" : "유료 멤버십"} · {paidBillingCycle === "annual" ? "1년 구독" : "월 구독"} ·{" "}
+                    {isB2b ? "공식 기관·기업" : "개인 유료"} · 월 구독 ·{" "}
                     <span className="text-indigo-700">{formatKrw(paidChargeKrw)}</span>
                   </p>
                   <p className="text-[10px] leading-relaxed text-indigo-900/80">{POST_SIGNUP_PAYMENT_NOTICE}</p>
@@ -2381,7 +2370,7 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
                 </li>
                 {isBillableMembershipKind(membershipKind) ? (
                   <li>
-                    결제 예정: {paidBillingCycle === "annual" ? "1년 구독" : "월결제"} · {formatKrw(paidChargeKrw)}
+                    결제 예정: 월결제 · {formatKrw(paidChargeKrw)}
                     {isB2b
                       ? ` · ${countGroupBillableLines({ ...groupSignupDraft, enabled: true })}회선 (${groupSignupDraft.companyName || "기업"})`
                       : v1AppShell.referralProgram && referralMeta.codeForApi

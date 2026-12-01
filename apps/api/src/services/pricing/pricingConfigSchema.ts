@@ -1,6 +1,11 @@
 /** API 로컬 — @vlue/shared 와 동기화 (tsc paths rootDir 회피) */
 
-export type PricingPlanSku = "b2b_full_package" | "soho_activity" | "soho_broadcast_addon";
+export type PricingPlanSku =
+  | "b2b_full_package"
+  | "soho_activity"
+  | "soho_broadcast_addon"
+  | "dcc_addon"
+  | "free";
 
 export type PricingPlanConfig = {
   sku: PricingPlanSku;
@@ -20,17 +25,16 @@ export type PricingConfigLegacy = {
   paidListAnnualKrw: number;
   referralDiscountRate: number;
   personalComboAddonMonthlyKrw: number;
-  /** B2B 대표자 계정 정가(표시용) */
   b2bRepListMonthlyKrw?: number;
-  /** B2B 직원 회선 정가(취소선 표시용) */
   b2bStaffListMonthlyKrw?: number;
   mobilePromoMonthlyKrw?: number;
   mobilePromoAnnualKrw?: number;
   referralMonthlyKrw?: number;
   referralAnnualKrw?: number;
-  /** 무료 회원 이메일 혜택 feature 키 */
+  dccAddonMonthlyKrw?: number;
+  officialOrgMonthlyKrw?: number;
+  periodExpiryNoticeKo?: string;
   freeTierFeatures?: string[];
-  /** 무료 회원 이메일 혜택 문구 */
   freeTierEmailNote?: string;
 };
 
@@ -40,63 +44,88 @@ export type PricingConfigFile = {
   currency: "KRW";
   updatedAt: string;
   updatedBy: string;
-  plans: Record<PricingPlanSku, PricingPlanConfig>;
+  plans: Record<string, PricingPlanConfig>;
   legacy: PricingConfigLegacy;
 };
 
 export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
-  version: 1,
+  version: 2,
   vatIncluded: true,
   currency: "KRW",
   updatedAt: new Date(0).toISOString(),
   updatedBy: "system",
   plans: {
-    b2b_full_package: {
-      sku: "b2b_full_package",
-      label: "B2B 풀 패키지",
-      monthlyKrw: 14100,
-      annualKrw: 141000,
-      billingUnit: "per_line",
-      minLines: 1,
-      platforms: ["mobile", "web", "pc"],
-      features: ["showcase", "digital_cert_card", "caller_id_overlay"],
+    free: {
+      sku: "free",
+      label: "무료",
+      monthlyKrw: 0,
+      annualKrw: 0,
+      billingUnit: "per_account",
+      platforms: ["mobile", "web"],
+      features: ["showcase_base", "bgm_base", "rewarded_unlock", "strip_banner_ads"],
       description:
-        "비즈니스 / B2B 풀 패키지. 대표자 계정 28,300원 + 모바일 회선(직원·개인 무관) 월 14,100원(최초+추천인 CI 시 9,900원). 내선·대표번호 추가 월 5,200원(추천인 할인 불가)."
+        "기본 기능(쇼케이스 1개·BGM 1개). 그 외는 보상형 광고로 해금. 띠배너·보상형 광고 노출. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     soho_activity: {
       sku: "soho_activity",
-      label: "유료 회원",
-      monthlyKrw: 14100,
-      annualKrw: 141000,
+      label: "개인 유료",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
       billingUnit: "per_account",
       platforms: ["mobile", "web"],
-      features: ["showcase_full", "digital_cert_card", "family_protection"],
+      features: ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads", "strip_banner_ads"],
       description:
-        "모바일 이벤트가 월 14,100원(정가 28,300원). 연간 141,000원(2개월 추가 무료). 최초 가입+추천인 코드 시 월 9,900원/연 99,000원. 재가입(CI)은 추천 할인 불가."
+        "개인 유료 월 2,200원(VAT 포함). 쇼케이스 자동 해금·BGM 광고 없음. 띠배너 광고는 노출. 연간 결제 없음. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+    },
+    dcc_addon: {
+      sku: "dcc_addon",
+      label: "DCC 추가",
+      monthlyKrw: 1100,
+      annualKrw: 13200,
+      billingUnit: "per_addon",
+      platforms: ["mobile", "web"],
+      requiresPrimary: "soho_activity",
+      features: ["digital_cert_card"],
+      description:
+        "DCC 추가 월 1,100원. 요금제 선택 시 옵션 또는 기존 개인 유료 회원의 별도 추가결제. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     soho_broadcast_addon: {
       sku: "soho_broadcast_addon",
-      label: "내선·대표번호 추가",
-      monthlyKrw: 5200,
-      annualKrw: 52000,
+      label: "DCC 추가(레거시 SKU)",
+      monthlyKrw: 1100,
+      annualKrw: 13200,
       billingUnit: "per_addon",
-      platforms: ["mobile"],
+      platforms: ["mobile", "web"],
       requiresPrimary: "soho_activity",
-      features: ["showcase_extra_number"],
+      features: ["digital_cert_card"],
+      description: "레거시 SKU — DCC 추가와 동일(월 1,100원)."
+    },
+    b2b_full_package: {
+      sku: "b2b_full_package",
+      label: "공식 기관·기업",
+      monthlyKrw: 14100,
+      annualKrw: 169200,
+      billingUnit: "per_line",
+      minLines: 1,
+      platforms: ["mobile", "web", "pc"],
+      features: ["official_badge", "digital_cert_card", "custom_banner", "external_link"],
       description:
-        "내선·대표번호 추가 개당 월 5,200원(추천인 할인 불가). 대표자 모바일 기본 플랜 결제 후 발급."
+        "공식 기관·기업 월 14,100원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     }
   },
   legacy: {
-    paidListMonthlyKrw: 28300,
-    paidListAnnualKrw: 339600,
-    referralDiscountRate: 4200,
-    personalComboAddonMonthlyKrw: 5100,
-    b2bRepListMonthlyKrw: 28300,
-    b2bStaffListMonthlyKrw: 14700,
-    mobilePromoMonthlyKrw: 14100,
-    mobilePromoAnnualKrw: 141000,
-    referralMonthlyKrw: 9900,
-    referralAnnualKrw: 99000
+    paidListMonthlyKrw: 2200,
+    paidListAnnualKrw: 26400,
+    referralDiscountRate: 0,
+    personalComboAddonMonthlyKrw: 1100,
+    b2bRepListMonthlyKrw: 14100,
+    b2bStaffListMonthlyKrw: 14100,
+    mobilePromoMonthlyKrw: 2200,
+    mobilePromoAnnualKrw: 26400,
+    referralMonthlyKrw: 2200,
+    referralAnnualKrw: 26400,
+    dccAddonMonthlyKrw: 1100,
+    officialOrgMonthlyKrw: 14100,
+    periodExpiryNoticeKo: "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
   }
 };

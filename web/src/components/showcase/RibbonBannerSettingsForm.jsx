@@ -70,10 +70,10 @@ export default function RibbonBannerSettingsForm({ isDarkMode = false, onToast }
       aria-label="빅푸시 띠배너 등록"
     >
       <p className={`text-[12px] font-black ${isDarkMode ? "text-gray-100" : "text-slate-900"}`}>
-        DCC+ 쇼케이스 하단 커스텀 띠배너 (유료)
+        공식 계정 전용 커스텀 띠배너
       </p>
       <p className={`mt-1 text-[11px] leading-snug ${isDarkMode ? "text-gray-400" : "text-slate-500"}`}>
-        펼친 DCC+ 쇼케이스 화면 최하단에 표시됩니다. 미등록 시 AdMob 띠배너로 대체됩니다.
+        공식 기관·기업 전용. 발신 시 수신자에게 송출, 수신(일반 발신자) 시에는 구글 띠배너. 미등록 시 AdMob 띠배너로 대체됩니다.
       </p>
       <div
         className={`mt-2 rounded-lg border px-2.5 py-2 text-[10px] leading-relaxed ${

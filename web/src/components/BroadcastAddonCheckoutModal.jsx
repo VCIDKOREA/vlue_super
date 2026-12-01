@@ -9,7 +9,7 @@ import { isVlueKidsApp } from "../lib/vlueKidsApp.js";
 const DEFAULT_REFUND_SUMMARY = "월 15일 이상 사용 시 환불 없음. 15일 미만 사용 시 결제 금액의 50% 환불.";
 
 /**
- * 영업 송출 옵션(+4,200원) 추가 결제
+ * DCC 추가 옵션(+1,100원) 추가 결제
  * @param {{ phoneE164: string, amountKrw: number, billingCycle?: string, refundPolicySummary?: string, policyDetails?: string[] }} checkout
  */
 export default function BroadcastAddonCheckoutModal({
@@ -35,7 +35,7 @@ export default function BroadcastAddonCheckoutModal({
   if (isVlueKidsApp() || !open || !checkout) return null;
 
   const amount = Number(checkout.amountKrw) || 0;
-  const billingCycle = checkout.billingCycle === "annual" ? "annual" : "monthly";
+  const billingCycle = "monthly";
   const refundSummary = checkout.refundPolicySummary || DEFAULT_REFUND_SUMMARY;
   const policyDetails = checkout.policyDetails || [
     "결제 즉시 발신번호 송출 기능이 활성화됩니다.",
@@ -89,7 +89,7 @@ export default function BroadcastAddonCheckoutModal({
           amount,
           billingCycle,
           merchantUid: merchant_uid,
-          name: `VLUÉ 영업 송출 옵션 (${billingCycle === "annual" ? "1년" : "1월"})`,
+          name: `VLUÉ DCC 추가 (1개월)`,
           buyerName: localStorage.getItem("vlue_legal_name") || undefined,
           buyerTel
         });
@@ -136,7 +136,7 @@ export default function BroadcastAddonCheckoutModal({
           <p className="text-[11px] font-bold text-slate-500">결제 예정 금액</p>
           <p className="text-[22px] font-black tabular-nums text-teal-900">{formatKrw(amount)}</p>
           <p className="text-[10px] text-slate-600">
-            {billingCycle === "annual" ? "1년 옵션" : "월 옵션"} · 부가세 포함
+            월 옵션 · DCC 추가 · 부가세 포함
           </p>
         </div>
 

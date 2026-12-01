@@ -5,6 +5,7 @@ import type { PaidBillingCycle } from "../membership/membershipBmConstants.js";
 import { paidListAmountKrw } from "../membership/membershipBmConstants.js";
 import { assertMembershipCheckoutAmountKrw } from "../membership/membershipCheckoutGuard.js";
 import { settleSubscriptionReferralCommission } from "../membership/subscriptionReferralSettlement.js";
+import { resolveMembershipAccessSafe } from "../membership/membershipAccessService.js";
 
 function requireEnv(name: string): string {
   const v = process.env[name]?.trim();
@@ -46,6 +47,17 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
   }
   if (amount <= 0) {
     throw new Error("결제 금액이 올바르지 않습니다.");
+  }
+
+  /** DCC 단독 추가결제(1,100) — 이미 DCC면 중복 차단 */
+  if (amount === 1100) {
+    const access = await resolveMembershipAccessSafe(input.userId);
+    if (access.hasDccAddon || access.isOfficialOrg) {
+      throw new Error("이미 DCC가 적용된 계정입니다. 중복 결제는 불가합니다.");
+    }
+    if (!access.hasPrimarySoho) {
+      throw new Error("DCC 추가는 개인 유료(월 2,200원) 이용 회원만 가능합니다.");
+    }
   }
 
   const expectedCustomer = `user_customer_${input.userId}`;
@@ -92,14 +104,12 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
 
   if (expectedAmountKrw !== amount) {
     /**
-     * 모바일 이벤트 14,100/141,000 · 추천인 9,900/99,000.
-     * pending이 정가(28,300) 등 stale 이면 실제 결제액으로 보정.
+     * 정식 출시: 개인 2,200 · DCC 1,100 · 합산 3,300 · 공식 14,100.
+     * 레거시(9,900/14,100/28,300 등) pending은 신규 판매가로 보정.
      */
     const cycleForHeal = parseBillingCycle(input.billingCycle ?? sub.plan);
     const listPrice = paidListAmountKrw(cycleForHeal);
-    const allowedSell = new Set(
-      cycleForHeal === "annual" ? [141000, 99000] : [14100, 9900]
-    );
+    const allowedSell = new Set([2200, 1100, 3300, 14100, 0]);
     const stalePending =
       expectedAmountKrw === listPrice ||
       expectedAmountKrw === 28300 ||
@@ -110,7 +120,9 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
       expectedAmountKrw === 9900 ||
       expectedAmountKrw === 99000 ||
       expectedAmountKrw === 14100 ||
-      expectedAmountKrw === 141000;
+      expectedAmountKrw === 141000 ||
+      expectedAmountKrw === 5200 ||
+      expectedAmountKrw === 4200;
 
     if (allowedSell.has(amount) && stalePending) {
       await prisma.userSubscription.update({
@@ -135,14 +147,16 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
       isDiscounted: expectedDiscounted
     });
   } catch (e) {
-    /** shared dist 미동기화 시 — 정책 판매가(이벤트/추천)와 일치하면 통과 */
+    /** shared dist 미동기화 시 — 정식 출시 판매가와 일치하면 통과 */
     const msg = e instanceof Error ? e.message : String(e);
     const allowed =
-      cycle === "annual"
-        ? amount === 141000 || amount === 99000
-        : amount === 14100 || amount === 9900;
+      amount === 2200 ||
+      amount === 1100 ||
+      amount === 3300 ||
+      amount === 14100 ||
+      amount === 0;
     if (!allowed) throw e instanceof Error ? e : new Error(msg);
-    console.warn("[subscribe-complete] checkout assert bypass for policy sell price", msg);
+    console.warn("[subscribe-complete] checkout assert bypass for launch sell price", msg);
   }
 
   const existingPay = await prisma.subscriptionPayment.findUnique({
@@ -250,8 +264,15 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
         portoneCustomerUid: customerUid,
         cycleStartAt: now,
         cycleEndAt: sub.cycleEndAt,
-        nextChargeAt: sub.cycleEndAt
-      }
+        nextChargeAt: sub.cycleEndAt,
+        ...(amount === 1100 || amount === 3300
+          ? ({ isDccAddon: true } as Record<string, unknown>)
+          : {}),
+        ...(amount === 14100 || amount === 0
+          ? ({ isOfficialOrg: true, isDccAddon: true } as Record<string, unknown>)
+          : {}),
+        ...(amount === 3300 ? ({ isDccAddon: true } as Record<string, unknown>) : {})
+      } as Record<string, unknown>
     });
 
     /** 로그인·게이트가 digitalCard.membershipTierSnapshot 을 본다 — 유료 활성화 시 동기화 */

@@ -1650,9 +1650,10 @@ model UserSubscription {
   listPriceKrw          Int?                   @map("list_price_krw")
   isDiscounted          Boolean                @default(false) @map("is_discounted")
   /**
-   * 사후 추천인 등록 — 다음 결제 주기부터 30% 할인 적용 예약
+   * @deprecated 추천인 요금 할인 제거 — 필드 유지(호환). 신규는 항상 false
    */
   isDiscountedNextCycle Boolean                @default(false) @map("is_discounted_next_cycle")
+  /** 추천 관계 저장용 (요금 할인 없음) */
   referralCodeUsed      String?                @map("referral_code_used") @db.VarChar(24)
   sponsorVluerUserId    String?                @map("sponsor_vluer_user_id") @db.Uuid
 
@@ -1669,9 +1670,22 @@ model UserSubscription {
   portoneCustomerUid String? @map("portone_customer_uid") @db.VarChar(64)
 
   /**
-   * 임직원 개인 콤보 — 회사 14,700원 + 개인 5,100원 = 유료 19,800원 수평
+   * @deprecated 임직원 개인 콤보 — DCC 추가(isDccAddon)로 대체
    */
   isPersonalCombo Boolean @default(false) @map("is_personal_combo")
+
+  /**
+   * DCC 추가 옵션/추가결제 상품 활성 여부 (개인 유료 2,200원 이용 기간에 연동)
+   */
+  isDccAddon Boolean @default(false) @map("is_dcc_addon")
+
+  /**
+   * 공식 기관·기업 요금제 (14,100원). 지자체·복지 무상은 adminCompApproved
+   */
+  isOfficialOrg Boolean @default(false) @map("is_official_org")
+
+  /** 관리자 승인 무상 지원(지자체·복지기관) */
+  adminCompApproved Boolean @default(false) @map("admin_comp_approved")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

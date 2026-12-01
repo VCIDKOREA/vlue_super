@@ -1,5 +1,6 @@
 export * from "./money/moneyKrw.js";
 export * from "./membership/membershipBmConstants.js";
+export * from "./membership/vlueLaunchPricingPolicy.js";
 export {
   PRICE_LIST_MONTHLY_KRW,
   PRICE_MOBILE_PROMO_MONTHLY_KRW,
@@ -18,7 +19,11 @@ export {
   PARTNER_WITHHOLDING_TAX_RATE,
   partnerCommissionRate,
   addDaysUtc,
-  REFERRAL_EVENT_TERMS_KO
+  REFERRAL_EVENT_TERMS_KO,
+  PRICE_PERSONAL_PAID_MONTHLY_KRW,
+  PRICE_DCC_ADDON_MONTHLY_KRW,
+  PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+  PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW
 } from "./membership/vluePricingPolicy2026.js";
 export type {
   PartnerProgramType,

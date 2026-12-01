@@ -1,9 +1,22 @@
-export type PricingPlanSku = "b2b_full_package" | "soho_activity" | "soho_broadcast_addon";
+import {
+  PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
+  PRICE_DCC_ADDON_MONTHLY_KRW,
+  PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+  PRICE_PERSONAL_PAID_MONTHLY_KRW
+} from "../membership/vlueLaunchPricingPolicy.js";
+
+export type PricingPlanSku =
+  | "b2b_full_package"
+  | "soho_activity"
+  | "soho_broadcast_addon"
+  | "dcc_addon"
+  | "free";
 
 export type PricingPlanConfig = {
   sku: PricingPlanSku;
   label: string;
   monthlyKrw: number;
+  /** @deprecated 연간 결제 없음 — 호환용(월×12) */
   annualKrw: number;
   billingUnit: "per_line" | "per_account" | "per_addon";
   minLines?: number;
@@ -16,6 +29,7 @@ export type PricingPlanConfig = {
 export type PricingConfigLegacy = {
   paidListMonthlyKrw: number;
   paidListAnnualKrw: number;
+  /** @deprecated 항상 0 */
   referralDiscountRate: number;
   personalComboAddonMonthlyKrw: number;
   personalComboAddonAnnualKrw?: number;
@@ -25,6 +39,9 @@ export type PricingConfigLegacy = {
   mobilePromoAnnualKrw?: number;
   referralMonthlyKrw?: number;
   referralAnnualKrw?: number;
+  dccAddonMonthlyKrw?: number;
+  officialOrgMonthlyKrw?: number;
+  periodExpiryNoticeKo?: string;
 };
 
 export type PricingConfigFile = {
@@ -33,65 +50,97 @@ export type PricingConfigFile = {
   currency: "KRW";
   updatedAt: string;
   updatedBy: string;
-  plans: Record<PricingPlanSku, PricingPlanConfig>;
+  plans: Record<string, PricingPlanConfig>;
   legacy: PricingConfigLegacy;
 };
 
 export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
-  version: 1,
+  version: 2,
   vatIncluded: true,
   currency: "KRW",
   updatedAt: new Date(0).toISOString(),
   updatedBy: "system",
   plans: {
-    b2b_full_package: {
-      sku: "b2b_full_package",
-      label: "B2B 풀 패키지",
-      monthlyKrw: 14100,
-      annualKrw: 141000,
-      billingUnit: "per_line",
-      minLines: 1,
-      platforms: ["mobile", "web", "pc"],
-      features: ["showcase", "digital_cert_card", "caller_id_overlay"],
+    free: {
+      sku: "free",
+      label: "무료",
+      monthlyKrw: 0,
+      annualKrw: 0,
+      billingUnit: "per_account",
+      platforms: ["mobile", "web"],
+      features: ["showcase_base", "bgm_base", "rewarded_unlock", "strip_banner_ads"],
       description:
-        "비즈니스 / B2B 풀 패키지. 대표자 계정 28,300원 + 모바일 회선 월 14,100원(최초+추천인 CI 시 9,900원). 내선·대표번호 추가 월 5,200원."
+        "기본 기능(쇼케이스 1개·BGM 1개). 그 외는 보상형 광고로 해금. 띠배너·보상형 광고 노출. " +
+        PERIOD_EXPIRY_BENEFIT_NOTICE_KO
     },
     soho_activity: {
       sku: "soho_activity",
-      label: "유료 회원",
-      monthlyKrw: 14100,
-      annualKrw: 141000,
+      label: "개인 유료",
+      monthlyKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
+      annualKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW * 12,
       billingUnit: "per_account",
       platforms: ["mobile", "web"],
-      features: ["chat", "shopping", "digital_card_primary", "vluer_rewards"],
+      features: ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads", "strip_banner_ads"],
       description:
-        "모바일 이벤트가 월 14,100원(정가 28,300원). 연 141,000원(2개월 추가 무료). 최초 가입+추천인 월 9,900원/연 99,000원. 재가입(CI)은 추천 할인 불가."
+        `개인 유료 월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 쇼케이스 자동 해금·BGM 광고 없음. 띠배너 광고는 노출. 연간 결제 없음. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`
+    },
+    dcc_addon: {
+      sku: "dcc_addon",
+      label: "DCC 추가",
+      monthlyKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
+      annualKrw: PRICE_DCC_ADDON_MONTHLY_KRW * 12,
+      billingUnit: "per_addon",
+      platforms: ["mobile", "web"],
+      requiresPrimary: "soho_activity",
+      features: ["digital_cert_card"],
+      description:
+        `DCC 추가 월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원. 요금제 선택 시 옵션 또는 기존 개인 유료 회원의 별도 추가결제. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`
     },
     soho_broadcast_addon: {
       sku: "soho_broadcast_addon",
-      label: "SOHO 영업 송출 옵션",
-      monthlyKrw: 4200,
-      annualKrw: 42000,
+      label: "DCC 추가(레거시 SKU)",
+      monthlyKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
+      annualKrw: PRICE_DCC_ADDON_MONTHLY_KRW * 12,
       billingUnit: "per_addon",
-      platforms: ["mobile"],
+      platforms: ["mobile", "web"],
       requiresPrimary: "soho_activity",
-      features: ["digital_card_broadcast", "outbound_caller_id_overlay", "info_card_secondary"],
+      features: ["digital_cert_card"],
       description:
-        "월 4,200원(부가세 포함) 추가. 등록·인증된 발신번호로 전화 시 수신 화면에 디지털인증명함 송출(Secondary). 동일 단가로 멀티 프로필+ 추가 슬롯에도 적용."
+        `레거시 SKU — DCC 추가와 동일(월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원).`
+    },
+    b2b_full_package: {
+      sku: "b2b_full_package",
+      label: "공식 기관·기업",
+      monthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+      annualKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12,
+      billingUnit: "per_line",
+      minLines: 1,
+      platforms: ["mobile", "web", "pc"],
+      features: [
+        "official_badge",
+        "digital_cert_card",
+        "custom_banner",
+        "external_link"
+      ],
+      description:
+        `공식 기관·기업 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`
     }
   },
   legacy: {
-    paidListMonthlyKrw: 28300,
-    paidListAnnualKrw: 339600,
-    referralDiscountRate: 4200,
-    personalComboAddonMonthlyKrw: 5100,
-    personalComboAddonAnnualKrw: 51000,
-    b2bRepListMonthlyKrw: 28300,
-    b2bStaffListMonthlyKrw: 14700,
-    mobilePromoMonthlyKrw: 14100,
-    mobilePromoAnnualKrw: 141000,
-    referralMonthlyKrw: 9900,
-    referralAnnualKrw: 99000
+    paidListMonthlyKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
+    paidListAnnualKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW * 12,
+    referralDiscountRate: 0,
+    personalComboAddonMonthlyKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
+    personalComboAddonAnnualKrw: PRICE_DCC_ADDON_MONTHLY_KRW * 12,
+    b2bRepListMonthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+    b2bStaffListMonthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+    mobilePromoMonthlyKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
+    mobilePromoAnnualKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW * 12,
+    referralMonthlyKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
+    referralAnnualKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW * 12,
+    dccAddonMonthlyKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
+    officialOrgMonthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+    periodExpiryNoticeKo: PERIOD_EXPIRY_BENEFIT_NOTICE_KO
   }
 };
 
@@ -99,5 +148,6 @@ export function planAmountKrw(
   plan: PricingPlanConfig,
   cycle: "monthly" | "annual" = "monthly"
 ): number {
-  return cycle === "annual" ? plan.annualKrw : plan.monthlyKrw;
+  void cycle;
+  return plan.monthlyKrw;
 }

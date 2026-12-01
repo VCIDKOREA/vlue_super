@@ -1,50 +1,79 @@
 {
-  "version": 1,
+  "version": 2,
   "vatIncluded": true,
   "currency": "KRW",
-  "updatedAt": "2026-07-11T00:00:00.000Z",
+  "updatedAt": "2026-12-01T00:00:00.000Z",
   "updatedBy": "system",
   "plans": {
-    "b2b_full_package": {
-      "sku": "b2b_full_package",
-      "label": "B2B 풀 패키지",
-      "monthlyKrw": 5200,
-      "annualKrw": 52000,
-      "billingUnit": "per_line",
-      "minLines": 1,
-      "platforms": ["mobile", "web", "pc"],
-      "features": ["showcase", "digital_cert_card", "caller_id_overlay"],
-      "description": "비즈니스 / B2B 풀 패키지. 대표자 계정 28,300원 + 직원 회선 정가 14,700원 → 이벤트 5,200원(종료시까지). 회선 단위 블루 쇼케이스·디지털 인증명함."
+    "free": {
+      "sku": "free",
+      "label": "무료",
+      "monthlyKrw": 0,
+      "annualKrw": 0,
+      "billingUnit": "per_account",
+      "platforms": ["mobile", "web"],
+      "features": ["showcase_base", "bgm_base", "rewarded_unlock", "strip_banner_ads"],
+      "description": "기본 기능(쇼케이스 1개·BGM 1개). 그 외 슬롯/항목은 보상형 광고로 해금. 띠배너 및 보상형 광고 노출. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     "soho_activity": {
       "sku": "soho_activity",
-      "label": "유료 회원 (V1)",
-      "monthlyKrw": 9900,
-      "annualKrw": 99000,
+      "label": "개인 유료",
+      "monthlyKrw": 2200,
+      "annualKrw": 26400,
       "billingUnit": "per_account",
       "platforms": ["mobile", "web"],
-      "features": ["showcase_full", "digital_cert_card", "family_protection"],
-      "description": "월 9,900원(부가세 포함). VLUÉ V1 출시 기념 파격 65% 특별 할인(종료 시까지!). 연간 구독 시 2개월 추가 무료 혜택: 연 99,000원. 디지털 인증명함·풀 쇼케이스·가족보호."
+      "features": ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads", "strip_banner_ads"],
+      "description": "개인 유료 월 2,200원(VAT 포함). 쇼케이스 자동 해금·BGM 광고 없음. 띠배너 광고는 노출. 연간 결제 없음. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+    },
+    "dcc_addon": {
+      "sku": "dcc_addon",
+      "label": "DCC 추가",
+      "monthlyKrw": 1100,
+      "annualKrw": 13200,
+      "billingUnit": "per_addon",
+      "platforms": ["mobile", "web"],
+      "requiresPrimary": "soho_activity",
+      "features": ["digital_cert_card"],
+      "description": "DCC 추가 월 1,100원. 요금제 선택 시 옵션 또는 기존 2,200원 회원의 별도 추가결제. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     "soho_broadcast_addon": {
       "sku": "soho_broadcast_addon",
-      "label": "SOHO 영업 송출 옵션",
-      "monthlyKrw": 4200,
-      "annualKrw": 42000,
+      "label": "DCC 추가(레거시 SKU)",
+      "monthlyKrw": 1100,
+      "annualKrw": 13200,
       "billingUnit": "per_addon",
-      "platforms": ["mobile"],
+      "platforms": ["mobile", "web"],
       "requiresPrimary": "soho_activity",
-      "features": ["showcase_extra_number"],
-      "description": "월 +4,200원(부가세 포함, 할인 적용 안 됨). 대표자 계정 외 추가번호에 쇼케이스만 제공되는 기능. 동일 단가로 멀티 프로필+ 추가 슬롯에도 적용됩니다."
+      "features": ["digital_cert_card"],
+      "description": "레거시 SKU — DCC 추가와 동일(월 1,100원)."
+    },
+    "b2b_full_package": {
+      "sku": "b2b_full_package",
+      "label": "공식 기관·기업",
+      "monthlyKrw": 14100,
+      "annualKrw": 169200,
+      "billingUnit": "per_line",
+      "minLines": 1,
+      "platforms": ["mobile", "web", "pc"],
+      "features": ["official_badge", "digital_cert_card", "custom_banner", "external_link"],
+      "description": "공식 기관·기업 월 14,100원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     }
   },
   "legacy": {
-    "paidListMonthlyKrw": 28300,
-    "paidListAnnualKrw": 283000,
+    "paidListMonthlyKrw": 2200,
+    "paidListAnnualKrw": 26400,
     "referralDiscountRate": 0,
-    "personalComboAddonMonthlyKrw": 5100,
-    "b2bRepListMonthlyKrw": 28300,
-    "b2bStaffListMonthlyKrw": 14700,
+    "personalComboAddonMonthlyKrw": 1100,
+    "personalComboAddonAnnualKrw": 13200,
+    "b2bRepListMonthlyKrw": 14100,
+    "b2bStaffListMonthlyKrw": 14100,
+    "mobilePromoMonthlyKrw": 2200,
+    "mobilePromoAnnualKrw": 26400,
+    "referralMonthlyKrw": 2200,
+    "referralAnnualKrw": 26400,
+    "dccAddonMonthlyKrw": 1100,
+    "officialOrgMonthlyKrw": 14100,
+    "periodExpiryNoticeKo": "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다",
     "freeTierFeatures": [],
     "freeTierEmailNote": ""
   }

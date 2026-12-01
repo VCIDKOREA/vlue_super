@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "../../db/client.js";
 import { getPricingConfigSync } from "../pricing/pricingConfigService.js";
 
-/** 마스터 1슬롯 무료, 추가 슬롯당 SOHO +4,200원 */
+/** 마스터 1슬롯 무료, 추가 슬롯당 DCC 추가 단가(월 1,100원) */
 export const MULTI_DCC_FREE_SLOTS = 1;
 
 let initialized = false;
@@ -36,9 +36,13 @@ export async function ensureMultiDccSlotTable() {
 
 export function multiDccSlotMonthlyKrw(): number {
   try {
-    return Number(getPricingConfigSync().plans.soho_broadcast_addon.monthlyKrw) || 4200;
+    return (
+      Number(getPricingConfigSync().plans.dcc_addon?.monthlyKrw) ||
+      Number(getPricingConfigSync().plans.soho_broadcast_addon.monthlyKrw) ||
+      1100
+    );
   } catch {
-    return 4200;
+    return 1100;
   }
 }
 
