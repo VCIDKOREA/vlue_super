@@ -28,6 +28,10 @@ import {
   buildIntelligenceSafeLookupBody,
   resolvePhoneIntelligence
 } from "./search/phoneIntelligenceLookup.js";
+import {
+  buildOfficialAccountLookupBody,
+  resolveOfficialAccountLookup
+} from "./officialAccount/officialAccountMatchService.js";
 
 const EXPIRED_SUBTITLE = "??????????????????";
 const EXPIRED_DETAIL = "?????????????????? ?? ??? ????????";
@@ -670,6 +674,23 @@ async function lookupCardForCallOverlay(raw: string, opts: LookupOptions) {
   if (!e164) {
     return { status: 400 as const, body: { error: "??????? ???????????.", matched: false } };
   }
+
+  /** 공식계정: 오버레이=발신자 CLI → 010 조직원 발신은 개인 DCC, 그 외 등록번호는 공식 DCC */
+  try {
+    const officialMatch = await resolveOfficialAccountLookup(raw, {
+      context: "call_overlay_caller_identity",
+      viewerUserId: opts.viewerId
+    });
+    if (officialMatch?.mode === "official_dcc") {
+      return {
+        status: 200 as const,
+        body: buildOfficialAccountLookupBody(officialMatch)
+      };
+    }
+  } catch {
+    /* 공식계정 테이블 미적용 환경 등 — 기존 경로 유지 */
+  }
+
   const phoneKeys = [...new Set([...phoneMatchVariants(String(raw || "")), ...phoneMatchVariants(e164)])];
 
   const [peer, card] = await Promise.all([
@@ -1149,6 +1170,22 @@ export async function lookupCardByRawNumber(raw: string, opts: LookupOptions = {
   const e164 = normalizeToE164KR(raw.trim());
   if (!e164) {
     return { status: 400 as const, body: { error: "??????? ???????????.", matched: false } };
+  }
+
+  /** 검색·조회: 공식계정 등록 번호 → 항상 동일 공식 DCC (다중 번호 통일) */
+  try {
+    const officialMatch = await resolveOfficialAccountLookup(raw, {
+      context: "lookup",
+      viewerUserId: opts.viewerId
+    });
+    if (officialMatch?.mode === "official_dcc") {
+      return {
+        status: 200 as const,
+        body: buildOfficialAccountLookupBody(officialMatch)
+      };
+    }
+  } catch {
+    /* ignore */
   }
 
   const billingGate = await resolveLineBillingGate(e164);

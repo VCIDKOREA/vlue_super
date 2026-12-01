@@ -498,10 +498,24 @@ export async function putDccLineSnapshot(
     (err as Error & { status?: number }).status = 400;
     throw err;
   }
-  const merged = mergeExportSnapshotMedia(prev, {
+  const { validateAndSanitizePersonalDccSnapshot } = await import(
+    "./personalDccValidationService.js"
+  );
+  const mergedRaw = mergeExportSnapshotMedia(prev, {
     ...patch,
     photoFocus: normalizePhotoFocus(patch.photoFocus || prev.photoFocus)
   });
+  const personalGate = validateAndSanitizePersonalDccSnapshot(
+    mergedRaw as Record<string, unknown>
+  );
+  if (!personalGate.ok) {
+    const err = new Error(
+      personalGate.issues.map((i) => i.message).join(" / ") || "개인 DCC 항목 검증 실패"
+    );
+    (err as Error & { status?: number }).status = 400;
+    throw err;
+  }
+  const merged = personalGate.snapshot;
   const slim = slimExportSnapshot(merged) || merged;
   const photoUrl = httpPhoto(slim.photoUrl);
   const prevPj = snapObj(row.profileJson);

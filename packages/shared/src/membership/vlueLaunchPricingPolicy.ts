@@ -23,7 +23,7 @@ export const PRICE_FREE_MONTHLY_KRW = 0;
 export const PRICE_PERSONAL_PAID_MONTHLY_KRW = 2_200;
 /** DCC 추가 옵션 / 기존 유료회원 추가결제 상품 */
 export const PRICE_DCC_ADDON_MONTHLY_KRW = 1_100;
-/** 공식 기관·기업 */
+/** 공식계정 */
 export const PRICE_OFFICIAL_ORG_MONTHLY_KRW = 14_100;
 
 /** 개인 유료 + DCC 옵션 동시 선택 시 합산 */
@@ -81,7 +81,7 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       officialBadge: false
     },
     descriptionKo:
-      "기본 기능(쇼케이스 1개·BGM 1개). 그 외 슬롯/항목은 보상형 광고로 해금. 띠배너·보상형 광고 노출."
+      "블루 쇼케이스 · VLUE SOUND BGM 제공. 띠배너·보상형 광고 노출."
   },
   personal_paid: {
     sku: "personal_paid",
@@ -131,7 +131,7 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
   },
   official_org: {
     sku: "official_org",
-    labelKo: "공식 기관·기업",
+    labelKo: "공식계정",
     monthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
     purchaseKind: "plan",
     features: [
@@ -155,7 +155,7 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       officialBadge: true
     },
     descriptionKo:
-      "공식 인증 배지·DCC·전용 커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원."
+      "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원."
   }
 };
 
@@ -262,7 +262,7 @@ export const ALLOWED_MONTHLY_CHARGE_KRW = new Set([
  * - 수신(inbound) + 발신자가 일반 회원: 공식 소속 본인 화면에는 구글 띠배너
  */
 export type StripBannerCallContext = {
-  /** 배너를 보는 사람이 공식 기관·기업 요금제인지 */
+  /** 배너를 보는 사람이 공식계정 요금제인지 */
   viewerIsOfficial: boolean;
   /** 상대방이 공식 계정인지 */
   peerIsOfficial: boolean;

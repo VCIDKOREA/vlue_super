@@ -1,5 +1,5 @@
 /**
- * 웹 마케팅 요금제 — 무료 / 개인유료 / DCC추가 / 공식기관·기업
+ * 웹 마케팅 요금제 — 무료 / 개인유료 / DCC추가 / 공식계정
  */
 import {
   MEMBERSHIP_BENEFIT_ROWS,
@@ -65,16 +65,16 @@ export const MARKETING_PRICING_TIERS = [
     description: EXTENSION_LINE_MEMBERSHIP_SUBLINE,
     color: 'purple' as const,
     features: [
-      '요금제 선택 시 추가 옵션',
-      '기존 2,200원 회원 별도 추가결제',
-      '이용 기간 연동 · 중복 결제 방지',
+      '개인 유료와 장바구니 동시결제(월 3,300원) 가능',
+      '이용 중 추가 시 별도 결제일·별도 정기결제',
+      '단독 가입 불가 · 중복 결제 방지',
       PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
     ],
     priceNote: `월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString('ko-KR')}원`,
   },
   {
     id: 'b2b',
-    name: '공식 기관·기업',
+    name: '공식계정',
     price: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
     listPrice: null as number | null,
     period: '월',
@@ -82,7 +82,7 @@ export const MARKETING_PRICING_TIERS = [
     color: 'gold' as const,
     features: MEMBERSHIP_PLAN_DETAILS.b2b.bullets,
     priceNote: `월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString('ko-KR')}원 · ${B2B_ENTERPRISE_SUMMARY_SHORT}`,
-    promoBadge: '공식 인증',
+    promoBadge: '공식계정',
   },
 ];
 
@@ -113,14 +113,14 @@ export const MEMBERSHIP_PRICING_FEATURES: ServiceAccordionItem[] = [
     title: 'DCC 추가 — 월 1,100원',
     summary: EXTENSION_LINE_MEMBERSHIP_SUBLINE,
     detail: [
-      `월 ${EXTENSION_LINE_MONTHLY_KRW.toLocaleString('ko-KR')}원`,
-      '요금제 선택 시 옵션 또는 기존 유료 회원 추가결제',
+      `월 ${EXTENSION_LINE_MONTHLY_KRW.toLocaleString('ko-KR')}원 · 단독 가입 불가`,
+      '장바구니 동시결제 또는 이용 중 별도 결제일 추가결제',
       PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
     ],
   },
   {
     id: 'plan-b2b',
-    title: '공식 기관·기업 — 월 14,100원',
+    title: '공식계정 — 월 14,100원',
     summary: MEMBERSHIP_PLAN_DETAILS.b2b.headline,
     detail: MEMBERSHIP_PLAN_DETAILS.b2b.bullets,
   },
@@ -132,10 +132,10 @@ export const MEMBERSHIP_PRICING_FEATURES: ServiceAccordionItem[] = [
   },
   {
     id: 'plan-compare',
-    title: '무료 · 개인유료 · 공식 혜택 비교표',
+    title: '무료 · 개인유료 · 공식계정 혜택 비교표',
     summary: '통화·쇼케이스·광고·요금 한눈에',
     detail: MEMBERSHIP_BENEFIT_ROWS.map(
-      (row) => `${row.label} — 일반: ${row.free} | 유료: ${row.paid} | 기업: ${row.b2b}`,
+      (row) => `${row.label} — 일반: ${row.free} | 유료: ${row.paid} | 공식계정: ${row.b2b}`,
     ),
   },
 ];

@@ -31,10 +31,10 @@ export const COMPACT_PRICING_TIERS = [
     listPrice: null,
     discountBadge: "영구 무료",
     period: "무료",
-    shortDesc: "쇼케이스 1개·BGM 1개 · 나머지는 보상형 광고",
+    shortDesc: "블루 쇼케이스 · VLUE SOUND BGM 제공",
     bullets: [
-      "쇼케이스 1개·BGM 1개 기본 제공",
-      "추가 슬롯/항목은 보상형 광고로 해금",
+      "블루 쇼케이스 제공",
+      "VLUE SOUND BGM 제공",
       "띠배너 광고 및 보상형 광고 노출"
     ],
     ctaText: "무료로 시작",
@@ -71,13 +71,13 @@ export const COMPACT_PRICING_TIERS = [
     price: 1100,
     listPrice: null,
     discountBadge: "추가 옵션",
-    discountSubNote: "2,200원 회원 추가결제 가능",
+    discountSubNote: "단독 불가 · 장바구니 동시결제 또는 추가결제",
     period: "월",
     shortDesc: "디지털 인증명함(DCC) 추가",
     bullets: [
-      "요금제 선택 시 추가 옵션으로 선택",
-      "기존 2,200원 회원은 별도 추가결제",
-      "본 요금제 이용 기간에 연동 · 중복 결제 방지"
+      "개인 유료와 함께 담으면 월 3,300원 동시 결제",
+      "이용 중 추가 시 별도 결제일·별도 정기결제",
+      "단독 가입 불가 · 중복 결제 방지"
     ],
     ctaText: "DCC 추가하기",
     ctaStyle: "bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20",
@@ -85,22 +85,22 @@ export const COMPACT_PRICING_TIERS = [
   },
   {
     id: "b2b",
-    name: "공식 기관·기업",
+    name: "공식계정",
     badge: "공식",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
     theme: "gold",
     price: 14100,
     listPrice: null,
-    discountBadge: "공식 인증",
+    discountBadge: "공식계정",
     discountSubNote: "지자체·복지는 승인 시 0원",
     period: "월",
-    shortDesc: "공식 배지·DCC·커스텀 배너·외부 링크",
+    shortDesc: "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직",
     bullets: [
-      "공식 인증 배지 및 DCC 포함",
-      "전용 커스텀 배너·외부 링크 등록",
+      "공식 계정 관리페이지 제공",
+      "공식 배지·DCC·커스텀 배너·외부 링크",
       "발신 시 커스텀 배너 송출 · 수신 시 구글 띠배너"
     ],
-    ctaText: "공식·기업 가입하기",
+    ctaText: "공식계정 가입하기",
     ctaStyle: "bg-amber-400 hover:bg-amber-300 text-slate-900 font-black shadow-md shadow-amber-400/20",
     isRecommended: false
   }
@@ -125,6 +125,19 @@ export default function PricingSection({
   };
 
   const handleJoinPayAction = (tierId) => {
+    if (tierId === "b2b" || tierId === "b2b_admin") {
+      try {
+        sessionStorage.setItem("vlue_after_login_view", "official-admin");
+      } catch {
+        /* ignore */
+      }
+      if (onApplyTier) {
+        onApplyTier(tierId);
+        return;
+      }
+      window.location.hash = "official-admin";
+      return;
+    }
     if (onApplyTier) {
       onApplyTier(tierId);
       return;

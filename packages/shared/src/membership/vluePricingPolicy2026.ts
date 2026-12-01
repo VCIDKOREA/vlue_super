@@ -112,7 +112,7 @@ export const REFERRAL_EVENT_TERMS_KO = [
   "추천인 입력은 선택 사항이며, 전화번호 또는 VLUE 코드로 추천 관계만 저장됩니다. 요금 할인은 적용되지 않습니다.",
   "추천인 입력 시 추후 업데이트 콘텐츠 관련 부분 혜택이 제공될 수 있습니다.",
   PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
-  `개인 유료 월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원 · DCC 추가 월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 공식 기관·기업 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 연간 결제 없음.`,
+  `개인 유료 월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원 · DCC 추가 월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 연간 결제 없음.`,
   "정직원 인센티브: 추천 성과금은 근로의 대가인 기본 급여와 별개의 비정기적 경영 포상금이며, 근로기준법상 평균임금·퇴직금 산정 대상에서 제외됩니다.",
   "외부 파트너: 독립 계약자로서 수수료는 결제 후 14일 환불 유예가 지난 확정 매출에 한해 발생합니다. 개인은 3.3% 원천징수, 사업자는 세금계산서 발행이 필요합니다."
 ] as const;

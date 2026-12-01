@@ -10,6 +10,10 @@ import { isPasswordChangeCertPending } from "../lib/passwordChangeApi.js";
 import { sendAuthCode, EMAIL_AUTH_SUPPORT } from "../lib/emailAuthApi.js";
 import { UNREGISTERED_SNS_TOAST_MESSAGE } from "../lib/socialLoginPolicy.js";
 import { isVlueKidsApp } from "../lib/vlueKidsApp.js";
+import {
+  detectOfficialAdminSurface,
+  resolveOfficialAdminPortalUrl
+} from "../lib/officialAccountApi.js";
 
 const SAVED_ID_KEY = "vlue_saved_login_id";
 const SAVED_PASSWORD_KEY = "vlue_saved_login_password";
@@ -376,6 +380,37 @@ function LoginScreen({
               </button>
               <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-blue-700/80 [word-break:keep-all]">
                 카카오·네이버·Google로 바로 간편 가입할 수 있습니다. DCC 발급 시에만 본인인증이 필요합니다.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem("vlue_after_login_view", "official-admin");
+                  } catch {
+                    /* ignore */
+                  }
+                  const url = resolveOfficialAdminPortalUrl(detectOfficialAdminSurface());
+                  window.location.assign(url);
+                }}
+                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-3 px-4 text-[14px] font-extrabold text-amber-950 shadow-sm transition hover:bg-amber-100 active:scale-[0.99]"
+                aria-label="공식계정 가입하기"
+              >
+                <span
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-amber-400/80 text-amber-950"
+                  aria-hidden
+                >
+                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
+                    <path
+                      fillRule="evenodd"
+                      d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 01-1.447.894L10 14.118l-4.553 2.776A1 1 0 014 16V4zm2-1a1 1 0 00-1 1v10.382l3.553-2.166a1 1 0 01.894 0L14 14.382V4a1 1 0 00-1-1H6z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </span>
+                <span>공식계정 가입하기</span>
+              </button>
+              <p className="mt-1.5 text-center text-[11px] font-medium leading-tight text-amber-800/80 [word-break:keep-all]">
+                사업자 인증 후 회사 미니홈페이지·조직원 관리 포털로 이동합니다.
               </p>
             </div>
 

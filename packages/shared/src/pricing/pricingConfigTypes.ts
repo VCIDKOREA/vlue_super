@@ -70,7 +70,7 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
       platforms: ["mobile", "web"],
       features: ["showcase_base", "bgm_base", "rewarded_unlock", "strip_banner_ads"],
       description:
-        "기본 기능(쇼케이스 1개·BGM 1개). 그 외는 보상형 광고로 해금. 띠배너·보상형 광고 노출. " +
+        "블루 쇼케이스 · VLUE SOUND BGM 제공. 띠배너·보상형 광고 노출. " +
         PERIOD_EXPIRY_BENEFIT_NOTICE_KO
     },
     soho_activity: {
@@ -110,7 +110,7 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
     },
     b2b_full_package: {
       sku: "b2b_full_package",
-      label: "공식 기관·기업",
+      label: "공식계정",
       monthlyKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
       annualKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12,
       billingUnit: "per_line",
@@ -120,10 +120,11 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
         "official_badge",
         "digital_cert_card",
         "custom_banner",
-        "external_link"
+        "external_link",
+        "official_admin_page"
       ],
       description:
-        `공식 기관·기업 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`
+        `공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`
     }
   },
   legacy: {

@@ -2209,7 +2209,7 @@ export default function VlueOnboarding({ onComplete, onCancel, signupIntent = "g
               {isBillableMembershipKind(membershipKind) && (
                 <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
                   <p className="text-[12px] font-bold text-indigo-950">
-                    {isB2b ? "공식 기관·기업" : "개인 유료"} · 월 구독 ·{" "}
+                    {isB2b ? "공식계정" : "개인 유료"} · 월 구독 ·{" "}
                     <span className="text-indigo-700">{formatKrw(paidChargeKrw)}</span>
                   </p>
                   <p className="text-[10px] leading-relaxed text-indigo-900/80">{POST_SIGNUP_PAYMENT_NOTICE}</p>

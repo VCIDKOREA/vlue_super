@@ -13,13 +13,13 @@ const BANNER_H = 50;
 /**
  * 쇼케이스 하단 띠배너
  * - 개인 유료/무료: 항상 구글 띠배너
- * - 공식 기관·기업: 발신/수신 분기에 따라 커스텀 또는 구글 띠배너
+ * - 공식계정: 발신/수신 분기에 따라 커스텀 또는 구글 띠배너
  */
 export default function ShowcaseDccBottomBanner({
   membershipTier = "free",
   enabled = true,
   className = "",
-  /** 공식 기관·기업 요금제 */
+  /** 공식계정 요금제 */
   isOfficialOrg = false,
   customStripBannerAllowed = false,
   /** outbound | inbound | idle */

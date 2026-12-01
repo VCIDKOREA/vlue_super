@@ -9,7 +9,7 @@ export default function MembershipBenefitsTable() {
             <th className="px-4 py-3 font-bold text-slate-600">혜택</th>
             <th className="px-4 py-3 font-bold text-slate-700">일반 (무료)</th>
             <th className="px-4 py-3 font-bold text-primary-700">유료</th>
-            <th className="px-4 py-3 font-bold text-indigo-800">기업 (B2B)</th>
+            <th className="px-4 py-3 font-bold text-indigo-800">공식계정</th>
           </tr>
         </thead>
         <tbody>

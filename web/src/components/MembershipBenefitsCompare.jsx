@@ -11,7 +11,7 @@ const TABS = [
   { id: "compare", label: "한눈에 비교" },
   { id: "free", label: "일반" },
   { id: "paid", label: "유료" },
-  { id: "b2b", label: "기업" }
+  { id: "b2b", label: "공식계정" }
 ];
 
 const COL = "grid grid-cols-4";
@@ -112,7 +112,7 @@ export default function MembershipBenefitsCompare({ open, onClose, initialTab = 
                     유료
                   </span>
                   <span className="border-l border-blue-100 bg-blue-50/80 px-1 py-2.5 text-center text-[10px] font-medium text-blue-600">
-                    기업
+                    공식계정
                   </span>
                 </div>
                 {MEMBERSHIP_BENEFIT_ROWS.map((row, i) => (

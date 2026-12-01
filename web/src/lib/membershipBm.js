@@ -30,7 +30,7 @@ export const EXTENSION_LINE_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
 export const EXTENSION_LINE_LIST_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
 export const EXTENSION_LINE_NO_REFERRAL_NOTE = "추천인 요금 할인은 적용되지 않습니다";
 export const EXTENSION_LINE_MEMBERSHIP_SUBLINE =
-  "개인 유료(월 2,200원) 이용 중 DCC 추가 월 1,100원 · 이용 기간 연동";
+  "개인 유료(월 2,200원) 이용 중 DCC 추가 월 1,100원 · 별도 결제일·별도 정기결제";
 
 export function personalComboPricingNote() {
   return `개인 유료 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원 + DCC 추가 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원`;
@@ -51,7 +51,7 @@ export const B2B_STAFF_EVENT_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_REFERRAL_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_EVENT_ANNUAL_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12;
 export const B2B_STAFF_REFERRAL_ANNUAL_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12;
-export const B2B_MOBILE_LINE_PRICING_NOTE = `공식 기관·기업 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · 연간 결제 없음`;
+export const B2B_MOBILE_LINE_PRICING_NOTE = `공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · 연간 결제 없음`;
 export const PAID_LAUNCH_DISCOUNT_NOTE = `개인 유료 월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · DCC 추가 월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 export const PAID_ANNUAL_BENEFIT_NOTE = "";
 
@@ -81,9 +81,9 @@ export const PAID_MEMBERSHIP_SUBLINE = `월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.to
 
 export const B2B_REP_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
-export const B2B_EVENT_NOTE = "공식 인증·DCC·커스텀 배너";
+export const B2B_EVENT_NOTE = "공식계정·관리페이지·DCC·커스텀 배너";
 
-export const B2B_MEMBERSHIP_SUBLINE = `공식 기관·기업 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
+export const B2B_MEMBERSHIP_SUBLINE = `공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 
 export const SOHO_BROADCAST_MEMBERSHIP_SUBLINE =
   "개인 유료에 DCC 추가 옵션 월 +1,100원 · 기존 유료 회원은 별도 추가결제";
@@ -102,7 +102,7 @@ export const MULTI_PROFILE_ADDON_FEATURES = [
 ];
 
 export const POST_SIGNUP_PAYMENT_NOTICE =
-  "회원가입·본인인증이 완료되었습니다. 유료·공식 기관 멤버십은 아래 결제창에서 첫 구독 요금(1개월)을 결제해 주세요.";
+  "회원가입·본인인증이 완료되었습니다. 유료·공식계정 멤버십은 아래 결제창에서 첫 구독 요금(1개월)을 결제해 주세요.";
 
 export function isB2bMembershipKind(kind) {
   return String(kind || "").toLowerCase() === "b2b";
@@ -185,7 +185,7 @@ export function buildPaymentPreview(billingCycle, withReferralDiscount, opts = {
     amountKrw,
     amountLabel: formatKrw(amountKrw),
     badges: opts?.officialOrg
-      ? ["공식 기관·기업", "1개월"]
+      ? ["공식계정", "1개월"]
       : opts?.withDccAddon
         ? ["개인 유료", "DCC 추가", "1개월"]
         : opts?.dccAddonOnly

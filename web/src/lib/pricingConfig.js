@@ -13,16 +13,16 @@ const DEFAULT = {
       monthlyKrw: 0,
       annualKrw: 0,
       description:
-        "기본 기능(쇼케이스 1개·BGM 1개). 그 외는 보상형 광고로 해금. 띠배너·보상형 광고 노출. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+        "블루 쇼케이스 · VLUE SOUND BGM 제공. 띠배너·보상형 광고 노출. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     b2b_full_package: {
       sku: "b2b_full_package",
-      label: "공식 기관·기업",
+      label: "공식계정",
       monthlyKrw: 14100,
       annualKrw: 169200,
       listMonthlyKrw: 14100,
       description:
-        "공식 기관·기업 월 14,100원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+        "공식계정 월 14,100원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
     soho_activity: {
       sku: "soho_activity",

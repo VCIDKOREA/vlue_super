@@ -16,22 +16,22 @@ export const FAMILY_PROTECTION_SUMMARY_SHORT = "유료 1계정 4인 · 2계정 8
 export const FAMILY_PROTECTION_SUMMARY =
   "가족보호시스템(1:3): 유료 개인 계정 1개당 최대 4인(유료회원+가족 3명), 유료 2계정 시 최대 8인까지 등록.";
 export const FAMILY_PROTECTION_B2B_NOTE =
-  "공식 기관·기업 회선은 업무 전용입니다. 가족보호는 개인 유료 계정으로 이용할 수 있습니다.";
+  "공식계정 회선은 업무 전용입니다. 가족보호는 개인 유료 계정으로 이용할 수 있습니다.";
 
 /** @deprecated 추천인 요금 할인 제거 */
 export const VLUER_REFERRAL_B2B_NOTE = REFERRAL_HELP_TOOLTIP_KO;
 
-/** 공식 기관·기업 */
-export const B2B_ENTERPRISE_SUMMARY_SHORT = `월 ${formatKrw(PRICE_OFFICIAL_ORG_MONTHLY_KRW)} · DCC·커스텀 배너 포함`;
+/** 공식계정 */
+export const B2B_ENTERPRISE_SUMMARY_SHORT = `월 ${formatKrw(PRICE_OFFICIAL_ORG_MONTHLY_KRW)} · 공식 계정 관리페이지 제공`;
 export const B2B_ENTERPRISE_SUMMARY =
-  `공식 기관·기업: ${B2B_MOBILE_LINE_PRICING_NOTE}. 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지는 관리자 승인 시 0원. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
+  `공식계정: ${B2B_MOBILE_LINE_PRICING_NOTE}. 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지는 관리자 승인 시 0원. ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 
 /** V1 가입 멤버십 — 혜택 비교 */
 export const MEMBERSHIP_BENEFIT_ROWS = [
   { label: "통화·신원 확인", free: "제공", paid: "제공", b2b: "제공" },
   {
     label: "블루 쇼케이스",
-    free: "1개(추가 보상형 광고)",
+    free: "제공",
     paid: "자동 해금(광고 없음)",
     b2b: "자동 해금"
   },
@@ -55,8 +55,8 @@ export const MEMBERSHIP_BENEFIT_ROWS = [
   },
   { label: "케이스함", free: "제공", paid: "제공", b2b: "제공" },
   {
-    label: "BGM",
-    free: "1곡(추가 보상형)",
+    label: "VLUE SOUND BGM",
+    free: "제공",
     paid: "광고 없음",
     b2b: "광고 없음"
   },
@@ -95,10 +95,10 @@ export const MEMBERSHIP_BENEFIT_ROWS = [
 
 export const MEMBERSHIP_PLAN_DETAILS = {
   free: {
-    headline: "쇼케이스 1개·BGM 1개 · 보상형 광고로 해금",
+    headline: "블루 쇼케이스 · VLUE SOUND BGM 제공",
     bullets: [
-      "쇼케이스 1개·BGM 1개 기본 제공",
-      "추가 슬롯/항목은 보상형 광고로 해금",
+      "블루 쇼케이스 제공",
+      "VLUE SOUND BGM 제공",
       "띠배너 광고 및 보상형 광고 노출",
       PERIOD_EXPIRY_BENEFIT_NOTICE_KO
     ]
@@ -114,9 +114,10 @@ export const MEMBERSHIP_PLAN_DETAILS = {
     ]
   },
   b2b: {
-    headline: B2B_ENTERPRISE_SUMMARY_SHORT,
+    headline: "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직",
     bullets: [
-      "공식 인증 배지·DCC·커스텀 배너·외부 링크",
+      "공식 계정 관리페이지 제공",
+      "공식 배지·DCC·커스텀 배너·외부 링크",
       "발신 시 커스텀 배너 송출 · 수신 시 구글 띠배너",
       "지자체·복지기관 무상 지원은 관리자 승인 시 0원",
       PERIOD_EXPIRY_BENEFIT_NOTICE_KO

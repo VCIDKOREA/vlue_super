@@ -73,7 +73,7 @@ export default function RibbonBannerSettingsForm({ isDarkMode = false, onToast }
         공식 계정 전용 커스텀 띠배너
       </p>
       <p className={`mt-1 text-[11px] leading-snug ${isDarkMode ? "text-gray-400" : "text-slate-500"}`}>
-        공식 기관·기업 전용. 발신 시 수신자에게 송출, 수신(일반 발신자) 시에는 구글 띠배너. 미등록 시 AdMob 띠배너로 대체됩니다.
+        공식계정 전용. 발신 시 수신자에게 송출, 수신(일반 발신자) 시에는 구글 띠배너. 미등록 시 AdMob 띠배너로 대체됩니다.
       </p>
       <div
         className={`mt-2 rounded-lg border px-2.5 py-2 text-[10px] leading-relaxed ${

@@ -33,18 +33,18 @@ export const PRICING_DETAIL_SPECS = {
     period: "영구 무료",
     headline: "발신자 신원 확인 · 기본 쇼케이스 무료 체험",
     summary:
-      "일반 통화 수신 시 발신자 신원을 안전하게 확인하고, 나만의 블루 쇼케이스 1페이지와 BGM 1곡을 무료로 이용할 수 있는 VLUÉ 기본 플랜입니다.",
+      "일반 통화 수신 시 발신자 신원을 안전하게 확인하고, 나만의 블루 쇼케이스와 VLUE SOUND BGM을 무료로 이용할 수 있는 VLUÉ 기본 플랜입니다.",
     coreSpecs: [
-      { label: "블루 쇼케이스", value: "1페이지 기본 제공" },
+      { label: "블루 쇼케이스", value: "제공" },
       { label: "디지털 인증명함(DCC)", value: "미제공 (유료 플랜 전용)" },
-      { label: "BGM 플레이어", value: "1곡 제공" },
+      { label: "VLUE SOUND BGM", value: "제공" },
       { label: "케이스함 & 소셜링크", value: "기본 제공" },
       { label: "가족보호 시스템", value: "보호자 등록 시 상속" },
       { label: "본인확인 (PASS)", value: "필수" }
     ],
     fullBullets: [
       "일반 통화 시 수신 화면에서 발신자 신원 확인 및 스팸/사기 제보 데이터를 실시간으로 확인합니다.",
-      "블루 쇼케이스 1페이지 · BGM 1곡 · 케이스함·소셜링크 연동 기능이 무료로 기본 제공됩니다.",
+      "블루 쇼케이스 · VLUE SOUND BGM · 케이스함·소셜링크 연동 기능이 무료로 기본 제공됩니다.",
       "비즈니스 링크 및 디지털인증명함(DCC)은 정식 유료 구독 플랜에서만 발급 및 송출이 가능합니다.",
       "유료 보호자가 가족플랜으로 등록해줄 경우, 쇼케이스 5페이지·BGM 풀 등 유료 쇼케이스 기능을 무료로 이용할 수 있습니다. (단, 본인 명의 DCC는 상속 제외)",
       "PASS 휴대폰 본인인증 가입을 통해 안전하고 신뢰할 수 있는 소통 기반을 제공합니다."
@@ -131,21 +131,21 @@ export const PRICING_DETAIL_SPECS = {
     coreSpecs: [
       { label: "대상", value: "개인 유료 회원" },
       { label: "금액", value: "월 1,100원" },
-      { label: "구매 경로", value: "옵션 선택 또는 추가결제" },
-      { label: "기간 연동", value: "본 요금제 주기와 연동" },
-      { label: "중복 결제", value: "방지" },
+      { label: "구매 경로", value: "장바구니 동시결제 또는 추가결제" },
+      { label: "단독 가입", value: "불가" },
+      { label: "별도 빌링", value: "이용중 추가 시 별도 결제일" },
       { label: "추천인 할인", value: "없음" }
     ],
     fullBullets: [
-      "요금제 화면에서 개인 유료와 함께 DCC 옵션을 선택할 수 있습니다.",
-      "기존 2,200원 이용 회원은 별도 추가결제 상품으로 DCC를 붙일 수 있습니다.",
-      "이용 기간은 개인 유료 구독 주기에 연동되며 중복 결제를 방지합니다.",
+      "DCC는 단독 가입이 불가합니다. 개인 유료와 장바구니에 함께 담아 3,300원/월로 동시 결제하거나, 이미 2,200원 이용 중일 때 추가결제합니다.",
+      "이미 개인 유료를 이용 중이고 결제일이 다른 상태에서 DCC만 추가하면 합산 단일 빌링이 아니라 각각 별도 결제일·별도 정기결제로 갱신됩니다.",
+      "이미 DCC가 적용된 계정은 중복 결제가 차단됩니다.",
       "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     ],
     eventConditions: {
       title: "구매 조건",
       items: [
-        "개인 유료(월 2,200원) 활성 구독이 필요합니다.",
+        "개인 유료(월 2,200원) 활성 구독 또는 장바구니 동시 선택이 필요합니다.",
         "이미 DCC가 포함된 경우 추가 결제가 차단됩니다.",
         "추천인 요금 할인은 적용되지 않습니다."
       ]
@@ -156,64 +156,40 @@ export const PRICING_DETAIL_SPECS = {
     },
     billingPolicy: {
       title: "결제 주기",
-      desc: "월 1,100원 정기(또는 단건) 결제이며 개인 유료 이용 기간에 연동됩니다. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
-    },
-    ctaText: "DCC 추가하기"
-  },
-
-  extension_line: {
-    id: "dcc_addon",
-    name: "DCC 추가",
-    badge: "옵션·추가결제",
-    badgeColor: "bg-violet-100 text-violet-700 border-violet-200",
-    themeColor: "purple",
-    price: 1100,
-    listPrice: null,
-    discountRate: "VAT 포함",
-    period: "월",
-    headline: "디지털 인증명함(DCC) 추가",
-    summary: "개인 유료에 붙이는 DCC 추가(레거시 키 extension_line 호환).",
-    coreSpecs: [
-      { label: "금액", value: "월 1,100원" },
-      { label: "대상", value: "개인 유료 회원" }
-    ],
-    fullBullets: ["DCC 추가 월 1,100원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."],
-    eventConditions: { title: "안내", items: ["추천인 요금 할인 없음"] },
-    familyProtection: { title: "가족보호", desc: "본 요금제 정책을 따릅니다." },
-    billingPolicy: {
-      title: "결제 주기",
-      desc: "월 단위. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
+      desc: "월 1,100원 정기결제입니다. 개인 유료와 함께 신규 결제하면 동시 청구되고, 이용 중 추가 시에는 별도 결제일로 자동갱신됩니다. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     },
     ctaText: "DCC 추가하기"
   },
 
   b2b: {
     id: "b2b",
-    name: "공식 기관·기업",
-    badge: "공식 인증",
+    name: "공식계정",
+    badge: "공식계정",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
     themeColor: "gold",
     price: 14100,
     listPrice: null,
     discountRate: "VAT 포함",
     period: "월",
-    headline: "공식 배지 · DCC · 커스텀 배너 · 외부 링크",
+    headline: "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직",
     summary:
-      "공식 기관·기업 월 14,100원(VAT 포함). 공식 인증 배지, DCC, 전용 커스텀 배너·외부 링크 등록 권한을 제공합니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다.",
+      "공식계정 월 14,100원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직을 위한 플랜입니다. 공식 계정 관리페이지, 공식 배지, DCC, 전용 커스텀 배너·외부 링크 등록 권한을 제공합니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다.",
     coreSpecs: [
-      { label: "공식 배지", value: "제공" },
-      { label: "DCC", value: "포함" },
-      { label: "커스텀 배너", value: "전용 등록" },
+      { label: "대상", value: "기관 · 기업 · 단체 · 사업자 등" },
+      { label: "관리페이지", value: "공식 계정 관리페이지 제공" },
+      { label: "공식 배지·DCC", value: "포함" },
       { label: "외부 링크", value: "등록 가능" },
       { label: "발신 배너", value: "수신자에게 커스텀 배너 송출" },
       { label: "수신 배너", value: "일반 발신자 → 구글 띠배너" }
     ],
     fullBullets: [
-      "공식 계정도 띠배너가 사라지지 않습니다.",
-      "발신(전화를 걸 때) 시 수신자 화면에 공식 계정이 설정한 배너가 송출됩니다.",
-      "수신(전화를 받을 때) 발신자가 일반 회원이면 공식 소속 본인 화면에는 구글 띠배너가 노출됩니다.",
-      "공식 인증 배지·DCC·전용 커스텀 배너·외부 링크 등록 권한이 포함됩니다.",
+      "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직을 위한 플랜입니다.",
+      "공식 계정 관리페이지를 제공합니다.",
+      "발신 시: 상대(수신자) 화면에 공식계정 커스텀 띠배너가 송출됩니다.",
+      "수신 시: 발신자가 일반 회원이면 내 화면에 구글 띠배너가 노출됩니다.",
+      "공식 배지·DCC·전용 커스텀 배너·외부 링크 등록 권한이 포함됩니다.",
       "지자체·복지기관 무상 지원 대상은 관리자 승인 시 0원으로 처리됩니다.",
+      "개인 유료와 별도 구독·별도 결제입니다.",
       "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     ],
     eventConditions: {
@@ -226,19 +202,22 @@ export const PRICING_DETAIL_SPECS = {
     },
     familyProtection: {
       title: "가족보호 시스템 적용 정책",
-      desc: "공식 기관·기업 회선은 업무 전용으로 운영되므로 가족보호는 개인 유료 계정 정책을 따릅니다."
+      desc: "공식계정 회선은 업무 전용으로 운영되므로 가족보호는 개인 유료 계정 정책을 따릅니다."
     },
     billingPolicy: {
       title: "결제 주기 및 취소·환불 규정",
       desc: "결제일로부터 1개월 동안 제공되며, 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다. 법인 카드 정기 결제 또는 세금계산서 기반 월간 계약이 가능합니다."
     },
-    ctaText: "공식·기업 가입하기"
+    ctaText: "공식계정 가입하기"
   }
 };
 
 /**
  * [상세 혜택 보기] 팝업 모달 컴포넌트
  */
+/** 모달 탭 순서 — extension_line 등 레거시 중복 키 제외 */
+const PRICING_DETAIL_TAB_IDS = ["free", "paid", "dcc_addon", "b2b"];
+
 export default function PricingDetailModal({
   isOpen,
   onClose,
@@ -246,7 +225,10 @@ export default function PricingDetailModal({
   onSelectTier,
   onApply
 }) {
-  const currentTierId = tierId in PRICING_DETAIL_SPECS ? tierId : "paid";
+  const normalizedTierId =
+    tierId === "extension_line" || tierId === "extension" ? "dcc_addon" : tierId;
+  const currentTierId =
+    normalizedTierId in PRICING_DETAIL_SPECS ? normalizedTierId : "paid";
   const plan = PRICING_DETAIL_SPECS[currentTierId];
 
   // ESC 키로 모달 닫기
@@ -318,14 +300,23 @@ export default function PricingDetailModal({
             </button>
           </div>
 
-          {/* 4개 요금제 간편 전환 탭 */}
+          {/* 요금제 간편 전환 탭 (무료·개인·DCC·공식계정) */}
           <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-200/60 pt-3">
-            {Object.keys(PRICING_DETAIL_SPECS).map((k) => {
+            {PRICING_DETAIL_TAB_IDS.map((k) => {
               const item = PRICING_DETAIL_SPECS[k];
+              if (!item) return null;
               const isSelected = item.id === plan.id;
+              const tabLabel =
+                item.id === "free"
+                  ? "일반"
+                  : item.id === "paid"
+                    ? "개인"
+                    : item.id === "dcc_addon"
+                      ? "DCC"
+                      : "공식";
               return (
                 <button
-                  key={item.id}
+                  key={k}
                   type="button"
                   onClick={() => onSelectTier?.(item.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
@@ -334,7 +325,7 @@ export default function PricingDetailModal({
                       : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  {item.name.split(" ")[0]}
+                  {tabLabel}
                 </button>
               );
             })}
@@ -378,7 +369,12 @@ export default function PricingDetailModal({
               {plan.coreSpecs.map((spec) => (
                 <div key={spec.label} className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5">
                   <span className="block text-[11px] font-medium text-slate-500">{spec.label}</span>
-                  <span className="block text-xs font-bold text-slate-900 mt-0.5 truncate">{spec.value}</span>
+                  <span
+                    className="mt-0.5 block text-xs font-bold leading-snug text-slate-900"
+                    style={{ wordBreak: "keep-all" }}
+                  >
+                    {spec.value}
+                  </span>
                 </div>
               ))}
             </div>
@@ -467,7 +463,7 @@ export default function PricingDetailModal({
             className={`flex-1 sm:flex-initial sm:min-w-[220px] py-3 px-5 rounded-xl font-bold text-xs sm:text-sm text-white transition flex items-center justify-center gap-2 shadow-md active:scale-98 ${
               plan.id === "b2b"
                 ? "bg-amber-500 hover:bg-amber-600 text-slate-950 font-black shadow-amber-500/20"
-                : plan.id === "extension_line"
+                : plan.id === "dcc_addon"
                 ? "bg-violet-600 hover:bg-violet-700 shadow-violet-500/20"
                 : plan.id === "free"
                 ? "bg-slate-800 hover:bg-slate-900"

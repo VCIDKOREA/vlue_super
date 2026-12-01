@@ -42,3 +42,6 @@ export * from "./vluer/tierPolicy.js";
 export * from "./referral/referralChannelPolicy.js";
 export * from "./excel/workbookSchema.js";
 export * from "./policy/minorSignupPolicy.js";
+export * from "./officialAccount/officialAccountPolicy.js";
+export * from "./officialAccount/personalDccFieldCatalog.js";
+export * from "./officialAccount/officialAccountDccCatalog.js";

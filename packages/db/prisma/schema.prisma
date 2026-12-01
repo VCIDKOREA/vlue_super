@@ -408,6 +408,9 @@ model User {
   b2bEnterprisesAdministered    B2BEnterpriseAccount[]        @relation("B2BEnterpriseAdmin")
   corporateAttributionsAsMember CorporateAttributionRequest[] @relation("AttributionMember")
   corporateMembership           UserCorporateMembership?
+  officialAccountsOwned         OfficialAccount[]             @relation("OfficialAccountOwner")
+  officialAccountStaffRows      OfficialAccountStaff[]        @relation("OfficialAccountStaffUser")
+  officialAccountNotificationsSent OfficialAccountNotification[] @relation("OfficialAccountNotificationSender")
   subscriptions                 UserSubscription[]
   subscriptionPayments          SubscriptionPayment[]
   refundQueues                  RefundQueue[]
@@ -1680,7 +1683,7 @@ model UserSubscription {
   isDccAddon Boolean @default(false) @map("is_dcc_addon")
 
   /**
-   * 공식 기관·기업 요금제 (14,100원). 지자체·복지 무상은 adminCompApproved
+   * 공식계정 요금제 (14,100원). 지자체·복지 무상은 adminCompApproved
    */
   isOfficialOrg Boolean @default(false) @map("is_official_org")
 
@@ -3844,4 +3847,156 @@ model SafetyPatchReport {
 
   @@index([viewerUserId, targetUserId, createdAt])
   @@map("safety_patch_reports")
+}
+
+// -----------------------------------------------------------------------------
+// 공식계정 (Official Account) — 개인 DCC와 분리된 회사 미니홈페이지 + 조직원 관리
+// -----------------------------------------------------------------------------
+
+enum OfficialAccountStatus {
+  draft
+  pending_biz_verify
+  pending_rep_phone_auth
+  active
+  suspended
+  comp_approved
+}
+
+enum OfficialAccountStaffRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum OfficialAccountNumberKind {
+  mobile_010
+  voip_070
+  tollfree_080
+  area_landline
+  national_8digit
+  rep_other
+}
+
+/// 공식계정 루트 — 사업자 인증 후 상호 고정, 관리페이지(PC/모바일웹) 데이터 허브
+model OfficialAccount {
+  id String @id @default(uuid()) @db.Uuid
+
+  ownerUserId String @map("owner_user_id") @db.Uuid
+  ownerUser   User   @relation("OfficialAccountOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  /// 사업자등록번호 (하이픈 제거 숫자)
+  businessRegistrationNo String @unique @map("business_registration_no") @db.VarChar(20)
+
+  /// 사업자번호 인증 완료 후 수정 불가
+  companyNameLocked   String    @map("company_name_locked") @db.VarChar(200)
+  companyNameLockedAt DateTime? @map("company_name_locked_at") @db.Timestamptz(6)
+  bizVerifiedAt       DateTime? @map("biz_verified_at") @db.Timestamptz(6)
+
+  /// 사업자등록증상 대표자명 — 휴대폰 PASS 실명과 일치해야 함
+  representativeNameOnBizReg String  @map("representative_name_on_biz_reg") @db.VarChar(120)
+  repPhoneAuthUserId         String? @map("rep_phone_auth_user_id") @db.Uuid
+  repPhoneAuthAt             DateTime? @map("rep_phone_auth_at") @db.Timestamptz(6)
+  repPhoneAuthLegalName      String? @map("rep_phone_auth_legal_name") @db.VarChar(120)
+
+  status OfficialAccountStatus @default(draft) @map("status")
+
+  /// 선택형 공식 DCC 필드 배열 (OfficialDccFieldRow[])
+  dccFieldsJson Json? @map("dcc_fields_json") @db.JsonB
+  /// 공개 목록 역할→전화 매핑 (OfficialPublicDirectoryEntry[])
+  publicDirectoryJson Json? @map("public_directory_json") @db.JsonB
+  /// VLUÉ 템플릿 셸 유지 — 내부 쇼케이스 구성
+  showcaseStyleJson Json? @map("showcase_style_json") @db.JsonB
+  /// 공식 커스텀 띠배너 (발신 시 수신자 노출)
+  stripBannerJson Json? @map("strip_banner_json") @db.JsonB
+  logoUrl         String? @map("logo_url") @db.Text
+
+  /// 선택: 기존 B2B 엔터프라이즈와 연동
+  linkedB2bEnterpriseId String? @map("linked_b2b_enterprise_id") @db.Uuid
+
+  adminCompApproved Boolean @default(false) @map("admin_comp_approved")
+  monthlyAmountKrw  Int     @default(14100) @map("monthly_amount_krw")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  numbers         OfficialAccountNumber[]
+  staff           OfficialAccountStaff[]
+  notifications   OfficialAccountNotification[]
+
+  @@index([ownerUserId])
+  @@index([status])
+  @@map("official_accounts")
+}
+
+/// 공식계정 등록 번호 — 어느 번호로 착신·조회돼도 동일 공식 DCC
+model OfficialAccountNumber {
+  id String @id @default(uuid()) @db.Uuid
+
+  officialAccountId String          @map("official_account_id") @db.Uuid
+  officialAccount   OfficialAccount @relation(fields: [officialAccountId], references: [id], onDelete: Cascade)
+
+  phoneE164   String                   @unique @map("phone_e164") @db.VarChar(24)
+  phoneDigits String                   @map("phone_digits") @db.VarChar(24)
+  kind        OfficialAccountNumberKind @map("kind")
+  label       String?                  @map("label") @db.VarChar(80)
+  isPrimary   Boolean                  @default(false) @map("is_primary")
+  enabled     Boolean                  @default(true) @map("enabled")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([officialAccountId])
+  @@index([phoneDigits])
+  @@map("official_account_numbers")
+}
+
+/// 조직원 — 가입 시 회사 띠배너·로고 통일, 퇴사 시 회수
+model OfficialAccountStaff {
+  id String @id @default(uuid()) @db.Uuid
+
+  officialAccountId String          @map("official_account_id") @db.Uuid
+  officialAccount   OfficialAccount @relation(fields: [officialAccountId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation("OfficialAccountStaffUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  role OfficialAccountStaffRole @default(STAFF) @map("role")
+
+  /// 회사 띠배너·로고 오버라이드 적용 중
+  companyBrandingApplied Boolean @default(true) @map("company_branding_applied")
+  /// 퇴사·소속 해제 시 설정
+  leftAt                 DateTime? @map("left_at") @db.Timestamptz(6)
+  brandingRevokedAt      DateTime? @map("branding_revoked_at") @db.Timestamptz(6)
+
+  joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([officialAccountId, userId])
+  @@index([userId])
+  @@index([officialAccountId, leftAt])
+  @@map("official_account_staff")
+}
+
+/// 조직 알림전송 및 발송 이력
+model OfficialAccountNotification {
+  id String @id @default(uuid()) @db.Uuid
+
+  officialAccountId String          @map("official_account_id") @db.Uuid
+  officialAccount   OfficialAccount @relation(fields: [officialAccountId], references: [id], onDelete: Cascade)
+
+  sentByUserId String @map("sent_by_user_id") @db.Uuid
+  sentByUser   User   @relation("OfficialAccountNotificationSender", fields: [sentByUserId], references: [id], onDelete: Cascade)
+
+  title           String @map("title") @db.VarChar(200)
+  body            String @map("body") @db.Text
+  recipientCount  Int    @default(0) @map("recipient_count")
+  metaJson        Json?  @map("meta_json") @db.JsonB
+
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([officialAccountId, sentAt])
+  @@index([sentByUserId])
+  @@map("official_account_notifications")
 }

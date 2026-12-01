@@ -15,6 +15,7 @@ import ResourcesPage from './pages/ResourcesPage';
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 import PricingPage from './pages/PricingPage';
 import MembershipCheckoutPage from './pages/MembershipCheckoutPage';
+import OfficialAccountAdminPage from './pages/OfficialAccountAdminPage';
 import SafeZonePage from './pages/SafeZonePage';
 import SecureMailPage from './pages/SecureMailPage';
 import MarketingEmailSettingsPage from './pages/MarketingEmailSettingsPage';
@@ -46,7 +47,7 @@ import { consumeMarketingOAuthReturn } from '../../lib/marketingOAuthReturn.js';
 import { coerceWebViewForV1, isWebViewV1Enabled, v1WebShell } from '../../lib/v1ReleaseScope.js';
 
 const VALID_VIEWS: View[] = [
-  'home', 'search', 'shopping', 'auction', 'about', 'resources', 'pricing', 'checkout', 'safezone',
+  'home', 'search', 'shopping', 'auction', 'about', 'resources', 'pricing', 'checkout', 'official-admin', 'safezone',
   'mail', 'mail-settings', 'download', 'news', 'events', 'jobs', 'support', 'exceleditor', 'family', 'mypage', 'bizcard',
   'showcase', 'casebox', 'biz',
   'terms', 'privacy', 'refund', 'account-deletion',
@@ -78,13 +79,26 @@ function normalizeLegalPathname() {
   window.history.replaceState(null, '', `/${search}#${view}`);
 }
 
+/** /official/admin · /m/official/admin → #official-admin */
+function normalizeOfficialAdminPathname() {
+  if (typeof window === 'undefined') return;
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path !== '/official/admin' && path !== '/m/official/admin') return;
+  const search = window.location.search || '';
+  window.history.replaceState(null, '', `${path}${search}#official-admin`);
+}
+
 function readViewFromHash(): { view: View; legalScrollId?: string } {
   normalizeShowcaseManagePathname();
   normalizeLegalPathname();
+  normalizeOfficialAdminPathname();
   const raw = (typeof window !== 'undefined' ? window.location.hash : '').replace(/^#/, '');
   const [viewPart, anchor] = raw.split('/');
   if (viewPart === 'email-settings' || viewPart === 'email') {
     return { view: 'mail-settings', legalScrollId: anchor || undefined };
+  }
+  if (viewPart === 'official-admin' || viewPart === 'official_admin') {
+    return { view: 'official-admin' };
   }
   const view = (VALID_VIEWS.includes(viewPart as View) ? viewPart : 'home') as View;
   return { view: coerceWebViewForV1(view) as View, legalScrollId: anchor || undefined };
@@ -273,6 +287,13 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
+      if (after === 'official-admin') {
+        sessionStorage.removeItem(AFTER_LOGIN_KEY);
+        setRoute({ view: 'official-admin' });
+        window.location.hash = 'official-admin';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
     } catch {
       /* ignore */
     }
@@ -402,6 +423,21 @@ export default function App() {
                 const plan = legalScrollId || sessionStorage.getItem('vlue_checkout_plan') || 'paid';
                 sessionStorage.setItem(AFTER_LOGIN_KEY, `checkout/${plan}`);
                 sessionStorage.setItem('vlue_checkout_plan', plan);
+              } catch {
+                /* ignore */
+              }
+              handleLoginRequired();
+            }}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {view === 'official-admin' && (
+          <OfficialAccountAdminPage
+            user={user}
+            onLoginClick={() => {
+              try {
+                sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
               } catch {
                 /* ignore */
               }

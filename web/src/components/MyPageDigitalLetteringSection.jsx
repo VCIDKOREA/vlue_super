@@ -147,7 +147,7 @@ export default function MyPageDigitalLetteringSection({
             <p className="mypage-showcase-card__desc">
               {canUseDcc
                 ? "전체 화면에서 스타일을 꾸미고 미리볼 수 있습니다"
-                : "무료 회원은 쇼케이스 1페이지 · BGM 1곡 · 케이스함을 이용할 수 있습니다"}
+                : "무료 회원은 블루 쇼케이스 · VLUE SOUND BGM · 케이스함을 이용할 수 있습니다"}
             </p>
           </div>
           <ChevronRight className="mypage-showcase-card__chev" size={18} strokeWidth={2} aria-hidden />

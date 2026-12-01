@@ -23,15 +23,15 @@ export const GROUP_SIGNUP_STORAGE_KEY = "vlue_group_signup_draft_v1";
 /** 가입 단계에서 「단체 가입」을 선택한 경우 */
 export function groupSignupAtRegistrationNotice() {
   const n = pricingNumbers();
-  return `공식 기관·기업: 월 ${n.b2bMonthly.toLocaleString("ko-KR")}원(VAT 포함). 공식 배지·DCC·커스텀 배너 포함. 지자체·복지 무상은 관리자 승인 시 0원. 연간 결제·추천인 요금 할인 없음.`;
+  return `공식계정: 월 ${n.b2bMonthly.toLocaleString("ko-KR")}원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너 포함. 지자체·복지 무상은 관리자 승인 시 0원. 연간 결제·추천인 요금 할인 없음.`;
 }
 
 export const GROUP_SIGNUP_AT_REGISTRATION_NOTICE =
-  "공식 기관·기업: 월 14,100원(VAT 포함). 공식 배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 연간 결제·추천인 요금 할인 없음.";
+  "공식계정: 월 14,100원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 연간 결제·추천인 요금 할인 없음.";
 
 /** 개인 유료 가입 후 단체 전환 안내 */
 export const INDIVIDUAL_TO_GROUP_CONVERSION_NOTICE =
-  "개인 유료(월 2,200원 · DCC 추가 시 +1,100원)로 먼저 가입·이용하신 뒤, 마이페이지에서 공식 기관·기업 요금제로 전환할 수 있습니다. 추천인 요금 할인은 없습니다.";
+  "개인 유료(월 2,200원 · DCC 추가 시 +1,100원)로 먼저 가입·이용하신 뒤, 마이페이지에서 공식계정 요금제로 전환할 수 있습니다. 추천인 요금 할인은 없습니다.";
 
 /** @deprecated — GROUP_SIGNUP_AT_REGISTRATION_NOTICE 사용 */
 export const GROUP_SIGNUP_NOTICE = GROUP_SIGNUP_AT_REGISTRATION_NOTICE;

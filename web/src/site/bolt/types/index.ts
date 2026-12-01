@@ -1,5 +1,6 @@
 export type View =
   | "checkout"
+  | "official-admin"
   | "home"
   | "search"
   | "shopping"

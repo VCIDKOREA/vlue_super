@@ -60,8 +60,17 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
       else if (!user && onLoginClick) onLoginClick();
       return;
     }
-    const plan =
-      tierId === 'extension_line' || tierId === 'b2b' || tierId === 'b2b_admin' ? tierId : 'paid';
+    /** 공식계정 CTA → 가입/관리 포털 (결제 체크아웃과 분리) */
+    if (tierId === 'b2b' || tierId === 'b2b_admin') {
+      try {
+        sessionStorage.setItem('vlue_after_login_view', 'official-admin');
+      } catch {
+        /* ignore */
+      }
+      window.location.hash = 'official-admin';
+      return;
+    }
+    const plan = tierId === 'extension_line' ? tierId : 'paid';
     try {
       sessionStorage.setItem('vlue_checkout_plan', plan);
     } catch {
@@ -105,7 +114,7 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-3" style={{ letterSpacing: '-0.035em' }}>멤버십 · 요금제</h1>
           <p className="text-slate-600 text-base max-w-lg mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>
-            무료 · 개인 유료(월 2,200원) · DCC 추가(+1,100원) · 공식 기관·기업(월 14,100원).<br />
+            무료 · 개인 유료(월 2,200원) · DCC 추가(+1,100원) · 공식계정(월 14,100원).<br />
             웹 PG 월 정기결제만 지원하며, 연간 결제·추천인 요금 할인은 없습니다.
             이용 기간 만료 시 잔여 혜택은 자동 소진됩니다.
           </p>
@@ -332,15 +341,15 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
                   <Building2 className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-white font-bold text-lg">B2B 기업 맞춤 요금제</h3>
-                  <p className="text-white/60 text-xs">공식 기관·기업 월 14,100원 · DCC·커스텀 배너 포함</p>
+                  <h3 className="text-white font-bold text-lg">공식계정</h3>
+                  <p className="text-white/60 text-xs">월 14,100원 · 공식 계정 관리페이지 제공</p>
                 </div>
               </div>
               <p className="text-white/70 text-sm leading-relaxed mb-4" style={{ wordBreak: 'keep-all' }}>
-                공식 인증 배지·DCC·전용 커스텀 배너·외부 링크를 제공합니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다. 연간 결제·추천인 요금 할인은 없습니다.
+                기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직을 위한 플랜입니다. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크를 제공합니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다.
               </p>
               <ul className="grid grid-cols-2 gap-2">
-                {['공식 인증 배지', 'DCC 포함', '월 14,100원', '무상 지원(승인 시)'].map((f) => (
+                {['공식 계정 관리페이지', 'DCC 포함', '월 14,100원', '무상 지원(승인 시)'].map((f) => (
                   <li key={f} className="flex items-center gap-1.5 text-xs text-white/80">
                     <Sparkles className="w-3 h-3 text-amber-400 flex-shrink-0" />
                     {f}

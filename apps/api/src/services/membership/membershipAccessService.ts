@@ -20,7 +20,7 @@ export type MembershipAccessSnapshot = {
 /**
  * Primary(개인 유료 2,200) — 채팅·쇼핑 등 핵심
  * DCC 추가(1,100) — 옵션/추가결제
- * 공식 기관·기업(14,100) — DCC 포함
+ * 공식계정(14,100) — DCC 포함
  */
 export async function resolveMembershipAccess(userId: string): Promise<MembershipAccessSnapshot> {
   const cfg = await loadPricingConfig();

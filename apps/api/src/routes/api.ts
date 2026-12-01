@@ -80,6 +80,10 @@ import { webRiskRoutes } from "./webRisk.js";
 import { showcasePublicRoutes } from "./showcasePublic.js";
 import { appPublicRoutes } from "./appPublic.js";
 import { monetizationPolicyRoutes } from "./monetizationPolicy.js";
+import {
+  officialAccountAdminRoutes,
+  officialAccountRoutes
+} from "./officialAccounts.js";
 
 /** `/api` 아래에 마운트되는 라우트 묶음 */
 export const apiRoutes = new Hono();
@@ -108,6 +112,8 @@ apiRoutes.route("/active-board", activeBoardRoutes);
 apiRoutes.route("/wallet", walletRoutes);
 apiRoutes.route("/lettering", letteringRoutes);
 apiRoutes.route("/b2b", b2bRoutes);
+apiRoutes.route("/official-accounts", officialAccountRoutes);
+apiRoutes.route("/admin/console/official-accounts", officialAccountAdminRoutes);
 apiRoutes.route("/vluer", vluerRoutes);
 apiRoutes.route("/v1/overlay", overlayRoutes);
 apiRoutes.route("/webhooks/telecom", telecomWebhookRoutes);

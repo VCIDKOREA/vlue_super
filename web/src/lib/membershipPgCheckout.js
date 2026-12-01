@@ -23,7 +23,7 @@ export function membershipOrderName(opts = {}) {
     case "official_org":
     case "b2b":
     case "b2b_admin":
-      return `VLUE 공식 기관·기업 (${cycleLabel})`;
+      return `VLUE 공식계정 (${cycleLabel})`;
     case "dcc_addon":
     case "extension_line":
       return `VLUE DCC 추가 (${cycleLabel})`;
