@@ -48,7 +48,6 @@ import { healDigitalCardActiveFromLocalEvidence } from "../../lib/vlueShowcasePr
 import { useDccFeatureAccess } from "../../hooks/useDccFeatureAccess.js";
 import { isDccSettingsDisabled } from "../../lib/dccAccessPolicy.js";
 import { canUseV1PaidDccFeatures, requestV1PaidPackageGate } from "../../lib/v1PaidPackageGate.js";
-import RibbonBannerSettingsForm from "./RibbonBannerSettingsForm.jsx";
 import {
   LETTERING_BIZCARD_CHANGED_EVENT,
   LETTERING_OPEN_BIZCARD_SETTINGS_EVENT
@@ -1296,16 +1295,7 @@ export default function ShowcaseStyleSettingsPanel({
         <p className={`text-[11px] ${subText}`}>콘텐츠 페이지 한도({maxContentPages})에 도달했습니다.</p>
       )}
 
-      {isPaid ? (
-        <div className="mt-3">
-          <RibbonBannerSettingsForm isDarkMode={isDarkMode} onToast={onToast} />
-        </div>
-      ) : (
-        <p className={`mt-3 text-[11px] leading-snug ${subText}`}>
-          빅푸시 하단 띠배너 커스텀 등록은 유료(DCC) 회원 전용입니다. 무료 회원은 AdMob 띠배너가
-          표시됩니다.
-        </p>
-      )}
+      {/* 커스텀 띠배너는 공식계정 관리페이지 전용 — 개인 쇼케이스 설정에서는 노출하지 않음 */}
 
       {igLink.linked && !igLink.expired ? (
         <button

@@ -6,7 +6,9 @@ import {
 } from "../../lib/showcase/ribbonBannerStorage.js";
 
 /**
- * 유료 회원 전용 — 빅푸시 하단 띠배너 이미지·링크 등록.
+ * 공식계정 전용 — 커스텀 띠배너 이미지·링크 등록.
+ * 개인 쇼케이스(ShowcaseStyleSettingsPanel)에서는 사용하지 않는다.
+ * 공식계정 관리페이지(/#official-admin) 경로에서만 연결한다.
  */
 export default function RibbonBannerSettingsForm({ isDarkMode = false, onToast }) {
   const [draft, setDraft] = useState(() => readRibbonBanner());
