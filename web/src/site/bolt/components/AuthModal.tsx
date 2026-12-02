@@ -19,6 +19,10 @@ import {
 import { isBillableMembershipKind, normalizeMembershipKind } from '../../../lib/membershipBm.js';
 import { writePendingPayment } from '../../../lib/postSignupPayment.js';
 import { v1WebShell } from '../../../lib/v1ReleaseScope.js';
+import {
+  OFFICIAL_CONSOLE_MOBILE_PATH,
+  OFFICIAL_CONSOLE_PC_PATH,
+} from '../../../lib/officialConsoleRoute.js';
 export type MarketingAuthUser = {
   userId: string;
   loginId: string;
@@ -81,6 +85,9 @@ export default function AuthModal({
     amountKrw: number;
     label?: string;
   } | null>(null);
+  /** 공식계정 로그인 성공 → 관리자 콘솔 새창 확인 */
+  const [officialConsoleConfirmOpen, setOfficialConsoleConfirmOpen] = useState(false);
+  const [pendingOfficialUser, setPendingOfficialUser] = useState<MarketingAuthUser | null>(null);
 
   useEffect(() => {
     try {
@@ -211,6 +218,37 @@ export default function AuthModal({
     }
   };
 
+  const resolveOfficialConsoleHref = () => {
+    const mobile =
+      typeof window !== 'undefined' &&
+      (window.location.pathname.startsWith('/m/') ||
+        (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
+    const path = mobile ? OFFICIAL_CONSOLE_MOBILE_PATH : OFFICIAL_CONSOLE_PC_PATH;
+    try {
+      return `${window.location.origin}${path}`;
+    } catch {
+      return mobile ? `https://m.vlue.kr${OFFICIAL_CONSOLE_MOBILE_PATH}` : `https://www.vlue.kr${OFFICIAL_CONSOLE_PC_PATH}`;
+    }
+  };
+
+  const openOfficialConsoleInNewWindow = () => {
+    const href = resolveOfficialConsoleHref();
+    let opened: Window | null = null;
+    try {
+      opened = window.open(href, '_blank', 'noopener,noreferrer');
+    } catch {
+      opened = null;
+    }
+    if (!opened) {
+      window.location.assign(href);
+      return;
+    }
+    if (pendingOfficialUser) onSuccess(pendingOfficialUser);
+    setPendingOfficialUser(null);
+    setOfficialConsoleConfirmOpen(false);
+    onClose();
+  };
+
   const goOfficialApply = () => {
     try {
       sessionStorage.setItem('vlue_auth_audience', 'official');
@@ -220,11 +258,7 @@ export default function AuthModal({
     }
     onClose();
     try {
-      const mobile =
-        typeof window !== 'undefined' &&
-        (window.location.pathname.startsWith('/m/') ||
-          (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
-      window.location.assign(mobile ? '/m/official-console' : '/official-console');
+      window.location.assign(resolveOfficialConsoleHref());
     } catch {
       /* ignore */
     }
@@ -243,6 +277,8 @@ export default function AuthModal({
       if (audience === 'official') {
         try {
           sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-console');
+          sessionStorage.setItem('vlue_auth_audience', 'official');
+          sessionStorage.setItem('vlue_official_intent', 'login');
         } catch {
           /* ignore */
         }
@@ -255,11 +291,8 @@ export default function AuthModal({
       persistRememberedCredentials();
       if (result.redirect) return;
       if (audience === 'official') {
-        const mobile =
-          typeof window !== 'undefined' &&
-          (window.location.pathname.startsWith('/m/') ||
-            (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
-        window.location.assign(mobile ? '/m/official-console' : '/official-console');
+        setPendingOfficialUser(result.user);
+        setOfficialConsoleConfirmOpen(true);
         return;
       }
       onSuccess(result.user);
@@ -293,9 +326,170 @@ export default function AuthModal({
     );
   }
 
+  const audienceTabs = (
+    <div
+      className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+      role="tablist"
+      aria-label="계정 유형"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={audience === 'personal'}
+        onClick={() => setAudienceTrack('personal')}
+        className={`rounded-lg py-2 text-[13px] font-bold transition ${
+          audience === 'personal' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+        }`}
+      >
+        개인
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={audience === 'official'}
+        onClick={() => setAudienceTrack('official')}
+        className={`rounded-lg py-2 text-[13px] font-bold transition ${
+          audience === 'official' ? 'bg-white text-amber-950 shadow-sm' : 'text-slate-500'
+        }`}
+      >
+        공식계정
+      </button>
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[#191f28]/40" onClick={onClose} />
+      {audience === 'official' ? (
+        <div className="relative flex max-h-[min(92dvh,640px)] w-full max-w-[860px] overflow-hidden rounded-[28px] border border-slate-200 bg-[#fafbfc] shadow-[0_18px_48px_rgba(15,23,42,0.18)]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-3 top-3 z-10 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-400 shadow-sm transition hover:text-slate-600 active:scale-95"
+            aria-label="닫기"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <aside className="hidden w-[42%] shrink-0 flex-col justify-center border-r border-slate-200 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 px-8 py-10 text-white sm:flex">
+            <img
+              src={VLUE_BRAND_LOGO}
+              alt=""
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-white/15"
+              draggable={false}
+            />
+            <h2 className="mt-5 text-[28px] font-bold tracking-tight">VLUÉ</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-slate-300 [word-break:keep-all]">
+              검증된 연결로 대화하고, 비즈니스를 이어갑니다.
+            </p>
+            <p className="mt-6 text-[11px] font-bold uppercase tracking-widest text-amber-400">
+              Official Console
+            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-400 [word-break:keep-all]">
+              승인된 공식계정만 전용 관리자 콘솔에 접근할 수 있습니다.
+            </p>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-5 py-7 sm:px-8 sm:py-8">
+            <div className="mb-4 flex items-center gap-3 sm:hidden">
+              <img
+                src={VLUE_BRAND_LOGO}
+                alt=""
+                width={44}
+                height={44}
+                className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-blue-900/10"
+                draggable={false}
+              />
+              <div>
+                <h2 className="text-[20px] font-bold tracking-tight text-slate-900">VLUÉ</h2>
+                <p className="text-[11px] text-slate-500 [word-break:keep-all]">공식계정 콘솔 로그인</p>
+              </div>
+            </div>
+
+            {audienceTabs}
+
+            {error ? (
+              <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-center text-[12px] text-rose-600" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
+              공식계정은 SNS 연동(카카오·구글·네이버·인스타그램)을 사용할 수 없습니다.
+              신청 후 VLUÉ 관리자 승인이 필요합니다.
+            </p>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
+              <button
+                type="button"
+                onClick={goOfficialApply}
+                className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[14px] font-extrabold text-amber-950 transition hover:bg-amber-100 active:scale-[0.99]"
+              >
+                공식계정 신청하기
+              </button>
+              <p className="flex items-center justify-center text-[11px] font-medium text-slate-400 sm:px-1">
+                또는 로그인
+              </p>
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                name="loginId"
+                autoComplete="username"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                placeholder="공식계정 아이디"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0 focus:border-slate-400"
+                spellCheck={false}
+              />
+              <div className="relative flex items-center">
+                <input
+                  type={passwordVisible ? 'text' : 'password'}
+                  name="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleLoginSubmit();
+                  }}
+                  placeholder="비밀번호"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-11 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0 focus:border-slate-400"
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisible}
+                  className="absolute right-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 active:scale-95"
+                  aria-label={passwordVisible ? '비밀번호 숨기기' : '비밀번호 표시'}
+                >
+                  <VlueEyeMark
+                    key={pwEyeBlinkSeq}
+                    variant="header"
+                    tone="muted"
+                    svgWidth={22}
+                    svgHeight={20}
+                    wrapClassName={`vlue-header-eye-wrap vlue-login-pw-eye ${pwEyeBlinkSeq > 0 ? 'vlue-header-eye-wrap--nav-loading' : ''}`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleLoginSubmit()}
+              disabled={loading}
+              className="mt-4 w-full rounded-xl bg-slate-900 py-3 text-[14px] font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-70"
+            >
+              {loading ? '로그인 중…' : '공식계정 로그인하기'}
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="relative max-h-[min(92dvh,760px)] w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200 bg-[#fafbfc] shadow-[0_18px_48px_rgba(15,23,42,0.18)]">
         <button
           type="button"
@@ -320,34 +514,7 @@ export default function AuthModal({
             검증된 연결로 대화하고, 비즈니스를 이어갑니다.
           </p>
 
-          <div
-            className="mt-5 grid w-full max-w-[300px] grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
-            role="tablist"
-            aria-label="계정 유형"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={audience === 'personal'}
-              onClick={() => setAudienceTrack('personal')}
-              className={`rounded-lg py-2 text-[13px] font-bold transition ${
-                audience === 'personal' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
-              }`}
-            >
-              개인
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={audience === 'official'}
-              onClick={() => setAudienceTrack('official')}
-              className={`rounded-lg py-2 text-[13px] font-bold transition ${
-                audience === 'official' ? 'bg-white text-amber-950 shadow-sm' : 'text-slate-500'
-              }`}
-            >
-              공식계정
-            </button>
-          </div>
+          <div className="mt-5 w-full max-w-[300px]">{audienceTabs}</div>
 
           {error ? (
             <p className="mt-4 w-full max-w-[300px] rounded-lg bg-rose-50 px-3 py-2 text-center text-[12px] text-rose-600" role="alert">
@@ -355,79 +522,7 @@ export default function AuthModal({
             </p>
           ) : null}
 
-          {audience === 'official' ? (
-            <div className="mt-5 flex w-full max-w-[300px] flex-col items-center">
-              <p className="mb-3 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
-                공식계정은 SNS 연동(카카오·구글·네이버·인스타그램)을 사용할 수 없습니다.
-                신청 후 VLUÉ 관리자 승인이 필요합니다.
-              </p>
-              <button
-                type="button"
-                onClick={goOfficialApply}
-                className="w-full rounded-xl border border-amber-300 bg-amber-50 py-3 text-[14px] font-extrabold text-amber-950 transition hover:bg-amber-100 active:scale-[0.99]"
-              >
-                공식계정 신청하기
-              </button>
-              <div className="my-3 flex w-full items-center gap-2">
-                <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-[11px] font-medium text-slate-400">또는 로그인</span>
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-              <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <input
-                  type="text"
-                  name="loginId"
-                  autoComplete="username"
-                  value={loginId}
-                  onChange={(e) => setLoginId(e.target.value)}
-                  placeholder="공식계정 아이디"
-                  className="w-full border-0 bg-white px-3 py-2.5 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0"
-                  spellCheck={false}
-                />
-                <div className="h-px bg-slate-100" />
-                <div className="relative flex items-center">
-                  <input
-                    type={passwordVisible ? 'text' : 'password'}
-                    name="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (error) setError('');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleLoginSubmit();
-                    }}
-                    placeholder="비밀번호"
-                    className="w-full border-0 bg-white py-2.5 pl-3 pr-11 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none ring-0"
-                  />
-                  <button
-                    type="button"
-                    onClick={togglePasswordVisible}
-                    className="absolute right-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 active:scale-95"
-                    aria-label={passwordVisible ? '비밀번호 숨기기' : '비밀번호 표시'}
-                  >
-                    <VlueEyeMark
-                      key={pwEyeBlinkSeq}
-                      variant="header"
-                      tone="muted"
-                      svgWidth={22}
-                      svgHeight={20}
-                      wrapClassName={`vlue-header-eye-wrap vlue-login-pw-eye ${pwEyeBlinkSeq > 0 ? 'vlue-header-eye-wrap--nav-loading' : ''}`}
-                    />
-                  </button>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleLoginSubmit()}
-                disabled={loading}
-                className="mt-3 w-full rounded-xl bg-slate-900 py-3 text-[14px] font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-70"
-              >
-                {loading ? '로그인 중…' : '공식계정 로그인하기'}
-              </button>
-            </div>
-          ) : !generalAuthOpen ? (
+          {!generalAuthOpen ? (
             <div className="mt-6 flex w-full max-w-[300px] flex-col items-center">
               <button
                 type="button"
@@ -576,6 +671,48 @@ export default function AuthModal({
           )}
         </div>
       </div>
+      )}
+
+      {officialConsoleConfirmOpen ? (
+        <div className="absolute inset-0 z-[60] flex items-center justify-center bg-[#191f28]/55 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="official-console-confirm-title"
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600">Official Console</p>
+            <h3 id="official-console-confirm-title" className="mt-2 text-[18px] font-black text-slate-900">
+              관리자 콘솔로 이동합니다
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600 [word-break:keep-all]">
+              확인을 누르면 공식계정 전용 관리자 콘솔이 새 창으로 열립니다.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOfficialConsoleConfirmOpen(false);
+                  if (pendingOfficialUser) onSuccess(pendingOfficialUser);
+                  setPendingOfficialUser(null);
+                  onClose();
+                }}
+                className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-bold text-slate-600"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={openOfficialConsoleInNewWindow}
+                className="flex-1 rounded-xl bg-slate-900 py-2.5 text-[13px] font-bold text-white"
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {v1WebShell.webSubscribePayment ? (
         <PostSignupPaymentModal
           open={postSignupPaymentOpen && Boolean(postSignupPending)}

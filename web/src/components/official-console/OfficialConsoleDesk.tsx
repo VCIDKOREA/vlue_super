@@ -575,67 +575,89 @@ export default function OfficialConsoleDesk({
   const shellPad = isMobile ? "px-3 py-4" : "px-6 py-8 sm:px-8";
   const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 
-  /** 1) 미인증 — 전용 다크 로그인 관문 (일반 홈 UI 없음) */
+  /** 1) 미인증 — 전용 가로형 로그인 관문 (일반 홈 UI 없음) */
   if (!user) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-slate-950 px-4 py-10">
         <form
-          className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+          className="flex w-full max-w-[860px] overflow-hidden rounded-[28px] border border-slate-700 bg-slate-900 shadow-2xl"
           onSubmit={(e) => {
             e.preventDefault();
             void submitOfficialGateLogin();
           }}
         >
-          <p className="text-center text-[11px] font-bold uppercase tracking-widest text-amber-400">
-            VLUÉ Official Console
-          </p>
-          <h1 className="mt-2 text-center text-[20px] font-black text-white">공식계정 콘솔</h1>
-          <p className="mt-1 text-center text-[12px] text-slate-400" style={{ wordBreak: "keep-all" }}>
-            승인된 공식계정만 접근할 수 있습니다. SNS 연동 로그인은 사용할 수 없습니다.
-          </p>
-          <label className="mt-5 block text-[11px] font-bold text-slate-400">
-            아이디
-            <input
-              value={gateLoginId}
-              onChange={(e) => setGateLoginId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
-              autoComplete="username"
-            />
-          </label>
-          <label className="mt-3 block text-[11px] font-bold text-slate-400">
-            비밀번호
-            <input
-              type="password"
-              value={gatePassword}
-              onChange={(e) => setGatePassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
-              autoComplete="current-password"
-            />
-          </label>
-          {gateError ? <p className="mt-3 text-[12px] font-semibold text-rose-400">{gateError}</p> : null}
-          <button
-            type="submit"
-            disabled={gateBusy}
-            className="mt-5 w-full rounded-xl bg-amber-500 py-3 text-[14px] font-black text-slate-950 disabled:opacity-60"
-          >
-            {gateBusy ? "로그인 중…" : "공식계정 로그인하기"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                sessionStorage.setItem("vlue_auth_audience", "official");
-                sessionStorage.setItem("vlue_official_intent", "apply");
-              } catch {
-                /* ignore */
-              }
-              setGateError("신청을 위해 먼저 아이디·비밀번호로 로그인해 주세요. 로그인 후 신청서가 열립니다.");
-              setApplyUnlocked(true);
-            }}
-            className="mt-3 w-full rounded-xl border border-slate-600 bg-slate-800 py-2.5 text-[13px] font-bold text-slate-200"
-          >
-            공식계정 신청하기
-          </button>
+          <aside className="hidden w-[42%] shrink-0 flex-col justify-center border-r border-slate-700 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 px-8 py-10 sm:flex">
+            <VlueBrandMark size={40} className="text-white" />
+            <p className="mt-5 text-[11px] font-bold uppercase tracking-widest text-amber-400">
+              VLUÉ Official Console
+            </p>
+            <h1 className="mt-2 text-[24px] font-black text-white">공식계정 콘솔</h1>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-400" style={{ wordBreak: "keep-all" }}>
+              승인된 공식계정만 접근할 수 있습니다. SNS 연동 로그인은 사용할 수 없습니다.
+            </p>
+          </aside>
+
+          <div className="min-w-0 flex-1 px-5 py-7 sm:px-8 sm:py-9">
+            <div className="sm:hidden">
+              <p className="text-center text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                VLUÉ Official Console
+              </p>
+              <h1 className="mt-2 text-center text-[20px] font-black text-white">공식계정 콘솔</h1>
+              <p className="mt-1 text-center text-[12px] text-slate-400" style={{ wordBreak: "keep-all" }}>
+                승인된 공식계정만 접근할 수 있습니다.
+              </p>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:mt-0 sm:grid-cols-2">
+              <label className="block text-[11px] font-bold text-slate-400">
+                아이디
+                <input
+                  value={gateLoginId}
+                  onChange={(e) => setGateLoginId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
+                  autoComplete="username"
+                />
+              </label>
+              <label className="block text-[11px] font-bold text-slate-400">
+                비밀번호
+                <input
+                  type="password"
+                  value={gatePassword}
+                  onChange={(e) => setGatePassword(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-[14px] text-white"
+                  autoComplete="current-password"
+                />
+              </label>
+            </div>
+            {gateError ? <p className="mt-3 text-[12px] font-semibold text-rose-400">{gateError}</p> : null}
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem("vlue_auth_audience", "official");
+                    sessionStorage.setItem("vlue_official_intent", "apply");
+                  } catch {
+                    /* ignore */
+                  }
+                  setGateError(
+                    "신청을 위해 먼저 아이디·비밀번호로 로그인해 주세요. 로그인 후 신청서가 열립니다."
+                  );
+                  setApplyUnlocked(true);
+                }}
+                className="rounded-xl border border-slate-600 bg-slate-800 py-3 text-[13px] font-bold text-slate-200"
+              >
+                공식계정 신청하기
+              </button>
+              <button
+                type="submit"
+                disabled={gateBusy}
+                className="rounded-xl bg-amber-500 py-3 text-[14px] font-black text-slate-950 disabled:opacity-60"
+              >
+                {gateBusy ? "로그인 중…" : "공식계정 로그인하기"}
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     );
