@@ -179,7 +179,6 @@ function LoginScreen({
 
   const goOfficialApply = () => {
     try {
-      sessionStorage.setItem("vlue_after_login_view", "official-admin");
       sessionStorage.setItem("vlue_auth_audience", "official");
       sessionStorage.setItem("vlue_official_intent", "apply");
     } catch {
@@ -191,16 +190,13 @@ function LoginScreen({
 
   const openOfficialLogin = () => {
     try {
-      sessionStorage.setItem("vlue_after_login_view", "official-admin");
       sessionStorage.setItem("vlue_auth_audience", "official");
       sessionStorage.setItem("vlue_official_intent", "login");
     } catch {
       /* ignore */
     }
-    setLoginError("");
-    setSnsModalOpen(false);
-    setOfficialLoginOpen(true);
-    setVlueLoginModalOpen(true);
+    const url = resolveOfficialAdminPortalUrl(detectOfficialAdminSurface());
+    window.location.assign(url);
   };
 
   const handleSubmitLogin = async (opts = {}) => {

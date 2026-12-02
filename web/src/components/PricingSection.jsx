@@ -127,7 +127,8 @@ export default function PricingSection({
   const handleJoinPayAction = (tierId) => {
     if (tierId === "b2b" || tierId === "b2b_admin") {
       try {
-        sessionStorage.setItem("vlue_after_login_view", "official-admin");
+        sessionStorage.setItem("vlue_auth_audience", "official");
+        sessionStorage.setItem("vlue_official_intent", "apply");
       } catch {
         /* ignore */
       }
@@ -135,7 +136,11 @@ export default function PricingSection({
         onApplyTier(tierId);
         return;
       }
-      window.location.hash = "official-admin";
+      const mobile =
+        typeof window !== "undefined" &&
+        (window.location.pathname.startsWith("/m/") ||
+          (window.matchMedia && window.matchMedia("(max-width: 768px)").matches));
+      window.location.assign(mobile ? "/m/official-console" : "/official-console");
       return;
     }
     if (onApplyTier) {

@@ -32,10 +32,13 @@ export const OFFICIAL_ADMIN_SURFACES: readonly OfficialAdminSurface[] = [
 export const OFFICIAL_ACCOUNT_SIGNUP_CTA_KEY = "official_account_signup";
 
 export const OFFICIAL_ADMIN_ROUTE_PATHS = {
-  /** PC웹 관리 */
-  pc: "/official/admin",
-  /** 모바일웹 관리 */
-  mobile: "/m/official/admin",
+  /** PC웹 전용 콘솔 (일반 www 홈 셸과 완전 분리) */
+  pc: "/official-console",
+  /** 모바일웹 전용 콘솔 */
+  mobile: "/m/official-console",
+  /** 레거시 경로 — 전용 콘솔로 리다이렉트 */
+  legacyPc: "/official/admin",
+  legacyMobile: "/m/official/admin",
   /** API 프리픽스 */
   api: "/api/official-accounts"
 } as const;

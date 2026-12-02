@@ -60,14 +60,19 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
       else if (!user && onLoginClick) onLoginClick();
       return;
     }
-    /** 공식계정 CTA → 가입/관리 포털 (결제 체크아웃과 분리) */
+    /** 공식계정 CTA → 전용 콘솔 (일반 홈 셸과 분리) */
     if (tierId === 'b2b' || tierId === 'b2b_admin') {
       try {
-        sessionStorage.setItem('vlue_after_login_view', 'official-admin');
+        sessionStorage.setItem('vlue_auth_audience', 'official');
+        sessionStorage.setItem('vlue_official_intent', 'apply');
       } catch {
         /* ignore */
       }
-      window.location.hash = 'official-admin';
+      const mobile =
+        typeof window !== 'undefined' &&
+        (window.location.pathname.startsWith('/m/') ||
+          (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
+      window.location.assign(mobile ? '/m/official-console' : '/official-console');
       return;
     }
     const plan = tierId === 'extension_line' ? tierId : 'paid';

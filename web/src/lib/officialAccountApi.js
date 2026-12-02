@@ -189,8 +189,9 @@ export async function listOfficialNotifications(id, limit = 50) {
   return parseJson(res);
 }
 
-/** 앱/웹 공통 — 공식계정 관리 포털 URL (PC웹 / 모바일웹 2유형) */
+/** 앱/웹 공통 — 공식계정 전용 콘솔 URL (일반 www 홈과 분리) */
 export function resolveOfficialAdminPortalUrl(surface) {
+  // lazy import-free: keep in sync with officialConsoleRoute.js
   const isMobile = surface === "mobile_web";
   try {
     const host =
@@ -214,17 +215,17 @@ export function resolveOfficialAdminPortalUrl(surface) {
 
     if (useProdMarketing) {
       return isMobile
-        ? "https://m.vlue.kr/m/official/admin#official-admin"
-        : "https://www.vlue.kr/#official-admin";
+        ? "https://m.vlue.kr/m/official-console"
+        : "https://www.vlue.kr/official-console";
     }
 
     const origin = typeof window !== "undefined" ? window.location.origin : "https://www.vlue.kr";
-    if (isMobile) return `${origin}/m/official/admin#official-admin`;
-    return `${origin}/#official-admin`;
+    if (isMobile) return `${origin}/m/official-console`;
+    return `${origin}/official-console`;
   } catch {
     return isMobile
-      ? "https://m.vlue.kr/m/official/admin#official-admin"
-      : "https://www.vlue.kr/#official-admin";
+      ? "https://m.vlue.kr/m/official-console"
+      : "https://www.vlue.kr/official-console";
   }
 }
 

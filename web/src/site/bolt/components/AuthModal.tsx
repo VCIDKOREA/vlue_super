@@ -204,7 +204,7 @@ export default function AuthModal({
     try {
       sessionStorage.setItem('vlue_auth_audience', next);
       if (next === 'official') {
-        sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+        sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-console');
       }
     } catch {
       /* ignore */
@@ -213,7 +213,6 @@ export default function AuthModal({
 
   const goOfficialApply = () => {
     try {
-      sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
       sessionStorage.setItem('vlue_auth_audience', 'official');
       sessionStorage.setItem('vlue_official_intent', 'apply');
     } catch {
@@ -221,7 +220,11 @@ export default function AuthModal({
     }
     onClose();
     try {
-      window.location.hash = 'official-admin';
+      const mobile =
+        typeof window !== 'undefined' &&
+        (window.location.pathname.startsWith('/m/') ||
+          (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
+      window.location.assign(mobile ? '/m/official-console' : '/official-console');
     } catch {
       /* ignore */
     }
@@ -239,7 +242,7 @@ export default function AuthModal({
     try {
       if (audience === 'official') {
         try {
-          sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-admin');
+          sessionStorage.setItem(AFTER_LOGIN_KEY, 'official-console');
         } catch {
           /* ignore */
         }
@@ -251,6 +254,14 @@ export default function AuthModal({
       }
       persistRememberedCredentials();
       if (result.redirect) return;
+      if (audience === 'official') {
+        const mobile =
+          typeof window !== 'undefined' &&
+          (window.location.pathname.startsWith('/m/') ||
+            (window.matchMedia && window.matchMedia('(max-width: 768px)').matches));
+        window.location.assign(mobile ? '/m/official-console' : '/official-console');
+        return;
+      }
       onSuccess(result.user);
     } catch {
       setError('서버에 연결할 수 없습니다. API가 실행 중인지 확인해 주세요.');

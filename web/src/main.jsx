@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import AdminSecretApp from "./components/AdminSecretApp.jsx";
 import AdminConsoleApp from "./components/admin-console/AdminConsoleApp.jsx";
+import OfficialConsoleApp from "./components/official-console/OfficialConsoleApp.jsx";
 import SuperAdminHqApp from "./components/hq/SuperAdminHqApp.jsx";
 import VlueMarketingApp from "./site/VlueMarketingApp.jsx";
 import ShowcaseWebApp from "./site/web/ShowcaseWebApp.jsx";
@@ -11,6 +12,10 @@ import AppRootErrorBoundary from "./components/AppRootErrorBoundary.jsx";
 import { isCurrentUrlAdminEntry } from "./lib/adminEntryPath.js";
 import { isSuperAdminHqEntry } from "./lib/hqRoute.js";
 import { isAdminConsoleEntry } from "./lib/adminRoute.js";
+import {
+  isOfficialConsoleEntry,
+  redirectLegacyOfficialAdminToConsole
+} from "./lib/officialConsoleRoute.js";
 import { resolveSiteShell } from "./lib/siteMode.js";
 import BrowserAppBlockedPage from "./components/BrowserAppBlockedPage.jsx";
 import VmapInviteBridgePage from "./components/VmapInviteBridgePage.jsx";
@@ -65,6 +70,7 @@ function normalizeWwwLegalPathname() {
 
 normalizeWwwShowcaseManagePath();
 normalizeWwwLegalPathname();
+const redirectedToOfficialConsole = redirectLegacyOfficialAdminToConsole();
 
 applyAppSettingsToDocument();
 logProductionEnvBinding();
@@ -78,9 +84,11 @@ function isPortoneV2PaymentCallbackPath(pathname = "") {
 const PortoneV2PaymentCallback = lazy(() => import("./components/PortoneV2PaymentCallback.jsx"));
 
 const adminPath = import.meta.env.VITE_ADMIN_PATH;
-const showAdminConsole = isAdminConsoleEntry();
-const showHq = !showAdminConsole && isSuperAdminHqEntry();
-const showAdminGate = !showAdminConsole && !showHq && adminPath && isCurrentUrlAdminEntry(adminPath);
+const showOfficialConsole = isOfficialConsoleEntry();
+const showAdminConsole = !showOfficialConsole && isAdminConsoleEntry();
+const showHq = !showOfficialConsole && !showAdminConsole && isSuperAdminHqEntry();
+const showAdminGate =
+  !showOfficialConsole && !showAdminConsole && !showHq && adminPath && isCurrentUrlAdminEntry(adminPath);
 const siteShell = resolveSiteShell();
 const showPortoneV2Callback =
   typeof window !== "undefined" && isPortoneV2PaymentCallbackPath(window.location.pathname);
@@ -91,13 +99,14 @@ const rootEl = document.getElementById("root");
 if (!rootEl) {
   document.body.innerHTML =
     '<p style="padding:24px;font-family:sans-serif">앱 루트(#root)를 찾을 수 없습니다.</p>';
-} else {
+} else if (!redirectedToOfficialConsole) {
   const vmapInviteBridge =
     typeof window !== "undefined" && isVmapInviteBridgePath(window.location.pathname);
 
   let Shell = App;
   if (showPortoneV2Callback) Shell = PortoneV2PaymentCallback;
   else if (vmapInviteBridge) Shell = VmapInviteBridgePage;
+  else if (showOfficialConsole) Shell = OfficialConsoleApp;
   else if (showAdminConsole) Shell = AdminConsoleApp;
   else if (showHq) Shell = SuperAdminHqApp;
   else if (showAdminGate) Shell = AdminSecretApp;
@@ -106,14 +115,15 @@ if (!rootEl) {
   else if (siteShell === "marketing") Shell = VlueMarketingApp;
 
   const appBlocked = siteShell === "blocked";
-  /* 공개 쇼케이스·V-Map 초대 브리지는 Coming Soon 잠금 없이 바로 연다 */
-  const shellTree = appBlocked || showcasePublic || vmapInviteBridge ? (
-    <Shell />
-  ) : (
-    <WwwStagingLockGate>
+  /* 공개 쇼케이스·V-Map 초대·공식계정 콘솔은 Coming Soon 잠금 없이 바로 연다 */
+  const shellTree =
+    appBlocked || showcasePublic || vmapInviteBridge || showOfficialConsole ? (
       <Shell />
-    </WwwStagingLockGate>
-  );
+    ) : (
+      <WwwStagingLockGate>
+        <Shell />
+      </WwwStagingLockGate>
+    );
 
   createRoot(rootEl).render(
     <React.StrictMode>
