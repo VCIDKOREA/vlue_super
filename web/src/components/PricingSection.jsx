@@ -43,43 +43,43 @@ export const COMPACT_PRICING_TIERS = [
   },
   {
     id: "paid",
-    name: "개인 유료",
+    name: "개인 DCC",
     badge: "추천",
     badgeColor: "bg-blue-600 text-white shadow-xs",
     theme: "blue",
-    price: 2200,
+    price: 5600,
     listPrice: null,
     discountBadge: "월 정기결제",
-    discountSubNote: "DCC 추가는 +1,100원 옵션",
+    discountSubNote: "가족보호 관리자 권한 포함",
     period: "월",
-    shortDesc: "기본·보호 기능 · 쇼케이스/BGM 광고 없음",
+    shortDesc: "디지털 신원 인증·신뢰 프로필(DCC)",
     bullets: [
-      "쇼케이스 자동 해금 · BGM 설정에 광고 없음",
-      "띠배너 광고는 유료 회원도 노출",
-      "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
+      "DCC·쇼케이스 자동 해금 · BGM 광고 없음",
+      "가족보호 관리자 기본 권한 포함 (별도 2,200원 폐지)",
+      "가족 대상자는 인당 월 700원 옵션으로 추가(최대 6명)"
     ],
     ctaText: "가입·결제 계속하기",
     ctaStyle: "bg-primary-600 hover:bg-primary-700 text-white shadow-md shadow-primary-500/20",
     isRecommended: true
   },
   {
-    id: "dcc_addon",
-    name: "DCC 추가",
-    badge: "옵션·추가결제",
+    id: "family_addon",
+    name: "가족보호 옵션",
+    badge: "애드온",
     badgeColor: "bg-violet-100 text-violet-700 border-violet-200",
     theme: "purple",
-    price: 1100,
+    price: 700,
     listPrice: null,
-    discountBadge: "추가 옵션",
-    discountSubNote: "단독 불가 · 장바구니 동시결제 또는 추가결제",
+    discountBadge: "1인당",
+    discountSubNote: "개인 DCC 구독자만 · 최대 6명",
     period: "월",
-    shortDesc: "디지털 인증명함(DCC) 추가",
+    shortDesc: "실시간 위치·위급 알림",
     bullets: [
-      "개인 유료와 함께 담으면 월 3,300원 동시 결제",
-      "이용 중 추가 시 별도 결제일·별도 정기결제",
-      "단독 가입 불가 · 중복 결제 방지"
+      "신청 즉시 인원×700원 단건 승인 후 오픈",
+      "다음 결제일부터 5,600원+(인원×700원) 합산 청구",
+      "회원은 앱 푸시 · 비회원은 카톡 공유 링크+웹 푸시"
     ],
-    ctaText: "DCC 추가하기",
+    ctaText: "가족 인원 추가하기",
     ctaStyle: "bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20",
     isRecommended: false
   },
@@ -102,6 +102,27 @@ export const COMPACT_PRICING_TIERS = [
     ],
     ctaText: "공식계정 가입하기",
     ctaStyle: "bg-amber-400 hover:bg-amber-300 text-slate-900 font-black shadow-md shadow-amber-400/20",
+    isRecommended: false
+  },
+  {
+    id: "space_world",
+    name: "SPACE WORLD",
+    badge: "매장 입점",
+    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    theme: "green",
+    price: 28300,
+    listPrice: null,
+    discountBadge: "월 입점",
+    discountSubNote: "브랜드 입점은 선택적 비용",
+    period: "월",
+    shortDesc: "가상 쇼룸 + 중앙 안내소 지역 검색 노출",
+    bullets: [
+      "가상 쇼룸 운영",
+      "중앙 안내소 지역 검색 노출",
+      "광장 간판은 본사·독립 브랜드 중심"
+    ],
+    ctaText: "입점 문의",
+    ctaStyle: "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20",
     isRecommended: false
   }
 ];
@@ -165,7 +186,7 @@ export default function PricingSection({
         {COMPACT_PRICING_TIERS.map((tier) => {
           const isFree = tier.id === "free";
           const isPaid = tier.id === "paid";
-          const isExtension = tier.id === "dcc_addon";
+          const isExtension = tier.id === "dcc_addon" || tier.id === "family_addon";
           const isB2b = tier.id === "b2b";
 
           return (

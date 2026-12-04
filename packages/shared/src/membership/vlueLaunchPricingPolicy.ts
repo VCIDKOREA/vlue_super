@@ -1,7 +1,9 @@
 /**
- * VLUÉ 정식 출시 요금제·추가상품·광고/배너 정책 (VAT 포함, 월 정기결제만)
- * — SPACE WORLD / VLU 포인트 제외
- * — 추천인 요금 할인 없음 (추천 관계 저장만)
+ * VLUÉ 정식 출시 요금제·부가옵션·공식/SPACE 정책 (VAT 포함, 월 정기결제)
+ * — 개인 DCC 5,600원(가족보호 관리자 권한 포함)
+ * — 가족보호 애드온 1인당 700원(최대 6명)
+ * — 공식계정 14,100원 · SPACE WORLD 입점 28,300원
+ * — 일할 계산(Proration) 없음 · 유료 카카오 알림톡 발송 모델 폐기
  */
 
 /** 결제 채널: 웹 PG(PortOne/KCP) 정기·단건만. 인앱결제 미사용 */
@@ -14,32 +16,48 @@ export const PERIOD_EXPIRY_BENEFIT_NOTICE_KO =
 /** 요금제 SKU */
 export type LaunchPlanSku =
   | "free"
+  | "personal_dcc"
+  | "family_addon"
+  | "official_org"
+  | "space_world"
+  /** @deprecated → personal_dcc */
   | "personal_paid"
-  | "dcc_addon"
-  | "official_org";
+  /** @deprecated → personal_dcc에 포함 */
+  | "dcc_addon";
 
+/** 개인 DCC(기본 본체) — 디지털 신원·신뢰 프로필 + 가족보호 관리자 권한 */
 export const PRICE_FREE_MONTHLY_KRW = 0;
-/** 개인 유료 */
-export const PRICE_PERSONAL_PAID_MONTHLY_KRW = 2_200;
-/** DCC 추가 옵션 / 기존 유료회원 추가결제 상품 */
-export const PRICE_DCC_ADDON_MONTHLY_KRW = 1_100;
+export const PRICE_PERSONAL_DCC_MONTHLY_KRW = 5_600;
+/** @deprecated 별칭 — 개인 DCC와 동일 */
+export const PRICE_PERSONAL_PAID_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
+/** @deprecated DCC는 본체에 포함 — 호환용으로 본체와 동일 금액 */
+export const PRICE_DCC_ADDON_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
+/** 가족보호 옵션 — 대상자 1인당 */
+export const PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW = 700;
+/** 가족보호 등록 상한(보호 대상 기준, 관리자 제외) */
+export const MAX_FAMILY_MEMBERS = 6;
 /** 공식계정 */
 export const PRICE_OFFICIAL_ORG_MONTHLY_KRW = 14_100;
+/** SPACE WORLD 매장 입점 */
+export const PRICE_SPACE_WORLD_MONTHLY_KRW = 28_300;
+/** 브랜드 입점 — 선택적(견적). 고정 단가 없음 */
+export const PRICE_BRAND_STOREFRONT_OPTIONAL = true;
 
-/** 개인 유료 + DCC 옵션 동시 선택 시 합산 */
-export const PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW =
-  PRICE_PERSONAL_PAID_MONTHLY_KRW + PRICE_DCC_ADDON_MONTHLY_KRW;
+/** @deprecated 개인+DCC 합산 별칭 → 본체 5,600원 */
+export const PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
 
 export const VAT_INCLUDED = true;
 
 export const REFERRAL_HELP_TOOLTIP_KO =
   "추천인 입력 시 추후 업데이트 콘텐츠 관련 부분 혜택 제공";
 
+/** 잔여 일수 분기 임계값 — 가족 슬롯 추가 UX */
+export const FAMILY_SEAT_REMAINING_DAYS_THRESHOLD = 8;
+
 export type LaunchPlanDefinition = {
   sku: LaunchPlanSku;
   labelKo: string;
   monthlyKrw: number;
-  /** 요금제 선택 시 옵션인지, 별도 추가결제 상품인지 */
   purchaseKind: "plan" | "plan_option" | "add_on_product";
   features: string[];
   adPolicy: {
@@ -55,11 +73,16 @@ export type LaunchPlanDefinition = {
     bgmNoAds: boolean;
     dccIncluded: boolean;
     officialBadge: boolean;
+    familyAdminIncluded: boolean;
+    maxFamilyMembers: number;
   };
   descriptionKo: string;
 };
 
-export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
+export const LAUNCH_PLANS: Record<
+  "free" | "personal_dcc" | "family_addon" | "official_org" | "space_world",
+  LaunchPlanDefinition
+> = {
   free: {
     sku: "free",
     labelKo: "무료",
@@ -78,17 +101,25 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       showcaseAutoUnlock: false,
       bgmNoAds: false,
       dccIncluded: false,
-      officialBadge: false
+      officialBadge: false,
+      familyAdminIncluded: false,
+      maxFamilyMembers: 0
     },
     descriptionKo:
       "블루 쇼케이스 · VLUE SOUND BGM 제공. 띠배너·보상형 광고 노출."
   },
-  personal_paid: {
-    sku: "personal_paid",
-    labelKo: "개인 유료",
-    monthlyKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
+  personal_dcc: {
+    sku: "personal_dcc",
+    labelKo: "개인 DCC",
+    monthlyKrw: PRICE_PERSONAL_DCC_MONTHLY_KRW,
     purchaseKind: "plan",
-    features: ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads"],
+    features: [
+      "basic",
+      "protection_admin",
+      "digital_cert_card",
+      "showcase_auto_unlock",
+      "bgm_no_ads"
+    ],
     adPolicy: {
       stripBannerAds: true,
       rewardedAdsRequired: false,
@@ -100,18 +131,20 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       bgmBaseTracks: 5,
       showcaseAutoUnlock: true,
       bgmNoAds: true,
-      dccIncluded: false,
-      officialBadge: false
+      dccIncluded: true,
+      officialBadge: false,
+      familyAdminIncluded: true,
+      maxFamilyMembers: MAX_FAMILY_MEMBERS
     },
     descriptionKo:
-      "기본·보호 기능. 쇼케이스 자동 해금 및 BGM 설정에 광고 없음. 띠배너 광고는 노출."
+      "디지털 신원 인증·신뢰 프로필(DCC). 가족보호 관리자 기본 권한 포함. 가족 대상자는 인당 월 700원 옵션으로 추가."
   },
-  dcc_addon: {
-    sku: "dcc_addon",
-    labelKo: "DCC 추가",
-    monthlyKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
-    purchaseKind: "plan_option",
-    features: ["digital_cert_card"],
+  family_addon: {
+    sku: "family_addon",
+    labelKo: "가족보호 옵션",
+    monthlyKrw: PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW,
+    purchaseKind: "add_on_product",
+    features: ["family_location", "family_sos_alert"],
     adPolicy: {
       stripBannerAds: true,
       rewardedAdsRequired: false,
@@ -123,11 +156,13 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       bgmBaseTracks: 0,
       showcaseAutoUnlock: false,
       bgmNoAds: false,
-      dccIncluded: true,
-      officialBadge: false
+      dccIncluded: false,
+      officialBadge: false,
+      familyAdminIncluded: false,
+      maxFamilyMembers: MAX_FAMILY_MEMBERS
     },
     descriptionKo:
-      "요금제 선택 시 추가 옵션, 또는 기존 2,200원 회원의 별도 추가결제 상품(중복 결제 방지·이용 기간 연동)."
+      "대상자 1인당 월 700원. 실시간 위치·위급 알림. 개인 DCC 구독자만 추가 가능(최대 6명)."
   },
   official_org: {
     sku: "official_org",
@@ -152,25 +187,56 @@ export const LAUNCH_PLANS: Record<LaunchPlanSku, LaunchPlanDefinition> = {
       showcaseAutoUnlock: true,
       bgmNoAds: true,
       dccIncluded: true,
-      officialBadge: true
+      officialBadge: true,
+      familyAdminIncluded: false,
+      maxFamilyMembers: 0
     },
     descriptionKo:
-      "기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원."
+      "기관 · 기업 · 단체 · 사업자 등 공식계정. 관리 콘솔·배지·DCC·커스텀 배너. 지자체·복지기관 무상은 관리자 승인 시 0원."
+  },
+  space_world: {
+    sku: "space_world",
+    labelKo: "SPACE WORLD 매장 입점",
+    monthlyKrw: PRICE_SPACE_WORLD_MONTHLY_KRW,
+    purchaseKind: "plan",
+    features: ["virtual_showroom", "plaza_search_listing"],
+    adPolicy: {
+      stripBannerAds: true,
+      rewardedAdsRequired: false,
+      customStripBanner: false,
+      externalLinkBanner: true
+    },
+    limits: {
+      showcaseBaseSlots: 5,
+      bgmBaseTracks: 5,
+      showcaseAutoUnlock: true,
+      bgmNoAds: true,
+      dccIncluded: false,
+      officialBadge: false,
+      familyAdminIncluded: false,
+      maxFamilyMembers: 0
+    },
+    descriptionKo:
+      "가상 쇼룸 + 중앙 안내소 지역 검색 노출. 광장 간판은 본사·독립 브랜드 중심. 브랜드 입점은 선택적 비용."
   }
 };
 
 export type LaunchChargeKind =
   | "free"
+  | "personal_dcc"
   | "personal_paid"
   | "personal_paid_with_dcc"
   | "dcc_addon_only"
+  | "family_addon"
   | "official_org"
-  | "official_org_comp";
+  | "official_org_comp"
+  | "space_world";
 
 export type LaunchChargeQuoteInput = {
   kind: LaunchChargeKind;
-  /** 관리자 승인 무상 지원(지자체·복지기관) */
   adminCompApproved?: boolean;
+  /** 가족보호 애드온 인원 수 (1~MAX_FAMILY_MEMBERS) */
+  familySeatCount?: number;
 };
 
 export type LaunchChargeQuote = {
@@ -178,14 +244,29 @@ export type LaunchChargeQuote = {
   listPriceKrw: number;
   kind: LaunchChargeKind;
   includesDcc: boolean;
+  familySeatCount: number;
   referralDiscountApplied: false;
   periodDays: number;
   expiryNoticeKo: string;
 };
 
+export function quoteFamilyAddonChargeKrw(seatCount: number): number {
+  const n = Math.max(0, Math.min(MAX_FAMILY_MEMBERS, Math.floor(Number(seatCount) || 0)));
+  return n * PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW;
+}
+
+/** 정기결제 합산: 개인 DCC + 활성 가족 슬롯 */
+export function quoteCombinedPersonalBillingKrw(activeFamilySeats: number): number {
+  return PRICE_PERSONAL_DCC_MONTHLY_KRW + quoteFamilyAddonChargeKrw(activeFamilySeats);
+}
+
 export function quoteLaunchCharge(input: LaunchChargeQuoteInput): LaunchChargeQuote {
   const expiryNoticeKo = PERIOD_EXPIRY_BENEFIT_NOTICE_KO;
   const periodDays = BILLING_CYCLE_UNIT_DAYS;
+  const familySeatCount = Math.max(
+    0,
+    Math.min(MAX_FAMILY_MEMBERS, Math.floor(Number(input.familySeatCount) || 0))
+  );
 
   if (input.kind === "free") {
     return {
@@ -193,6 +274,7 @@ export function quoteLaunchCharge(input: LaunchChargeQuoteInput): LaunchChargeQu
       listPriceKrw: 0,
       kind: "free",
       includesDcc: false,
+      familySeatCount: 0,
       referralDiscountApplied: false,
       periodDays,
       expiryNoticeKo
@@ -206,67 +288,78 @@ export function quoteLaunchCharge(input: LaunchChargeQuoteInput): LaunchChargeQu
       listPriceKrw: PRICE_OFFICIAL_ORG_MONTHLY_KRW,
       kind: comp ? "official_org_comp" : "official_org",
       includesDcc: true,
+      familySeatCount: 0,
       referralDiscountApplied: false,
       periodDays,
       expiryNoticeKo
     };
   }
 
-  if (input.kind === "dcc_addon_only") {
+  if (input.kind === "space_world") {
     return {
-      amountKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
-      listPriceKrw: PRICE_DCC_ADDON_MONTHLY_KRW,
-      kind: "dcc_addon_only",
-      includesDcc: true,
+      amountKrw: PRICE_SPACE_WORLD_MONTHLY_KRW,
+      listPriceKrw: PRICE_SPACE_WORLD_MONTHLY_KRW,
+      kind: "space_world",
+      includesDcc: false,
+      familySeatCount: 0,
       referralDiscountApplied: false,
       periodDays,
       expiryNoticeKo
     };
   }
 
-  if (input.kind === "personal_paid_with_dcc") {
+  if (input.kind === "family_addon") {
+    const amountKrw = quoteFamilyAddonChargeKrw(familySeatCount || 1);
     return {
-      amountKrw: PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW,
-      listPriceKrw: PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW,
-      kind: "personal_paid_with_dcc",
-      includesDcc: true,
+      amountKrw,
+      listPriceKrw: amountKrw,
+      kind: "family_addon",
+      includesDcc: false,
+      familySeatCount: familySeatCount || 1,
       referralDiscountApplied: false,
       periodDays,
       expiryNoticeKo
     };
   }
 
+  /* personal_dcc · 레거시 personal_paid / with_dcc / dcc_addon_only → 본체 5,600 */
   return {
-    amountKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
-    listPriceKrw: PRICE_PERSONAL_PAID_MONTHLY_KRW,
-    kind: "personal_paid",
-    includesDcc: false,
+    amountKrw: PRICE_PERSONAL_DCC_MONTHLY_KRW,
+    listPriceKrw: PRICE_PERSONAL_DCC_MONTHLY_KRW,
+    kind: "personal_dcc",
+    includesDcc: true,
+    familySeatCount: 0,
     referralDiscountApplied: false,
     periodDays,
     expiryNoticeKo
   };
 }
 
-/** 허용 결제 금액(월) — PG 검증용 */
-export const ALLOWED_MONTHLY_CHARGE_KRW = new Set([
-  PRICE_PERSONAL_PAID_MONTHLY_KRW,
-  PRICE_DCC_ADDON_MONTHLY_KRW,
-  PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW,
+/** 허용 결제 금액(월) — PG 검증용. 가족 애드온은 700×N(1~6) */
+export const ALLOWED_MONTHLY_CHARGE_KRW = new Set<number>([
+  PRICE_PERSONAL_DCC_MONTHLY_KRW,
   PRICE_OFFICIAL_ORG_MONTHLY_KRW,
-  0
+  PRICE_SPACE_WORLD_MONTHLY_KRW,
+  0,
+  ...Array.from({ length: MAX_FAMILY_MEMBERS }, (_, i) =>
+    PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW * (i + 1)
+  ),
+  /* 합산 정기결제: 5600 + 700×N */
+  ...Array.from({ length: MAX_FAMILY_MEMBERS + 1 }, (_, i) =>
+    quoteCombinedPersonalBillingKrw(i)
+  )
 ]);
+
+export function isAllowedMonthlyChargeKrw(amount: number): boolean {
+  return ALLOWED_MONTHLY_CHARGE_KRW.has(Math.floor(Number(amount) || 0));
+}
 
 /**
  * 공식 계정 띠배너 — 발신/수신 분기
- * - 발신(outbound): 수신자 화면에는 공식 계정이 설정한 커스텀 배너 송출
- * - 수신(inbound) + 발신자가 일반 회원: 공식 소속 본인 화면에는 구글 띠배너
  */
 export type StripBannerCallContext = {
-  /** 배너를 보는 사람이 공식계정 요금제인지 */
   viewerIsOfficial: boolean;
-  /** 상대방이 공식 계정인지 */
   peerIsOfficial: boolean;
-  /** 현재 기기의 통화 방향 */
   callDirection: "outbound" | "inbound" | "idle";
 };
 
@@ -279,22 +372,13 @@ export function resolveOfficialStripBanner(
   ctx: StripBannerCallContext
 ): StripBannerResolveResult {
   if (ctx.callDirection === "outbound" && ctx.viewerIsOfficial) {
-    return {
-      mode: "custom_official",
-      reason: "official_outbound_to_peer"
-    };
+    return { mode: "custom_official", reason: "official_outbound_to_peer" };
   }
   if (ctx.callDirection === "inbound" && ctx.viewerIsOfficial && !ctx.peerIsOfficial) {
-    return {
-      mode: "google_strip",
-      reason: "official_inbound_from_regular"
-    };
+    return { mode: "google_strip", reason: "official_inbound_from_regular" };
   }
   if (ctx.callDirection === "inbound" && !ctx.viewerIsOfficial && ctx.peerIsOfficial) {
-    return {
-      mode: "custom_official",
-      reason: "regular_inbound_from_official"
-    };
+    return { mode: "custom_official", reason: "regular_inbound_from_official" };
   }
   if (ctx.viewerIsOfficial) {
     return { mode: "google_strip", reason: "official_default_strip" };
@@ -303,12 +387,15 @@ export function resolveOfficialStripBanner(
 }
 
 /** 레거시 SKU 매핑 (pricing_config.json 호환) */
-export const LEGACY_SKU_TO_LAUNCH: Record<string, LaunchPlanSku> = {
-  soho_activity: "personal_paid",
-  soho_broadcast_addon: "dcc_addon",
+export const LEGACY_SKU_TO_LAUNCH: Record<string, keyof typeof LAUNCH_PLANS> = {
+  soho_activity: "personal_dcc",
+  soho_broadcast_addon: "personal_dcc",
   b2b_full_package: "official_org",
   free: "free",
-  personal_paid: "personal_paid",
-  dcc_addon: "dcc_addon",
-  official_org: "official_org"
+  personal_paid: "personal_dcc",
+  personal_dcc: "personal_dcc",
+  dcc_addon: "personal_dcc",
+  family_addon: "family_addon",
+  official_org: "official_org",
+  space_world: "space_world"
 };

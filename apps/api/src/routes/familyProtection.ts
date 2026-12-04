@@ -42,8 +42,109 @@ import {
 } from "../services/familyProtection/protectionGroupInviteService.js";
 import { GOVERNMENT_HOTLINES } from "../lib/governmentHotlines.js";
 import { REMOTE_CONTROL_APPS } from "../lib/remoteControlApps.js";
+import {
+  activateFamilySeatsAfterPayment,
+  createFamilyInvitesAfterSeats,
+  previewFamilySeatPurchase,
+  scheduleFamilySeats
+} from "../services/familyProtection/familySeatBilling.js";
 
 export const familyProtectionRoutes = new Hono();
+
+/** 가족보호 슬롯 추가 — 잔여일 안내 미리보기 */
+familyProtectionRoutes.post("/seats/preview", requireUserHeader, async (c) => {
+  try {
+    const me = c.get("vlueUserId") as string;
+    const body = (await c.req.json().catch(() => ({}))) as { seatCount?: number };
+    const preview = await previewFamilySeatPurchase(me, Number(body.seatCount) || 1);
+    return c.json({ ok: true, preview });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/seats/preview", err);
+  }
+});
+
+/** 즉시 결제 완료 후 슬롯 오픈 (클라이언트 PG 승인 후 호출) */
+familyProtectionRoutes.post("/seats/activate", requireUserHeader, async (c) => {
+  try {
+    const me = c.get("vlueUserId") as string;
+    const body = (await c.req.json().catch(() => ({}))) as {
+      seatCount?: number;
+      paymentId?: string;
+      drafts?: Array<{ name?: string; phone?: string }>;
+    };
+    const seats = await activateFamilySeatsAfterPayment(
+      me,
+      Number(body.seatCount) || 1,
+      String(body.paymentId || "")
+    );
+    const drafts = Array.isArray(body.drafts)
+      ? body.drafts.map((d) => ({ name: String(d.name || ""), phone: String(d.phone || "") }))
+      : [];
+    const invites =
+      drafts.length > 0 ? await createFamilyInvitesAfterSeats(me, drafts) : { invites: [] };
+    return c.json({ ok: true, seats, ...invites });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/seats/activate", err);
+  }
+});
+
+/** 비회원 보호 링크 조회 (공개) */
+familyProtectionRoutes.get("/guard/:token", async (c) => {
+  try {
+    const { getFamilyGuardInviteByToken } = await import(
+      "../services/familyProtection/familyGuardWebPush.js"
+    );
+    const token = String(c.req.param("token") || "").trim();
+    const row = await getFamilyGuardInviteByToken(token);
+    if (!row) return c.json({ error: "초대를 찾을 수 없습니다." }, 404);
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      return c.json({ error: "만료된 보호 링크입니다." }, 410);
+    }
+    return c.json({
+      ok: true,
+      invite: {
+        inviteeName: row.invitee_name,
+        expiresAt: row.expires_at,
+        webPushReady: Boolean(row.web_push_endpoint),
+        acceptedAt: row.accepted_at
+      }
+    });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/guard/:token", err);
+  }
+});
+
+/** 비회원 웹 푸시 구독 저장 (공개) */
+familyProtectionRoutes.post("/guard/:token/web-push", async (c) => {
+  try {
+    const { saveFamilyGuardWebPush } = await import(
+      "../services/familyProtection/familyGuardWebPush.js"
+    );
+    const token = String(c.req.param("token") || "").trim();
+    const body = (await c.req.json().catch(() => ({}))) as {
+      endpoint?: string;
+      keys?: Record<string, unknown>;
+    };
+    const endpoint = String(body.endpoint || "").trim();
+    if (!endpoint) return c.json({ error: "endpoint가 필요합니다." }, 400);
+    await saveFamilyGuardWebPush(token, endpoint, body.keys || {});
+    return c.json({ ok: true });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/guard/:token/web-push", err);
+  }
+});
+
+/** 다음 결제일 예약 추가 */
+familyProtectionRoutes.post("/seats/schedule", requireUserHeader, async (c) => {
+  try {
+    const me = c.get("vlueUserId") as string;
+    const body = (await c.req.json().catch(() => ({}))) as { seatCount?: number };
+    const seats = await scheduleFamilySeats(me, Number(body.seatCount) || 1);
+    return c.json({ ok: true, seats });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/seats/schedule", err);
+  }
+});
 
 familyProtectionRoutes.get("/lookup", requireUserHeader, async (c) => {
   try {

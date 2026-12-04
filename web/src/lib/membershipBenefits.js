@@ -11,12 +11,12 @@ import {
   B2B_MOBILE_LINE_PRICING_NOTE
 } from "./membershipBm.js";
 
-/** 유료 전용 — 출시 요금제(개인 유료)에 가족보호 포함 */
-export const FAMILY_PROTECTION_SUMMARY_SHORT = "개인 유료(월 2,200원) 포함";
+/** 개인 DCC에 관리자 권한 포함 · 대상자는 인당 700원 */
+export const FAMILY_PROTECTION_SUMMARY_SHORT = "인당 월 700원 · 최대 6명";
 export const FAMILY_PROTECTION_SUMMARY =
-  "가족보호: 개인 유료(월 2,200원, VAT 포함) 멤버십에 포함됩니다. DCC는 별도 옵션(월 +1,100원), 공식계정은 월 14,100원입니다.";
+  "가족보호: 개인 DCC(월 5,600원)에 관리자 권한이 포함됩니다. 대상자는 인당 월 700원 옵션(최대 6명). 공식계정은 월 14,100원입니다.";
 export const FAMILY_PROTECTION_B2B_NOTE =
-  "공식계정 회선은 업무 전용입니다. 가족보호는 개인 유료 계정으로 이용할 수 있습니다.";
+  "공식계정 회선은 업무 전용입니다. 가족보호는 개인 DCC 계정으로 이용할 수 있습니다.";
 
 /** @deprecated 추천인 요금 할인 제거 */
 export const VLUER_REFERRAL_B2B_NOTE = REFERRAL_HELP_TOOLTIP_KO;

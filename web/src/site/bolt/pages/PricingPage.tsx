@@ -119,8 +119,8 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-3" style={{ letterSpacing: '-0.035em' }}>멤버십 · 요금제</h1>
           <p className="text-slate-600 text-base max-w-lg mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>
-            무료 · 개인 유료(월 2,200원) · DCC 추가(+1,100원) · 공식계정(월 14,100원).<br />
-            웹 PG 월 정기결제만 지원하며, 연간 결제·추천인 요금 할인은 없습니다.
+            무료 · 개인 DCC(월 5,600원) · 가족보호 옵션(인당 700원) · 공식계정(월 14,100원) · SPACE WORLD(월 28,300원).<br />
+            웹 PG 월 정기결제만 지원하며, 연간·일할·추천인 요금 할인은 없습니다.
             이용 기간 만료 시 잔여 혜택은 자동 소진됩니다.
           </p>
           <p className="mt-4 text-sm font-semibold text-slate-700 max-w-xl mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>

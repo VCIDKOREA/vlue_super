@@ -54,12 +54,12 @@ export const PRICING_DETAIL_SPECS = {
       items: [
         "별도 결제 비용 없이 영구 무료로 이용하실 수 있습니다.",
         "앱 설치 및 휴대폰 본인인증 완료 시 즉시 기본 혜택이 적용됩니다.",
-        "언제든지 개인 유료(월 2,200원)로 업그레이드하면 가족보호가 포함되며, DCC는 월 +1,100원 옵션으로 이용할 수 있습니다."
+        "언제든지 개인 DCC(월 5,600원)로 업그레이드하면 가족보호 관리자 권한이 포함되며, 대상자는 인당 월 700원 옵션으로 추가할 수 있습니다."
       ]
     },
     familyProtection: {
       title: "가족보호 시스템 적용 정책",
-      desc: "단독 무료 회원은 가족을 등록할 수 없으나, 유료 회원의 보호자 계정에서 가족으로 등록되면 쇼케이스 5페이지 및 BGM 풀 플레이어 혜택을 상속받아 이용할 수 있습니다."
+      desc: "단독 무료 회원은 가족을 등록할 수 없으나, 개인 DCC 구독자의 보호자 계정에서 가족으로 등록되면 쇼케이스 5페이지 및 BGM 풀 플레이어 혜택을 상속받아 이용할 수 있습니다."
     },
     billingPolicy: {
       title: "결제 주기 및 청약철회/환불 규정",
@@ -70,43 +70,43 @@ export const PRICING_DETAIL_SPECS = {
 
   paid: {
     id: "paid",
-    name: "개인 유료",
+    name: "개인 DCC",
     badge: "월 정기결제",
     badgeColor: "bg-blue-600 text-white shadow-xs",
     themeColor: "blue",
-    price: 2200,
+    price: 5600,
     listPrice: null,
     discountRate: "VAT 포함",
     period: "월",
-    headline: "기본·보호 기능 · 쇼케이스/BGM 광고 없음",
+    headline: "디지털 신원 인증·신뢰 프로필(DCC) · 가족보호 관리자 권한 포함",
     summary:
-      "개인 유료 월 2,200원(VAT 포함). 쇼케이스 자동 해금과 BGM 설정에는 광고가 없으며, 띠배너 광고는 유료 회원에게도 노출됩니다. DCC는 별도 추가 옵션(+1,100원)입니다.",
+      "개인 DCC 월 5,600원(VAT 포함). 디지털 신원·신뢰 프로필과 가족보호 관리자 기본 권한이 포함됩니다. 별도 관리자 기본료(2,200원)는 없습니다.",
     coreSpecs: [
-      { label: "블루 쇼케이스", value: "자동 해금 (광고 없음)" },
-      { label: "BGM", value: "광고 없는 설정" },
-      { label: "띠배너 광고", value: "유료 회원도 노출" },
-      { label: "DCC", value: "추가 옵션 월 +1,100원" },
-      { label: "가족보호", value: "기본·보호 기능 포함" },
+      { label: "DCC", value: "본체 포함" },
+      { label: "쇼케이스·BGM", value: "자동 해금 · 광고 없음" },
+      { label: "가족보호 관리자", value: "기본 권한 포함" },
+      { label: "가족 대상자", value: "인당 월 +700원 (최대 6명)" },
+      { label: "일할 계산", value: "없음" },
       { label: "결제 주기", value: "1개월(30일) 정기결제" }
     ],
     fullBullets: [
-      "쇼케이스 자동 해금 및 BGM 설정에는 보상형 광고가 없습니다.",
-      "유료 회원이라도 띠배너(구글) 광고는 노출됩니다.",
-      "디지털 인증명함(DCC)은 요금제 선택 시 옵션 또는 추후 추가결제로 붙일 수 있습니다.",
-      "연간 결제는 없으며 웹 PG(PortOne/KCP) 월 정기결제만 지원합니다.",
+      "디지털 신원 인증·신뢰 프로필(DCC)이 본체에 포함됩니다.",
+      "가족보호 관리자 권한이 포함되며, 대상자는 인당 월 700원 옵션으로 추가합니다(최대 6명).",
+      "신청 즉시 인원×700원 단건 승인 후 오픈하고, 다음 결제일부터 5,600+(인원×700) 합산 청구합니다.",
+      "연간·일할 계산 없으며 웹 PG(PortOne/KCP) 월 정기결제만 지원합니다.",
       "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     ],
     eventConditions: {
       title: "추가 옵션 및 안내",
       items: [
-        "DCC 추가: 월 1,100원 — 요금제 선택 시 옵션 또는 기존 2,200원 회원 별도 추가결제",
+        "가족보호 옵션: 대상자 1인당 월 700원 · 최대 6명",
         "추천인 입력은 선택이며 요금 할인은 없습니다. 추후 업데이트 콘텐츠 관련 혜택이 안내됩니다.",
         "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
       ]
     },
     familyProtection: {
       title: "가족보호",
-      desc: "개인 유료의 기본·보호 기능에 포함됩니다. 상세 인원·상속 정책은 서비스 내 가족보호 안내를 따릅니다."
+      desc: "개인 DCC에 관리자 권한이 포함됩니다. 대상자 추가·회원/비회원 알림 분기는 서비스 내 가족보호 안내를 따릅니다."
     },
     billingPolicy: {
       title: "결제 주기 및 취소·환불 규정",
@@ -115,50 +115,96 @@ export const PRICING_DETAIL_SPECS = {
     ctaText: "가입·결제 계속하기"
   },
 
-  dcc_addon: {
-    id: "dcc_addon",
-    name: "DCC 추가",
-    badge: "옵션·추가결제",
+  family_addon: {
+    id: "family_addon",
+    name: "가족보호 옵션",
+    badge: "애드온",
     badgeColor: "bg-violet-100 text-violet-700 border-violet-200",
     themeColor: "purple",
-    price: 1100,
+    price: 700,
     listPrice: null,
     discountRate: "VAT 포함",
-    period: "월",
-    headline: "디지털 인증명함(DCC) 추가",
+    period: "월/인",
+    headline: "실시간 위치·위급 알림 · 인당 월 700원",
     summary:
-      "개인 유료(월 2,200원)에 붙이는 DCC 추가 상품입니다. 요금제 선택 시 옵션으로 고르거나, 이미 2,200원 이용 중인 회원이 별도 추가결제할 수 있습니다.",
+      "개인 DCC(월 5,600원) 구독자만 추가 가능. 대상자 1인당 월 700원(최대 6명). 일할 계산 없이 즉시 단건 승인 후 다음 결제일 합산.",
     coreSpecs: [
-      { label: "대상", value: "개인 유료 회원" },
-      { label: "금액", value: "월 1,100원" },
-      { label: "구매 경로", value: "장바구니 동시결제 또는 추가결제" },
-      { label: "단독 가입", value: "불가" },
-      { label: "별도 빌링", value: "이용중 추가 시 별도 결제일" },
-      { label: "추천인 할인", value: "없음" }
+      { label: "대상", value: "개인 DCC 구독자" },
+      { label: "금액", value: "월 700원/인" },
+      { label: "상한", value: "최대 6명" },
+      { label: "즉시 결제", value: "인원×700원 단건 승인" },
+      { label: "정기 합산", value: "5,600+(인원×700)" },
+      { label: "알림", value: "회원 FCM · 비회원 카톡 공유+웹 푸시" }
     ],
     fullBullets: [
-      "DCC는 단독 가입이 불가합니다. 개인 유료와 장바구니에 함께 담아 3,300원/월로 동시 결제하거나, 이미 2,200원 이용 중일 때 추가결제합니다.",
-      "이미 개인 유료를 이용 중이고 결제일이 다른 상태에서 DCC만 추가하면 합산 단일 빌링이 아니라 각각 별도 결제일·별도 정기결제로 갱신됩니다.",
-      "이미 DCC가 적용된 계정은 중복 결제가 차단됩니다.",
+      "신청 즉시 추가 인원×700원이 단건 승인된 뒤 기능이 오픈됩니다.",
+      "다음 정기결제일부터 개인 DCC 5,600원과 활성 가족 인원×700원을 단일 청구서로 합산합니다.",
+      "잔여 일수가 7일 이하이면 다음 결제일 예약 또는 즉시 결제 중 선택할 수 있습니다.",
+      "VLUÉ 회원은 앱 푸시로, 비회원은 보호 웹 링크·웹 푸시로 알림을 받습니다(유료 알림톡 없음).",
       "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     ],
     eventConditions: {
       title: "구매 조건",
       items: [
-        "개인 유료(월 2,200원) 활성 구독 또는 장바구니 동시 선택이 필요합니다.",
-        "이미 DCC가 포함된 경우 추가 결제가 차단됩니다.",
+        "개인 DCC(월 5,600원) 활성 구독이 필요합니다.",
+        "최대 등록 상한은 6명입니다.",
         "추천인 요금 할인은 적용되지 않습니다."
       ]
     },
     familyProtection: {
       title: "가족보호",
-      desc: "DCC 추가 자체는 가족보호 인원과 무관하며, 본 요금제(개인 유료) 정책을 따릅니다."
+      desc: "본 옵션은 대상자 슬롯 결제입니다. 관리자 권한은 개인 DCC에 포함되어 있습니다."
     },
     billingPolicy: {
       title: "결제 주기",
-      desc: "월 1,100원 정기결제입니다. 개인 유료와 함께 신규 결제하면 동시 청구되고, 이용 중 추가 시에는 별도 결제일로 자동갱신됩니다. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
+      desc: "즉시 단건 승인 후 다음 정기결제일에 합산 청구됩니다. 일할 계산은 없습니다. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
     },
-    ctaText: "DCC 추가하기"
+    ctaText: "가족 인원 추가하기"
+  },
+
+  /** @deprecated → family_addon / personal DCC 통합 */
+  dcc_addon: {
+    id: "dcc_addon",
+    name: "개인 DCC",
+    badge: "본체",
+    badgeColor: "bg-violet-100 text-violet-700 border-violet-200",
+    themeColor: "purple",
+    price: 5600,
+    listPrice: null,
+    discountRate: "VAT 포함",
+    period: "월",
+    headline: "개인 DCC(레거시 표기) — 본체 5,600원",
+    summary:
+      "기존 DCC 추가 표기는 개인 DCC 본체(월 5,600원)로 통합되었습니다. 가족보호 관리자 권한이 포함됩니다.",
+    coreSpecs: [
+      { label: "금액", value: "월 5,600원" },
+      { label: "DCC", value: "본체 포함" },
+      { label: "가족보호 관리자", value: "포함" },
+      { label: "가족 대상자", value: "인당 +700원" },
+      { label: "단독 가입", value: "개인 DCC로 가입" },
+      { label: "추천인 할인", value: "없음" }
+    ],
+    fullBullets: [
+      "DCC는 개인 본체에 포함되며 별도 1,100원 추가 상품은 폐지되었습니다.",
+      "가족보호 대상자는 인당 월 700원 옵션으로 추가합니다.",
+      "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
+    ],
+    eventConditions: {
+      title: "안내",
+      items: [
+        "신규 가입은 개인 DCC(월 5,600원)를 선택해 주세요.",
+        "추천인 요금 할인은 적용되지 않습니다."
+      ]
+    },
+    familyProtection: {
+      title: "가족보호",
+      desc: "개인 DCC에 관리자 권한이 포함됩니다."
+    },
+    billingPolicy: {
+      title: "결제 주기",
+      desc: "월 5,600원 정기결제입니다. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다."
+    },
+    ctaText: "개인 DCC 가입하기"
   },
 
   b2b: {
@@ -216,7 +262,7 @@ export const PRICING_DETAIL_SPECS = {
  * [상세 혜택 보기] 팝업 모달 컴포넌트
  */
 /** 모달 탭 순서 — extension_line 등 레거시 중복 키 제외 */
-const PRICING_DETAIL_TAB_IDS = ["free", "paid", "dcc_addon", "b2b"];
+const PRICING_DETAIL_TAB_IDS = ["free", "paid", "family_addon", "b2b"];
 
 export default function PricingDetailModal({
   isOpen,
@@ -311,9 +357,11 @@ export default function PricingDetailModal({
                   ? "일반"
                   : item.id === "paid"
                     ? "개인"
-                    : item.id === "dcc_addon"
-                      ? "DCC"
-                      : "공식";
+                    : item.id === "family_addon"
+                      ? "가족"
+                      : item.id === "dcc_addon"
+                        ? "DCC"
+                        : "공식";
               return (
                 <button
                   key={k}

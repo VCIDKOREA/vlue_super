@@ -1272,7 +1272,8 @@ async function listFamilyProtectionCore(userId: string) {
   const memberSlots = buildFamilyProtectionSlots({
     paid,
     wardCount,
-    extraMemberPackActive: Boolean((settings as { extraMemberPackActive?: boolean }).extraMemberPackActive)
+    activeFamilySlots: Number((settings as { activeFamilySlots?: number }).activeFamilySlots) || 0,
+    scheduledFamilySlots: Number((settings as { scheduledFamilySlots?: number }).scheduledFamilySlots) || 0
   });
 
   const activeWard = asWard.find((l: { status: string }) => l.status === "active");

@@ -428,6 +428,64 @@ export async function sendOfficePushToUser(
   );
 }
 
+/** 비회원 가족보호 웹 푸시 — 저장된 FCM 웹 토큰으로 직접 발송 */
+export async function sendFcmToRawTokens(
+  tokens: string[],
+  title: string,
+  body: string,
+  dataPayload?: Record<string, unknown>
+): Promise<FamilyProtectionPushResult> {
+  const unique = [...new Set(tokens.map((t) => String(t || "").trim()).filter(Boolean))];
+  if (!unique.length) {
+    return { ok: true, sent: 0, failed: 0, skipped: true, reason: "no_tokens" };
+  }
+  try {
+    const admin = await ensureFirebaseApp();
+    if (!admin) {
+      return { ok: true, sent: 0, failed: 0, skipped: true, reason: "fcm_not_configured" };
+    }
+    const messaging = admin.messaging();
+    const type = String(dataPayload?.type || "vlue-family-guard-web-push");
+    const data = stringifyDataPayload(
+      {
+        ...dataPayload,
+        type
+      },
+      title,
+      body
+    );
+    data.channel = "family_guard_web";
+    const message = {
+      tokens: unique,
+      data,
+      notification: { title, body },
+      android: {
+        priority: "high" as const,
+        notification: {
+          channelId: "family_protection_invite_v4",
+          sound: "default",
+          priority: "high" as const
+        }
+      },
+      apns: {
+        headers: { "apns-priority": "10" },
+        payload: { aps: { sound: "default" } }
+      },
+      webpush: {
+        notification: { title, body },
+        fcmOptions: { link: "https://www.vlue.kr/" }
+      }
+    };
+    const res = await messaging.sendEachForMulticast(message);
+    const sent = res.successCount || 0;
+    const failed = res.failureCount || 0;
+    return { ok: failed === 0, sent, failed, skipped: false };
+  } catch (err) {
+    console.warn("[fcm] raw_token_push_failed", err);
+    return { ok: false, sent: 0, failed: unique.length, skipped: false, reason: "send_failed" };
+  }
+}
+
 /** 관리자 회원 그룹 알림 — 앱 알림 채널(vlue_app_alerts) */
 export async function sendAdminBroadcastPushToUser(
   userId: string,

@@ -1,6 +1,6 @@
 /**
  * 멤버십 구독 결제 — 포트원 V2(KPN/KCP) 결제창.
- * 정식 출시: 월간만. 금액 구분 — 2,200 / 3,300 / 1,100 / 14,100.
+ * 정식 출시: 월간만. 금액 — 5,600 / 700×N / 14,100 / 28,300.
  */
 import { defaultPortoneV2RedirectUrl, requestPortoneV2Payment } from "./portoneV2Payment.js";
 import { getPortoneV2ChannelKey, getPortoneV2StoreId } from "./portoneV2Env.js";
@@ -24,17 +24,20 @@ export function membershipOrderName(opts = {}) {
     case "b2b":
     case "b2b_admin":
       return `VLUE 공식계정 (${cycleLabel})`;
+    case "family_addon":
+      return `VLUE 가족보호 옵션 (${cycleLabel})`;
+    case "space_world":
+      return `VLUE SPACE WORLD 입점 (${cycleLabel})`;
+    case "personal_dcc":
+    case "personal_dcc_with_family":
     case "dcc_addon":
     case "extension_line":
-      return `VLUE DCC 추가 (${cycleLabel})`;
     case "personal_paid_with_dcc":
-      return `VLUE 개인 유료 + DCC (${cycleLabel})`;
+      return `VLUE 개인 DCC (${cycleLabel})`;
     case "personal_paid":
     case "paid":
     default:
-      return opts.withDccAddon
-        ? `VLUE 개인 유료 + DCC (${cycleLabel})`
-        : `VLUE 개인 유료 (${cycleLabel})`;
+      return `VLUE 개인 DCC (${cycleLabel})`;
   }
 }
 
@@ -60,7 +63,11 @@ export async function openPaymentGateway({
   }
 
   const amountKrw = Math.max(0, Math.floor(Number(amount) || 0));
-  const allowed = new Set([2200, 1100, 3300, 14100, 0]);
+  const allowed = new Set([
+    5600, 14100, 28300, 0,
+    700, 1400, 2100, 2800, 3500, 4200,
+    6300, 7000, 7700, 8400, 9100, 9800
+  ]);
   if (!allowed.has(amountKrw)) {
     throw new Error(`허용되지 않은 결제 금액입니다: ${amountKrw.toLocaleString("ko-KR")}원`);
   }
@@ -68,11 +75,13 @@ export async function openPaymentGateway({
     throw new Error("결제 금액이 0원입니다. 무상 지원 계정은 별도 결제가 필요 없습니다.");
   }
 
-  let productKind = String(kind || tier || "personal_paid").toLowerCase();
-  if (amountKrw === 3300) productKind = "personal_paid_with_dcc";
-  else if (amountKrw === 1100) productKind = "dcc_addon";
+  let productKind = String(kind || tier || "personal_dcc").toLowerCase();
+  if (amountKrw === 28300) productKind = "space_world";
+  else if (amountKrw === 5600) productKind = "personal_dcc";
+  else if (amountKrw > 0 && amountKrw % 700 === 0 && amountKrw <= 4200) productKind = "family_addon";
+  else if (amountKrw >= 6300 && amountKrw <= 9800 && (amountKrw - 5600) % 700 === 0)
+    productKind = "personal_dcc_with_family";
   else if (amountKrw === 14100) productKind = "official_org";
-  else if (amountKrw === 2200) productKind = "personal_paid";
 
   const includesDcc =
     Boolean(withDccAddon) ||

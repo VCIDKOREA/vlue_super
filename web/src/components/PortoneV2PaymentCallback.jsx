@@ -88,14 +88,42 @@ export default function PortoneV2PaymentCallback({
           expectedAmount: pendingAmount > 0 ? pendingAmount : undefined,
           orderName: pendingName
         });
+
+        let familySeatDone = false;
+        try {
+          const raw = sessionStorage.getItem("vlue_v2_pay_family_seats");
+          const pendingSeats = raw ? JSON.parse(raw) : null;
+          if (pendingSeats?.kind === "family_addon" && pendingSeats.seatCount) {
+            const { apiUrl } = await import("../lib/apiBase.js");
+            const { vlueAuthHeaders } = await import("../lib/vlueAuthHeaders.js");
+            const act = await fetch(apiUrl("/api/family-protection/seats/activate"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...vlueAuthHeaders() },
+              body: JSON.stringify({
+                seatCount: pendingSeats.seatCount,
+                paymentId: result.paymentId || qPaymentId,
+                drafts: pendingSeats.drafts || []
+              })
+            });
+            if (act.ok) {
+              familySeatDone = true;
+              sessionStorage.removeItem("vlue_v2_pay_family_seats");
+            }
+          }
+        } catch {
+          /* ignore — membership path still runs */
+        }
+
         const membership = applyPendingMembershipPayment();
         if (cancelled) return;
         setStatus("ok");
         setPaymentId(result.paymentId || qPaymentId);
         setDetail(
-          membership
-            ? `${membership.tier === "b2b" ? "비즈니스" : "유료"} 플랜 전환이 완료되었습니다.`
-            : "결제가 정상적으로 승인되었습니다."
+          familySeatDone
+            ? "가족보호 옵션 결제·활성화가 완료되었습니다."
+            : membership
+              ? `${membership.tier === "b2b" ? "비즈니스" : "유료"} 플랜 전환이 완료되었습니다.`
+              : "결제가 정상적으로 승인되었습니다."
         );
         try {
           const { addPushNotification, buildPaymentReceiptBody } = await import(

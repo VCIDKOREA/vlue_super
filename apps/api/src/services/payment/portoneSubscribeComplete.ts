@@ -104,14 +104,19 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
 
   if (expectedAmountKrw !== amount) {
     /**
-     * 정식 출시: 개인 2,200 · DCC 1,100 · 합산 3,300 · 공식 14,100.
-     * 레거시(9,900/14,100/28,300 등) pending은 신규 판매가로 보정.
+     * 정식 출시: 개인 DCC 5,600 · 가족 700×N · 합산 · 공식 14,100 · SPACE 28,300.
+     * 레거시(2,200/1,100/3,300/9,900 등) pending은 신규 판매가로 보정.
      */
     const cycleForHeal = parseBillingCycle(input.billingCycle ?? sub.plan);
     const listPrice = paidListAmountKrw(cycleForHeal);
-    const allowedSell = new Set([2200, 1100, 3300, 14100, 0]);
+    const allowedSell = new Set([
+      5600, 14100, 28300, 0, 700, 1400, 2100, 2800, 3500, 4200, 6300, 7000, 7700, 8400, 9100, 9800
+    ]);
     const stalePending =
       expectedAmountKrw === listPrice ||
+      expectedAmountKrw === 2200 ||
+      expectedAmountKrw === 1100 ||
+      expectedAmountKrw === 3300 ||
       expectedAmountKrw === 28300 ||
       expectedAmountKrw === 283000 ||
       expectedAmountKrw === 339600 ||
@@ -150,11 +155,11 @@ export async function completePortoneSubscribePayment(input: CompleteSubscribeIn
     /** shared dist 미동기화 시 — 정식 출시 판매가와 일치하면 통과 */
     const msg = e instanceof Error ? e.message : String(e);
     const allowed =
-      amount === 2200 ||
-      amount === 1100 ||
-      amount === 3300 ||
+      amount === 5600 ||
       amount === 14100 ||
-      amount === 0;
+      amount === 28300 ||
+      amount === 0 ||
+      (amount > 0 && amount % 700 === 0 && amount <= 9800);
     if (!allowed) throw e instanceof Error ? e : new Error(msg);
     console.warn("[subscribe-complete] checkout assert bypass for launch sell price", msg);
   }

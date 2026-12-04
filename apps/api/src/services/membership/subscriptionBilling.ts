@@ -13,6 +13,8 @@ import {
   resolveBenefitAwareChargeKrw
 } from "./memberReferralBenefitService.js";
 import type { UserSubscription } from "@prisma/client";
+import { quoteCombinedPersonalBillingKrw } from "@vlue/shared";
+import { applyScheduledFamilySeatsOnRenewal } from "../familyProtection/familySeatBilling.js";
 
 export function addMonths(d: Date, months: number): Date {
   const out = new Date(d);
@@ -147,6 +149,42 @@ export async function resolveSubscriptionChargeAmount(
       amountKrw: paidChargeAmountKrw(cycle, true),
       applyDiscount: true,
       reason: "active_discount"
+    };
+  }
+
+  /* 개인 DCC + 가족보호 슬롯 합산 (일할 없음) */
+  try {
+    const merged = await applyScheduledFamilySeatsOnRenewal(sub.userId);
+    const combined = Number(merged.amountKrw) || quoteCombinedPersonalBillingKrw(0);
+    if (!(sub as { isOfficialOrg?: boolean }).isOfficialOrg) {
+      return {
+        cycle,
+        listPriceKrw: combined,
+        amountKrw: combined,
+        applyDiscount: false,
+        reason: "list_price"
+      };
+    }
+  } catch {
+    /* fall through */
+  }
+
+  const seatCount = Number((sub as { activeFamilySeatCount?: number }).activeFamilySeatCount) || 0;
+  const scheduled =
+    Number((sub as { scheduledFamilySeatCount?: number }).scheduledFamilySeatCount) || 0;
+  const cached = Number((sub as { nextBillingAmountKrw?: number | null }).nextBillingAmountKrw);
+  const combined =
+    Number.isFinite(cached) && cached > 0
+      ? cached
+      : quoteCombinedPersonalBillingKrw(seatCount + scheduled);
+
+  if (!(sub as { isOfficialOrg?: boolean }).isOfficialOrg && combined > 0) {
+    return {
+      cycle,
+      listPriceKrw: combined,
+      amountKrw: combined,
+      applyDiscount: false,
+      reason: "list_price"
     };
   }
 

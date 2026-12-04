@@ -300,7 +300,7 @@ async function handleRegisterPremiumLine(c: import("hono").Context) {
     await ensureLineSubscriptionForCard({
       userId: me,
       businessCardId: created.id,
-      amountKrw: 2200,
+      amountKrw: 5600,
       status: "pending_payment"
     });
   } catch (e) {

@@ -8,6 +8,8 @@ import MembershipUpgradeModal from "./MembershipUpgradeModal.jsx";
 import FamilySecurityDashboard from "./FamilySecurityDashboard.jsx";
 import FamilyMembersCircleModal from "./FamilyMembersCircleModal.jsx";
 import { EXPAND_FAMILY_KEY } from "../lib/posDashboardConstants.js";
+import FamilySeatPurchasePanel from "./family/FamilySeatPurchasePanel.jsx";
+import { MAX_FAMILY_MEMBERS } from "../lib/membershipBm.js";
 
 /** 친구검색 — 가족 보호 등록·알림 설정 (대버튼 탭 시 펼침) */
 export default function FamilyProtectionRegister({ isDarkMode = false, prefillHandle = "", onToast }) {
@@ -39,7 +41,11 @@ export default function FamilyProtectionRegister({ isDarkMode = false, prefillHa
 
   const slots = fp.data?.memberSlots;
   const slotMax =
-    slots?.isPaid === false ? slots?.baseMaxMembers || 4 : slots?.maxMembers > 0 ? slots.maxMembers : slots?.baseMaxMembers || 4;
+    slots?.isPaid === false
+      ? 0
+      : slots?.maxMembers > 0
+        ? slots.maxMembers
+        : (slots?.baseMaxMembers || MAX_FAMILY_MEMBERS) + 1;
   const slotCountRaw =
     slots?.memberCount ??
     1 + fp.asGuardian.filter((l) => l.status === "active" || l.status === "pending").length;
@@ -244,21 +250,30 @@ export default function FamilyProtectionRegister({ isDarkMode = false, prefillHa
             </p>
             <p className={`mt-1 text-[10px] leading-relaxed ${sub}`}>
               {slots?.isPaid === false
-                ? "일반 회원은 가족 보호 초대가 불가합니다 (0명)."
-                : slots?.extraMemberPackActive
-                  ? "개인 유료 멤버십 · 추가 등록 한도가 적용된 상태입니다."
-                  : "개인 유료(월 2,200원) 멤버십에 가족보호가 포함됩니다."}
+                ? "개인 DCC(월 5,600원) 구독 후 가족보호 옵션(인당 월 700원)을 추가해 주세요."
+                : `가족보호 옵션 인당 월 700원 · 최대 ${MAX_FAMILY_MEMBERS}명 · 다음 결제일 합산 청구(일할 없음).`}
             </p>
-            {showExpandCta ? (
+            {slots?.isPaid === false || showExpandCta ? (
               <button
                 type="button"
                 onClick={() => setUpgradeOpen(true)}
                 className="mt-2 w-full rounded-lg bg-violet-600 py-2.5 text-[12px] font-black text-white shadow-sm"
               >
-                등록 한도 안내
+                {slots?.isPaid === false ? "개인 DCC 구독하기" : "가족 인원 추가·결제"}
               </button>
             ) : null}
           </div>
+
+          {slots?.isPaid !== false ? (
+            <div className="mt-3">
+              <FamilySeatPurchasePanel
+                onComplete={() => {
+                  void fp.refresh?.();
+                  onToast?.("가족보호 슬롯이 반영되었습니다.");
+                }}
+              />
+            </div>
+          ) : null}
 
           {guide ? (
             <div className={`rounded-xl border px-3 py-2.5 ${isDarkMode ? "border-blue-500/20 bg-blue-500/10" : "border-blue-100 bg-blue-50/80"}`}>

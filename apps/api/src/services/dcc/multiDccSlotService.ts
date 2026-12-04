@@ -37,12 +37,13 @@ export async function ensureMultiDccSlotTable() {
 export function multiDccSlotMonthlyKrw(): number {
   try {
     return (
+      Number(getPricingConfigSync().plans.personal_dcc?.monthlyKrw) ||
       Number(getPricingConfigSync().plans.dcc_addon?.monthlyKrw) ||
       Number(getPricingConfigSync().plans.soho_broadcast_addon.monthlyKrw) ||
-      1100
+      5600
     );
   } catch {
-    return 1100;
+    return 5600;
   }
 }
 

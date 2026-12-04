@@ -8,6 +8,8 @@ import SuperAdminHqApp from "./components/hq/SuperAdminHqApp.jsx";
 import VlueMarketingApp from "./site/VlueMarketingApp.jsx";
 import ShowcaseWebApp from "./site/web/ShowcaseWebApp.jsx";
 import { isShowcaseWebRoute } from "./lib/showcaseWebRoute.js";
+import { isFamilyGuardRoute } from "./lib/familyGuardRoute.js";
+import FamilyGuardPage from "./components/family/FamilyGuardPage.jsx";
 import AppRootErrorBoundary from "./components/AppRootErrorBoundary.jsx";
 import { isCurrentUrlAdminEntry } from "./lib/adminEntryPath.js";
 import { isSuperAdminHqEntry } from "./lib/hqRoute.js";
@@ -94,6 +96,8 @@ const showPortoneV2Callback =
   typeof window !== "undefined" && isPortoneV2PaymentCallbackPath(window.location.pathname);
 const showcasePublic =
   typeof window !== "undefined" && isShowcaseWebRoute(window.location.pathname);
+const familyGuardPublic =
+  typeof window !== "undefined" && isFamilyGuardRoute(window.location.pathname);
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {
@@ -105,6 +109,7 @@ if (!rootEl) {
 
   let Shell = App;
   if (showPortoneV2Callback) Shell = PortoneV2PaymentCallback;
+  else if (familyGuardPublic) Shell = FamilyGuardPage;
   else if (vmapInviteBridge) Shell = VmapInviteBridgePage;
   else if (showOfficialConsole) Shell = OfficialConsoleApp;
   else if (showAdminConsole) Shell = AdminConsoleApp;
@@ -115,9 +120,9 @@ if (!rootEl) {
   else if (siteShell === "marketing") Shell = VlueMarketingApp;
 
   const appBlocked = siteShell === "blocked";
-  /* 공개 쇼케이스·V-Map 초대·공식계정 콘솔은 Coming Soon 잠금 없이 바로 연다 */
+  /* 공개 쇼케이스·가족보호 링크·V-Map 초대·공식계정 콘솔은 Coming Soon 잠금 없이 바로 연다 */
   const shellTree =
-    appBlocked || showcasePublic || vmapInviteBridge || showOfficialConsole ? (
+    appBlocked || showcasePublic || familyGuardPublic || vmapInviteBridge || showOfficialConsole ? (
       <Shell />
     ) : (
       <WwwStagingLockGate>

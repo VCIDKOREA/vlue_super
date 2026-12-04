@@ -31,7 +31,7 @@ export const GROUP_SIGNUP_AT_REGISTRATION_NOTICE =
 
 /** 개인 유료 가입 후 단체 전환 안내 */
 export const INDIVIDUAL_TO_GROUP_CONVERSION_NOTICE =
-  "개인 유료(월 2,200원 · DCC 추가 시 +1,100원)로 먼저 가입·이용하신 뒤, 마이페이지에서 공식계정 요금제로 전환할 수 있습니다. 추천인 요금 할인은 없습니다.";
+  "개인 DCC(월 5,600원)로 먼저 가입·이용하신 뒤, 마이페이지에서 공식계정 요금제로 전환할 수 있습니다. 추천인 요금 할인은 없습니다.";
 
 /** @deprecated — GROUP_SIGNUP_AT_REGISTRATION_NOTICE 사용 */
 export const GROUP_SIGNUP_NOTICE = GROUP_SIGNUP_AT_REGISTRATION_NOTICE;
@@ -108,7 +108,7 @@ export function groupLineTotalKrw(lineCount, billingCycle, { hasReferral = false
   if (nLines === 0) return 0;
   const subUnit = billingCycle === "annual" ? n.b2bAnnual : n.b2bMonthly;
   const referralUnit =
-    billingCycle === "annual" ? n.referralAnnual ?? 99000 : n.referralMonthly ?? 9900;
+    billingCycle === "annual" ? n.referralAnnual ?? 67200 : n.referralMonthly ?? 5600;
   if (hasReferral) return nLines * referralUnit;
   const master = billingCycle === "annual" ? n.paidListAnnual : n.paidListMonthly;
   const subs = Math.max(0, nLines - 1);

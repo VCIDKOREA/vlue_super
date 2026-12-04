@@ -9,7 +9,7 @@ import { isVlueKidsApp } from "../lib/vlueKidsApp.js";
 const DEFAULT_REFUND_SUMMARY = "월 15일 이상 사용 시 환불 없음. 15일 미만 사용 시 결제 금액의 50% 환불.";
 
 /**
- * DCC 추가 옵션(+1,100원) 추가 결제
+ * 레거시 방송/DCC 추가 결제 모달 — 신규는 개인 DCC(5,600) 본체로 통합
  * @param {{ phoneE164: string, amountKrw: number, billingCycle?: string, refundPolicySummary?: string, policyDetails?: string[] }} checkout
  */
 export default function BroadcastAddonCheckoutModal({

@@ -27,52 +27,23 @@ export type ProrationInput = {
   asOf?: Date;
 };
 
-/** 잔여 일수 비례 환불액 (월간: 당월 일수 기준, 연간: 결제 주기 일수 기준) */
+/**
+ * @deprecated 일할(Proration) 환불 폐기 — 항상 0원.
+ * 잔여 일수 비례 환불은 정책상 사용하지 않습니다.
+ */
 export function computeProratedRefundKrw(input: ProrationInput): {
   refundAmountKrw: number;
   prorationMeta: Record<string, unknown>;
 } {
   const now = input.asOf ?? new Date();
-  if (now >= input.cycleEndAt) {
-    return {
-      refundAmountKrw: 0,
-      prorationMeta: { reason: "cycle_ended", asOf: now.toISOString() }
-    };
-  }
-
-  const cycleDays = Math.max(1, daySpan(input.cycleStartAt, input.cycleEndAt));
-  const usedDays = Math.min(cycleDays, daySpan(input.cycleStartAt, now));
-  const remainingDays = Math.max(0, cycleDays - usedDays);
-
-  if (input.plan === "b2c_monthly") {
-    const monthDays = daysInCalendarMonth(input.cycleStartAt);
-    const denom = Math.max(1, monthDays);
-    const refundAmountKrw = floorWon(input.amountKrw * (remainingDays / denom));
-    return {
-      refundAmountKrw,
-      prorationMeta: {
-        plan: input.plan,
-        paidAmountKrw: input.amountKrw,
-        usedDays,
-        remainingDays,
-        monthDays: denom,
-        formula: "paid * (remainingDays / monthDays)",
-        asOf: now.toISOString()
-      }
-    };
-  }
-
-  const refundAmountKrw = floorWon(input.amountKrw * (remainingDays / cycleDays));
   return {
-    refundAmountKrw,
+    refundAmountKrw: 0,
     prorationMeta: {
-      plan: input.plan,
+      reason: "proration_disabled",
       paidAmountKrw: input.amountKrw,
-      usedDays,
-      remainingDays,
-      cycleDays,
-      formula: "paid * (remainingDays / cycleDays)",
-      asOf: now.toISOString()
+      plan: input.plan,
+      asOf: now.toISOString(),
+      note: "일할 계산 폐지 — 환불은 운영 정책에 따라 별도 처리"
     }
   };
 }

@@ -34,7 +34,7 @@ function checkHasPinSet() {
  */
 export default function PaymentModal({
   open,
-  pending = { membershipKind: "paid", billingCycle: "monthly", amountKrw: 2200 },
+  pending = { membershipKind: "paid", billingCycle: "monthly", amountKrw: 5600 },
   onClose,
   onComplete,
   onSkip
@@ -62,7 +62,7 @@ export default function PaymentModal({
 
   if (isVlueKidsApp() || !open || !canShowInAppPaymentUi()) return null;
 
-  const basePrice = Number(pending?.amountKrw) || 2200;
+  const basePrice = Number(pending?.amountKrw) || 5600;
   // 추천인 요금 할인 제거 — 결제액은 요금제 금액 그대로
   const finalPrice = basePrice;
   const discountAmount = 0;

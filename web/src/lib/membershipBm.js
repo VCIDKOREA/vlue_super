@@ -9,11 +9,16 @@ function nums() {
 export const PERIOD_EXPIRY_BENEFIT_NOTICE_KO =
   "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다";
 
-export const PRICE_PERSONAL_PAID_MONTHLY_KRW = 2200;
-export const PRICE_DCC_ADDON_MONTHLY_KRW = 1100;
+export const PRICE_PERSONAL_DCC_MONTHLY_KRW = 5600;
+/** @deprecated 별칭 — 개인 DCC */
+export const PRICE_PERSONAL_PAID_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
+/** @deprecated DCC는 본체에 포함 */
+export const PRICE_DCC_ADDON_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
+export const PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW = 700;
+export const MAX_FAMILY_MEMBERS = 6;
 export const PRICE_OFFICIAL_ORG_MONTHLY_KRW = 14100;
-export const PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW =
-  PRICE_PERSONAL_PAID_MONTHLY_KRW + PRICE_DCC_ADDON_MONTHLY_KRW;
+export const PRICE_SPACE_WORLD_MONTHLY_KRW = 28300;
+export const PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
 
 export const REFERRAL_HELP_TOOLTIP_KO =
   "추천인 입력 시 추후 업데이트 콘텐츠 관련 부분 혜택 제공";
@@ -30,10 +35,10 @@ export const EXTENSION_LINE_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
 export const EXTENSION_LINE_LIST_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
 export const EXTENSION_LINE_NO_REFERRAL_NOTE = "추천인 요금 할인은 적용되지 않습니다";
 export const EXTENSION_LINE_MEMBERSHIP_SUBLINE =
-  "개인 유료(월 2,200원) 이용 중 DCC 추가 월 1,100원 · 별도 결제일·별도 정기결제";
+  "개인 DCC 월 5,600원(가족보호 관리자 권한 포함) · 가족 대상자 인당 월 700원";
 
 export function personalComboPricingNote() {
-  return `개인 유료 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원 + DCC 추가 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원`;
+  return `개인 DCC ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원 + 가족보호 옵션 인당 ${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원`;
 }
 
 export const PERSONAL_COMBO_PRICING_NOTE = personalComboPricingNote();
@@ -52,7 +57,7 @@ export const B2B_STAFF_REFERRAL_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_EVENT_ANNUAL_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12;
 export const B2B_STAFF_REFERRAL_ANNUAL_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW * 12;
 export const B2B_MOBILE_LINE_PRICING_NOTE = `공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · 연간 결제 없음`;
-export const PAID_LAUNCH_DISCOUNT_NOTE = `개인 유료 월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · DCC 추가 월 ${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
+export const PAID_LAUNCH_DISCOUNT_NOTE = `개인 DCC 월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원(VAT 포함) · 가족보호 인당 ${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 export const PAID_ANNUAL_BENEFIT_NOTE = "";
 
 export const PAID_MONTHLY_DISCOUNTED_KRW = PAID_EVENT_MONTHLY_KRW;
@@ -77,7 +82,7 @@ export const REFERRAL_PROGRAM_NOTICES = [REFERRAL_HELP_TOOLTIP_KO, REFERRAL_SPON
 export const ENTERPRISE_REFERRAL_POLICY_NOTE =
   "추천인 입력은 선택이며 요금에 영향을 주지 않습니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다.";
 
-export const PAID_MEMBERSHIP_SUBLINE = `월 ${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원 · DCC 추가 +${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
+export const PAID_MEMBERSHIP_SUBLINE = `월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원(개인 DCC) · 가족보호 +${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원/인 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 
 export const B2B_REP_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
@@ -86,17 +91,17 @@ export const B2B_EVENT_NOTE = "공식계정·관리페이지·DCC·커스텀 배
 export const B2B_MEMBERSHIP_SUBLINE = `공식계정 월 ${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 
 export const SOHO_BROADCAST_MEMBERSHIP_SUBLINE =
-  "개인 유료에 DCC 추가 옵션 월 +1,100원 · 기존 유료 회원은 별도 추가결제";
+  `개인 DCC 월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원(본체에 DCC 포함) · 가족보호 인당 +${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원`;
 
 export const SOHO_BROADCAST_NO_DISCOUNT_NOTE = "추천인 요금 할인 없음";
 
 export const MULTI_PROFILE_ADDON_MONTHLY_KRW = PRICE_DCC_ADDON_MONTHLY_KRW;
 export const MULTI_PROFILE_ADDON_NO_DISCOUNT_NOTE = SOHO_BROADCAST_NO_DISCOUNT_NOTE;
 export const MULTI_PROFILE_ADDON_MEMBERSHIP_SUBLINE =
-  "DCC 추가 월 +1,100원(개인 유료 이용 기간에 연동 · 중복 결제 방지)";
+  `개인 DCC 월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원 · DCC는 본체 포함(별도 1,100원 옵션 폐지)`;
 export const MULTI_PROFILE_ADDON_FEATURES = [
-  "개인 유료(월 2,200원)에 붙이는 DCC 추가 옵션",
-  "기존 유료 회원은 별도 추가결제 상품으로 구매",
+  `개인 DCC 월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원(DCC·가족보호 관리자 포함)`,
+  `가족 대상자 인당 월 ${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원 옵션(최대 ${MAX_FAMILY_MEMBERS}명)`,
   "이용 기간은 본 요금제 주기와 연동",
   PERIOD_EXPIRY_BENEFIT_NOTICE_KO
 ];

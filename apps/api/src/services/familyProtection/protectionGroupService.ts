@@ -154,9 +154,9 @@ export async function setJoinedLocationSharing(userId: string, enabled: boolean)
   return { ok: true, updated: result.count, isLocationSharing: enabled };
 }
 
-/** 슬롯 추가. 1명당 월 2,500원 결제 확인 후 extraSlots를 늘린다. */
+/** 슬롯 추가 — 가족보호 옵션 인당 월 700원(별도 seats/activate 결제 권장). */
 export async function purchaseExtraSlots(ownerId: string, count: number) {
-  const add = Math.min(20, Math.max(1, Math.floor(Number(count) || 1)));
+  const add = Math.min(6, Math.max(1, Math.floor(Number(count) || 1)));
   const group = await prisma.protectionGroup.findUnique({ where: { ownerId } });
   if (!group) {
     return { error: "보호 그룹이 없습니다. 가족보호에서 초대 코드를 먼저 만들어 주세요.", code: "NO_GROUP" as const };
@@ -169,12 +169,12 @@ export async function purchaseExtraSlots(ownerId: string, count: number) {
   return {
     ok: true,
     added: add,
-    monthlyKrw: add * 2500,
+    monthlyKrw: add * 700,
     slots: protectionSlotInfo(updated, memberCount, false)
   };
 }
 
-/** One-Tap SOS — 나를 보호하는 그룹장에게 알림. */
+/** One-Tap SOS — 나를 보호하는 그룹장 + 비회원 웹 푸시 구독자에게 알림. */
 export async function sendProtectionSos(userId: string) {
   const memberships = await prisma.groupMember.findMany({
     where: {
@@ -199,5 +199,12 @@ export async function sendProtectionSos(userId: string) {
     }))
   });
   void pushFamilyProtectionFcmToGuardians(ownerIds, title, body, { kind: "sos", wardUserId: userId });
+  const { pushFamilyGuardWebPushForGuardian } = await import("./familyGuardWebPush.js");
+  for (const ownerId of ownerIds) {
+    void pushFamilyGuardWebPushForGuardian(ownerId, title, body, {
+      kind: "sos",
+      wardUserId: userId
+    });
+  }
   return { ok: true, notified: ownerIds.length };
 }

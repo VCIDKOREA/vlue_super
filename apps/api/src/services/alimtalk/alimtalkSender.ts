@@ -25,12 +25,15 @@ export class AlimtalkSendError extends Error {
   }
 }
 
-/** @returns live | mock | disabled — 미설정은 mock(안전 기본값) */
+/**
+ * 유료 카카오 알림톡 발송 모델 폐기 — 기본 disabled.
+ * 명시적으로 KAKAO_ALIMTALK_ENABLED=true 일 때만 live(레거시 운영 예외).
+ */
 export function getAlimtalkSendMode(): AlimtalkSendMode {
-  const v = String(process.env.KAKAO_ALIMTALK_ENABLED ?? "").trim().toLowerCase();
-  if (v === "false" || v === "0" || v === "off" || v === "disabled") return "disabled";
+  const v = String(process.env.KAKAO_ALIMTALK_ENABLED ?? "disabled").trim().toLowerCase();
   if (v === "true" || v === "1" || v === "on" || v === "live") return "live";
-  return "mock";
+  if (v === "mock") return "mock";
+  return "disabled";
 }
 
 function readAlimtalkConfig() {

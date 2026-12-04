@@ -36,8 +36,34 @@ function rimraf(dir) {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
 }
 
+/** Android/Gradle·Vite 산출물 등 대용량 빌드 폴더는 복사 제외 (C: 공간·시간 절약) */
+const SKIP_DIR_NAMES = new Set([
+  'node_modules',
+  'build',
+  'dist',
+  '.gradle',
+  '.cxx',
+  'intermediates',
+  'outputs',
+  'tmp',
+  '.turbo',
+  'coverage',
+]);
+
 function copyTree(src, dest) {
-  fs.cpSync(src, dest, { recursive: true, force: true, dereference: true });
+  fs.cpSync(src, dest, {
+    recursive: true,
+    force: true,
+    dereference: true,
+    filter: (from) => {
+      const base = path.basename(from);
+      if (SKIP_DIR_NAMES.has(base)) return false;
+      // apps/android/**/build 등 중첩 경로
+      const norm = from.replace(/\\/g, '/').toLowerCase();
+      if (norm.includes('/app/build') || norm.includes('/.gradle/')) return false;
+      return true;
+    },
+  });
 }
 
 function run(cmd, args, cwd) {

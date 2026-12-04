@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Lock, Shield, HelpCircle } from "lucide-react";
 import { VlueBrandMark } from "../../../components/VlueBrandLogo.jsx";
 import {
-  PRICE_PERSONAL_PAID_MONTHLY_KRW,
-  PRICE_DCC_ADDON_MONTHLY_KRW,
-  PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW,
+  PRICE_PERSONAL_DCC_MONTHLY_KRW,
   PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+  PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW,
   PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
   REFERRAL_HELP_TOOLTIP_KO
 } from "../../../lib/membershipBm.js";
@@ -44,9 +43,12 @@ function normalizePlanId(raw?: string | null): CheckoutPlanId {
     id === "dcc" ||
     id === "extension_line" ||
     id === "extension" ||
-    id === "line"
+    id === "line" ||
+    id === "personal_dcc" ||
+    id === "family_addon"
   ) {
-    return "dcc_addon";
+    /* 레거시 DCC 추가·가족 옵션 진입 → 개인 DCC 본체로 */
+    return "paid";
   }
   if (
     id === "b2b" ||
@@ -81,7 +83,7 @@ export function persistCheckoutPlan(planId: string) {
 
 /**
  * 장바구니형 멤버십 체크아웃
- * — 개인 2,200 · DCC +1,100(단독 불가) · 공식계정 14,100/0 · 월간만
+ * — 개인 DCC 5,600 · 가족보호 인당 700 · 공식계정 14,100/0 · 월간만
  */
 export default function MembershipCheckoutPage({
   user,
@@ -118,10 +120,6 @@ export default function MembershipCheckoutPage({
       setCartOfficial(true);
       setCartPersonal(false);
       setCartDcc(false);
-    } else if (seed === "dcc_addon") {
-      setCartOfficial(false);
-      setCartPersonal(false);
-      setCartDcc(true);
     } else {
       setCartOfficial(false);
       setCartPersonal(true);
@@ -159,58 +157,34 @@ export default function MembershipCheckoutPage({
     if (officialActive) setCartOfficial(false);
   }, [personalActive, dccActive, officialActive]);
 
-  /** DCC는 개인 유료 이용중 또는 장바구니에 개인 유료가 같이 있을 때만 */
-  const dccEligible = personalActive || cartPersonal;
-  const dccStandaloneAddon = personalActive && !cartPersonal && cartDcc;
-  const bundleCheckout = cartPersonal && cartDcc && !personalActive;
+  /** 가족 옵션은 가족보호 화면에서 결제 — 체크아웃은 개인 DCC / 공식계정만 */
 
   const payAmount = useMemo(() => {
     if (cartOfficial) {
       if (adminComp) return 0;
       return PRICE_OFFICIAL_ORG_MONTHLY_KRW;
     }
-    if (dccStandaloneAddon) return PRICE_DCC_ADDON_MONTHLY_KRW;
-    if (bundleCheckout) return PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW;
-    if (cartPersonal) return PRICE_PERSONAL_PAID_MONTHLY_KRW;
-    if (cartDcc && personalActive) return PRICE_DCC_ADDON_MONTHLY_KRW;
+    if (cartPersonal) return PRICE_PERSONAL_DCC_MONTHLY_KRW;
     return 0;
-  }, [cartOfficial, adminComp, dccStandaloneAddon, bundleCheckout, cartPersonal, cartDcc, personalActive]);
+  }, [cartOfficial, adminComp, cartPersonal]);
 
   const productKind = useMemo(() => {
     if (cartOfficial) return "official_org";
-    if (dccStandaloneAddon || (cartDcc && personalActive && !cartPersonal)) return "dcc_addon";
-    if (bundleCheckout) return "personal_paid_with_dcc";
-    return "personal_paid";
-  }, [cartOfficial, dccStandaloneAddon, cartDcc, personalActive, cartPersonal, bundleCheckout]);
+    return "personal_dcc";
+  }, [cartOfficial]);
 
-  const allowsReferral = cartOfficial || (cartPersonal && !dccStandaloneAddon);
+  const allowsReferral = cartOfficial || cartPersonal;
 
   const selectionError = useMemo(() => {
     if (accessLoading) return "";
     if (cartOfficial && cartPersonal) {
-      return "공식계정은 개인 유료와 별도 구독입니다. 한 번에 하나만 결제해 주세요.";
+      return "공식계정은 개인 DCC와 별도 구독입니다. 한 번에 하나만 결제해 주세요.";
     }
-    if (cartOfficial && cartDcc) {
-      return "공식계정에는 DCC가 포함됩니다. DCC 추가를 함께 선택할 수 없습니다.";
-    }
-    if (cartDcc && !dccEligible) {
-      return "DCC 추가는 개인 유료(월 2,200원) 이용 중이거나, 장바구니에 개인 유료를 함께 담은 경우에만 가능합니다.";
-    }
-    if (cartDcc && dccActive) {
-      return "이미 DCC를 이용 중입니다. 중복 결제는 불가합니다.";
-    }
-    if (!cartOfficial && !cartPersonal && !cartDcc) {
+    if (!cartOfficial && !cartPersonal) {
       return "결제할 상품을 장바구니에서 선택해 주세요.";
     }
     return "";
-  }, [
-    accessLoading,
-    cartOfficial,
-    cartPersonal,
-    cartDcc,
-    dccEligible,
-    dccActive
-  ]);
+  }, [accessLoading, cartOfficial, cartPersonal]);
 
   const applyReferral = useCallback(async () => {
     if (!allowsReferral) return;
@@ -269,15 +243,13 @@ export default function MembershipCheckoutPage({
     }
     setBusy(true);
     try {
-      persistCheckoutPlan(
-        cartOfficial ? "b2b" : dccStandaloneAddon || (cartDcc && personalActive) ? "dcc_addon" : "paid"
-      );
+      persistCheckoutPlan(cartOfficial ? "b2b" : "paid");
       await openPaymentGateway({
         tier: cartOfficial ? "b2b" : "paid",
         kind: productKind,
         amount: payAmount,
         billingCycle: "monthly",
-        withDccAddon: Boolean(bundleCheckout || dccStandaloneAddon || (cartDcc && personalActive)),
+        withDccAddon: !cartOfficial,
         referralCode:
           allowsReferral && referralApplied && referralInput.trim()
             ? referralInput.trim()
@@ -297,10 +269,6 @@ export default function MembershipCheckoutPage({
     adminComp,
     payAmount,
     productKind,
-    bundleCheckout,
-    dccStandaloneAddon,
-    cartDcc,
-    personalActive,
     allowsReferral,
     referralApplied,
     referralInput
@@ -387,8 +355,10 @@ export default function MembershipCheckoutPage({
             멤버십 장바구니 · 월간 결제
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-slate-600">
-            웹 PG(PortOne/KCP) 월 정기결제만 지원합니다. 연간 결제는 없습니다.
-            DCC는 단독 가입이 불가하며, 개인 유료와 함께 담거나 이용 중일 때 추가할 수 있습니다.
+            웹 PG(PortOne/KCP) 월 정기결제만 지원합니다. 연간·일할 계산은 없습니다.
+            개인 DCC에 디지털 신원·가족보호 관리자 권한이 포함되며, 대상자 옵션(인당{" "}
+            {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원)은 가족보호 화면에서
+            추가합니다.
           </p>
         </div>
       </div>
@@ -400,9 +370,9 @@ export default function MembershipCheckoutPage({
           </h2>
           <div className="mt-3 space-y-2.5">
             <CartRow
-              title="개인 유료"
-              priceLabel={`${PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원/월`}
-              blurb="기본·보호 · 쇼케이스/BGM 광고 없음 · 띠배너 노출 (VAT 포함)"
+              title="개인 DCC"
+              priceLabel={`${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원/월`}
+              blurb="디지털 신원(DCC) · 가족보호 관리자 포함 · 쇼케이스/BGM 광고 없음 (VAT 포함)"
               checked={cartPersonal}
               inUse={personalActive}
               disabled={cartOfficial}
@@ -410,27 +380,7 @@ export default function MembershipCheckoutPage({
               onChange={(next) => {
                 setCartPersonal(next);
                 setCartOfficial(false);
-                if (!next && !personalActive) setCartDcc(false);
-                setError("");
-              }}
-            />
-            <CartRow
-              title="DCC 추가"
-              priceLabel={`+${PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원/월`}
-              blurb={
-                personalActive
-                  ? "개인 유료 이용 중 · 별도 결제일·별도 정기결제로 추가 (단독 가입 불가)"
-                  : cartPersonal
-                    ? "개인 유료와 함께 담으면 월 3,300원 동시 결제"
-                    : "개인 유료를 먼저 선택하거나, 이용 중인 계정에서만 추가 가능"
-              }
-              checked={cartDcc}
-              inUse={dccActive}
-              disabled={!dccEligible || cartOfficial || dccActive}
-              accent="border-violet-300 bg-violet-50/80 ring-1 ring-violet-200"
-              onChange={(next) => {
-                setCartDcc(next);
-                setCartOfficial(false);
+                setCartDcc(false);
                 setError("");
               }}
             />
@@ -448,7 +398,7 @@ export default function MembershipCheckoutPage({
               }
               checked={cartOfficial}
               inUse={officialActive}
-              disabled={cartPersonal || cartDcc}
+              disabled={cartPersonal}
               accent="border-amber-300 bg-amber-50/80 ring-1 ring-amber-200"
               onChange={(next) => {
                 setCartOfficial(next);
@@ -467,22 +417,18 @@ export default function MembershipCheckoutPage({
             </p>
           ) : null}
 
-          {dccStandaloneAddon ? (
+          {personalActive ? (
             <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-[12px] font-semibold leading-relaxed text-violet-950">
-              개인 유료와 결제일이 다른 상태에서 DCC만 추가합니다.{" "}
-              <strong>합산 단일 빌링이 아니라</strong> 개인 유료·DCC가{" "}
-              <strong>각각 별도 결제일·별도 월 정기결제</strong>로 갱신됩니다.
-            </p>
-          ) : null}
-
-          {bundleCheckout ? (
-            <p className="mt-3 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2.5 text-[12px] font-semibold text-primary-950">
-              장바구니 합계{" "}
-              <strong>
-                {PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원/월
-              </strong>
-              （개인 {PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")} + DCC{" "}
-              {PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}）동시 결제
+              가족 대상자 추가(인당 월{" "}
+              {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원)는{" "}
+              <button
+                type="button"
+                className="font-black underline"
+                onClick={() => onNavigate?.("family")}
+              >
+                가족보호
+              </button>{" "}
+              화면에서 결제·등록합니다.
             </p>
           ) : null}
 
@@ -582,14 +528,7 @@ export default function MembershipCheckoutPage({
                   {cartPersonal && !personalActive ? (
                     <li className="flex gap-1.5">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
-                      개인 유료 {PRICE_PERSONAL_PAID_MONTHLY_KRW.toLocaleString("ko-KR")}원
-                    </li>
-                  ) : null}
-                  {(cartDcc && !dccActive) || dccStandaloneAddon ? (
-                    <li className="flex gap-1.5">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600" />
-                      DCC 추가 {PRICE_DCC_ADDON_MONTHLY_KRW.toLocaleString("ko-KR")}원
-                      {dccStandaloneAddon ? " · 별도 결제일" : ""}
+                      개인 DCC {PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원
                     </li>
                   ) : null}
                   {cartOfficial && !officialActive ? (
@@ -623,11 +562,6 @@ export default function MembershipCheckoutPage({
             <div className="space-y-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] font-semibold leading-relaxed text-slate-600">
               <p>월간 자동갱신(정기결제)입니다. 해지 전까지 매월 동일 주기로 청구됩니다.</p>
               <p>{PERIOD_EXPIRY_BENEFIT_NOTICE_KO}</p>
-              {dccStandaloneAddon ? (
-                <p className="text-violet-800">
-                  DCC 추가분은 개인 유료와 다른 결제 주기로 자동갱신됩니다.
-                </p>
-              ) : null}
             </div>
           </div>
 
