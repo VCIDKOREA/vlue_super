@@ -71,6 +71,17 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
       features: ["showcase_base", "bgm_base", "rewarded_unlock", "strip_banner_ads"],
       description: "블루 쇼케이스 · VLUE SOUND BGM 제공. 띠배너 및 보상형 광고 노출."
     },
+    personal_basic: {
+      sku: "personal_basic",
+      label: "기본",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
+      billingUnit: "per_account",
+      platforms: ["mobile", "web"],
+      features: ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads", "family_option"],
+      description:
+        "기본 월 2,200원(VAT 포함). 쇼케이스·BGM 광고 없음. 가족보호 옵션(인당 700원) 선택 가능."
+    },
     personal_dcc: {
       sku: "personal_dcc",
       label: "개인 DCC",
@@ -84,13 +95,13 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
     },
     soho_activity: {
       sku: "soho_activity",
-      label: "개인 DCC",
-      monthlyKrw: 5600,
-      annualKrw: 67200,
+      label: "기본",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
       billingUnit: "per_account",
       platforms: ["mobile", "web"],
-      features: ["basic", "protection_admin", "digital_cert_card", "showcase_auto_unlock", "bgm_no_ads"],
-      description: "레거시 SKU → 개인 DCC 5,600원"
+      features: ["basic", "protection", "showcase_auto_unlock", "bgm_no_ads", "family_option"],
+      description: "레거시 SKU → 기본 2,200원"
     },
     family_addon: {
       sku: "family_addon",
@@ -99,9 +110,9 @@ export const DEFAULT_PRICING_CONFIG: PricingConfigFile = {
       annualKrw: 8400,
       billingUnit: "per_member",
       platforms: ["mobile", "web"],
-      requiresPrimary: "personal_dcc",
+      requiresPrimary: "personal_basic",
       features: ["family_location", "family_sos_alert"],
-      description: "대상자 1인당 월 700원. 최대 6명. 즉시 단건 승인 후 다음 결제일 합산."
+      description: "대상자 1인당 월 700원. 최대 6명. 기본·개인 DCC 이용 중 추가. 즉시 단건 승인 후 다음 결제일 합산."
     },
     dcc_addon: {
       sku: "dcc_addon",

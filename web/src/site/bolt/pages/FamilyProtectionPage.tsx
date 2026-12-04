@@ -260,14 +260,14 @@ export default function FamilyProtectionPage({ user, onLoginClick, onNavigate }:
                   가족 보호 인원: {slotCount} / {slotMax}명
                 </p>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  개인 DCC(월 5,600원)에 가족보호 관리자 권한이 포함됩니다. 대상자는 인당 월 700원(최대 6명)이며 일할 계산은 없습니다.
+                  기본(월 2,200원) 또는 개인 DCC(월 5,600원) 이용 중 가족보호를 사용할 수 있습니다. 대상자는 인당 월 700원(최대 6명)이며 일할 계산은 없습니다.
                 </p>
               </div>
             ) : (
               <div className="card p-5 mb-4 border-l-4 border-l-amber-400 bg-amber-50/80">
-                <p className="text-sm font-bold text-amber-900">개인 DCC 구독 전용 기능입니다</p>
+                <p className="text-sm font-bold text-amber-900">유료 이용권 필요</p>
                 <p className="text-xs text-amber-800 mt-1">
-                  가족보호는 개인 DCC(월 5,600원) 구독 후 대상자 옵션(인당 700원)으로 이용할 수 있습니다.
+                  가족보호는 기본(월 2,200원) 또는 개인 DCC(월 5,600원) 이용 후 대상자 옵션(인당 700원)으로 이용할 수 있습니다.
                 </p>
                 <button
                   type="button"

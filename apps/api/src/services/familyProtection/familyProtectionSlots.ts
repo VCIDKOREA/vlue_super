@@ -105,7 +105,7 @@ export function buildFamilyProtectionSlots(input: {
       needsExtension: false,
       isAtExtendedLimit: false,
       blockReason:
-        "개인 DCC(월 5,600원) 구독 후 가족보호 옵션(인당 월 700원)을 추가해 주세요.",
+        "기본(월 2,200원) 또는 개인 DCC(월 5,600원) 이용 후 가족보호 옵션(인당 월 700원)을 추가해 주세요.",
       blockCode: "FAMILY_FREE_TIER",
       isPaid: false
     };

@@ -24,6 +24,15 @@ const DEFAULT = {
       description:
         "공식계정 월 14,100원(VAT 포함). 기관 · 기업 · 단체 · 사업자 등 공식계정이 필요한 조직. 공식 계정 관리페이지·배지·DCC·커스텀 배너·외부 링크. 지자체·복지기관 무상 지원은 관리자 승인 시 0원. 이용 기간 만료 시 잔여 혜택은 자동 소진됩니다"
     },
+    personal_basic: {
+      sku: "personal_basic",
+      label: "기본",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
+      listMonthlyKrw: 2200,
+      description:
+        "기본 월 2,200원(VAT 포함). 쇼케이스·BGM 광고 없음. 가족보호 옵션(인당 700원) 선택 가능."
+    },
     personal_dcc: {
       sku: "personal_dcc",
       label: "개인 DCC",
@@ -35,18 +44,18 @@ const DEFAULT = {
     },
     soho_activity: {
       sku: "soho_activity",
-      label: "개인 DCC",
-      monthlyKrw: 5600,
-      annualKrw: 67200,
-      listMonthlyKrw: 5600,
-      description: "레거시 SKU → 개인 DCC 5,600원"
+      label: "기본",
+      monthlyKrw: 2200,
+      annualKrw: 26400,
+      listMonthlyKrw: 2200,
+      description: "레거시 SKU → 기본 2,200원"
     },
     family_addon: {
       sku: "family_addon",
       label: "가족보호 옵션",
       monthlyKrw: 700,
       annualKrw: 8400,
-      description: "대상자 1인당 월 700원 · 최대 6명"
+      description: "대상자 1인당 월 700원 · 최대 6명 · 기본·개인 DCC 선택 가능"
     },
     dcc_addon: {
       sku: "dcc_addon",

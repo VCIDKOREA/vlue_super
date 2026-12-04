@@ -54,7 +54,7 @@ const CARD_PART_GUIDE: Record<ShowcaseDemoGrade, { title: string; intro: string;
   },
 };
 export default function PricingPage({ user, onLoginClick, onDownloadClick, onCheckoutClick }: PricingPageProps) {
-  const goWebCheckout = (tierId = 'paid') => {
+  const goWebCheckout = (tierId = 'paid', opts: { familySeats?: number } = {}) => {
     if (tierId === 'free') {
       if (onDownloadClick) onDownloadClick();
       else if (!user && onLoginClick) onLoginClick();
@@ -75,9 +75,24 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
       window.location.assign(mobile ? '/m/official-console' : '/official-console');
       return;
     }
-    const plan = tierId === 'extension_line' ? tierId : 'paid';
+    const plan =
+      tierId === 'basic' || tierId === 'paid' || tierId === 'personal_basic' || tierId === 'personal_dcc'
+        ? tierId === 'personal_basic'
+          ? 'basic'
+          : tierId === 'personal_dcc'
+            ? 'paid'
+            : tierId
+        : tierId === 'family_addon'
+          ? 'paid'
+          : 'paid';
     try {
       sessionStorage.setItem('vlue_checkout_plan', plan);
+      if (opts?.familySeats != null) {
+        sessionStorage.setItem(
+          'vlue_checkout_family_seats',
+          String(Math.max(0, Math.floor(Number(opts.familySeats) || 0)))
+        );
+      }
     } catch {
       /* ignore */
     }
@@ -119,7 +134,7 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-3" style={{ letterSpacing: '-0.035em' }}>멤버십 · 요금제</h1>
           <p className="text-slate-600 text-base max-w-lg mx-auto leading-relaxed" style={{ wordBreak: 'keep-all' }}>
-            무료 · 개인 DCC(월 5,600원) · 가족보호 옵션(인당 700원) · 공식계정(월 14,100원) · SPACE WORLD(월 28,300원).<br />
+            무료 · 기본(월 2,200원) · 개인 DCC(월 5,600원) · 가족보호 옵션(인당 700원, 기본·DCC 모두 선택 가능) · 공식계정(월 14,100원) · SPACE WORLD(월 28,300원).<br />
             웹 PG 월 정기결제만 지원하며, 연간·일할·추천인 요금 할인은 없습니다.
             이용 기간 만료 시 잔여 혜택은 자동 소진됩니다.
           </p>
@@ -169,7 +184,9 @@ export default function PricingPage({ user, onLoginClick, onDownloadClick, onChe
             user={user}
             onLoginClick={onLoginClick}
             onDownloadClick={onDownloadClick}
-            onApplyTier={(tierId) => goWebCheckout(tierId)}
+            onApplyTier={(tierId: string, opts?: { familySeats?: number }) =>
+              goWebCheckout(tierId, opts)
+            }
           />
         </div>
 

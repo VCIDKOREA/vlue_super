@@ -17,16 +17,34 @@ export type MembershipAccessSnapshot = {
   broadcastMonthlyKrw: number;
 };
 
+const FAMILY_SEAT_KRW = 700;
+const BASIC_MONTHLY_KRW = 2200;
+const DCC_MONTHLY_KRW = 5600;
+const MAX_FAMILY_SEATS = 6;
+
+function isPlanPlusFamilyAmount(baseKrw: number, paidAmount: number): boolean {
+  if (paidAmount < baseKrw) return false;
+  const rem = paidAmount - baseKrw;
+  return rem % FAMILY_SEAT_KRW === 0 && rem / FAMILY_SEAT_KRW <= MAX_FAMILY_SEATS;
+}
+
 /**
- * Primary(개인 유료 2,200) — 채팅·쇼핑 등 핵심
- * DCC 추가(1,100) — 옵션/추가결제
+ * Primary(기본 2,200 / 개인 DCC 5,600) — 채팅·쇼핑 등 핵심
+ * DCC(5,600) — 디지털 신원 포함
  * 공식계정(14,100) — DCC 포함
  */
 export async function resolveMembershipAccess(userId: string): Promise<MembershipAccessSnapshot> {
   const cfg = await loadPricingConfig();
-  const primaryKrw = cfg.plans.soho_activity.monthlyKrw;
+  const plans = cfg.plans as Record<string, { monthlyKrw?: number } | undefined>;
+  const primaryKrw =
+    Number(plans.personal_basic?.monthlyKrw) ||
+    Number(plans.soho_activity?.monthlyKrw) ||
+    BASIC_MONTHLY_KRW;
   const dccKrw =
-    cfg.plans.dcc_addon?.monthlyKrw ?? cfg.plans.soho_broadcast_addon.monthlyKrw;
+    Number(plans.personal_dcc?.monthlyKrw) ||
+    Number(plans.dcc_addon?.monthlyKrw) ||
+    Number(plans.soho_broadcast_addon?.monthlyKrw) ||
+    DCC_MONTHLY_KRW;
   const officialKrw = cfg.plans.b2b_full_package.monthlyKrw;
 
   const user = await prisma.user.findUnique({
@@ -72,8 +90,13 @@ export async function resolveMembershipAccess(userId: string): Promise<Membershi
     adminCompApproved ||
     hasB2bLine;
 
+  const hasBasicPlan = isPlanPlusFamilyAmount(BASIC_MONTHLY_KRW, paidAmount);
+  const hasDccPlan = isPlanPlusFamilyAmount(DCC_MONTHLY_KRW, paidAmount);
   const hasPrimarySoho =
+    hasBasicPlan ||
+    hasDccPlan ||
     paidAmount === primaryKrw ||
+    paidAmount === dccKrw ||
     paidAmount === primaryKrw + dccKrw ||
     paidAmount === 3300 ||
     Boolean(sub?.isPersonalCombo) ||
@@ -84,6 +107,7 @@ export async function resolveMembershipAccess(userId: string): Promise<Membershi
   );
   const hasDccAddon =
     Boolean(sub?.isDccAddon) ||
+    hasDccPlan ||
     paidAmount === dccKrw ||
     paidAmount === primaryKrw + dccKrw ||
     paidAmount === 3300 ||

@@ -9,16 +9,28 @@ function nums() {
 export const PERIOD_EXPIRY_BENEFIT_NOTICE_KO =
   "이용 기간 만료 시 잔여 혜택은 자동 소진됩니다";
 
+/** 기본 개인 유료 */
+export const PRICE_PERSONAL_BASIC_MONTHLY_KRW = 2200;
+/** 개인 DCC 본체 */
 export const PRICE_PERSONAL_DCC_MONTHLY_KRW = 5600;
-/** @deprecated 별칭 — 개인 DCC */
-export const PRICE_PERSONAL_PAID_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
-/** @deprecated DCC는 본체에 포함 */
+/** 기본 개인 유료(2,200) — 결제·표기 기준 */
+export const PRICE_PERSONAL_PAID_MONTHLY_KRW = PRICE_PERSONAL_BASIC_MONTHLY_KRW;
+/** @deprecated 별칭 — DCC 본체와 동일 금액(레거시 DCC 추가 표기) */
 export const PRICE_DCC_ADDON_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
 export const PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW = 700;
 export const MAX_FAMILY_MEMBERS = 6;
 export const PRICE_OFFICIAL_ORG_MONTHLY_KRW = 14100;
 export const PRICE_SPACE_WORLD_MONTHLY_KRW = 28300;
 export const PRICE_PERSONAL_WITH_DCC_MONTHLY_KRW = PRICE_PERSONAL_DCC_MONTHLY_KRW;
+
+export function quoteFamilyAddonKrw(seatCount = 0) {
+  const n = Math.max(0, Math.min(MAX_FAMILY_MEMBERS, Math.floor(Number(seatCount) || 0)));
+  return n * PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW;
+}
+
+export function quotePersonalPlanWithFamilyKrw(baseKrw, seatCount = 0) {
+  return Math.max(0, Math.floor(Number(baseKrw) || 0)) + quoteFamilyAddonKrw(seatCount);
+}
 
 export const REFERRAL_HELP_TOOLTIP_KO =
   "추천인 입력 시 추후 업데이트 콘텐츠 관련 부분 혜택 제공";
@@ -82,7 +94,7 @@ export const REFERRAL_PROGRAM_NOTICES = [REFERRAL_HELP_TOOLTIP_KO, REFERRAL_SPON
 export const ENTERPRISE_REFERRAL_POLICY_NOTE =
   "추천인 입력은 선택이며 요금에 영향을 주지 않습니다. 지자체·복지기관 무상 지원은 관리자 승인 시 0원입니다.";
 
-export const PAID_MEMBERSHIP_SUBLINE = `월 ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원(개인 DCC) · 가족보호 +${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원/인 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
+export const PAID_MEMBERSHIP_SUBLINE = `기본 ${PRICE_PERSONAL_BASIC_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 개인 DCC ${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 가족보호 +${PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원/인 · ${PERIOD_EXPIRY_BENEFIT_NOTICE_KO}`;
 
 export const B2B_REP_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 export const B2B_STAFF_LIST_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;

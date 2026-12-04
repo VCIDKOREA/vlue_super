@@ -11,7 +11,7 @@ import {
 } from "@vlue/shared";
 
 /**
- * 멤버십 checkout 금액 가드 — 개인 DCC 5,600 / 가족 700×N / 공식 14,100 / SPACE 28,300
+ * 멤버십 checkout 금액 가드 — 기본 2,200 / 개인 DCC 5,600 / 가족 700×N / 공식 14,100 / SPACE 28,300
  */
 export async function assertMembershipCheckoutAmountKrw(
   userId: string,
@@ -31,7 +31,7 @@ export async function assertMembershipCheckoutAmountKrw(
     ) {
       const access = await resolveMembershipAccessSafe(userId);
       if (!access.hasPrimarySoho && !access.hasDccAddon && !access.isOfficialOrg) {
-        throw new Error("가족보호 옵션은 개인 DCC(월 5,600원) 구독자만 추가할 수 있습니다.");
+        throw new Error("가족보호 옵션은 기본(월 2,200원) 또는 개인 DCC(월 5,600원) 이용 중일 때 추가할 수 있습니다.");
       }
     }
     return {

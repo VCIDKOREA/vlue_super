@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Lock, Shield, HelpCircle } from "lucide-react";
+import { Check, Lock, Shield, HelpCircle, Minus, Plus } from "lucide-react";
 import { VlueBrandMark } from "../../../components/VlueBrandLogo.jsx";
 import {
+  MAX_FAMILY_MEMBERS,
+  PRICE_PERSONAL_BASIC_MONTHLY_KRW,
   PRICE_PERSONAL_DCC_MONTHLY_KRW,
   PRICE_OFFICIAL_ORG_MONTHLY_KRW,
   PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW,
   PERIOD_EXPIRY_BENEFIT_NOTICE_KO,
-  REFERRAL_HELP_TOOLTIP_KO
+  REFERRAL_HELP_TOOLTIP_KO,
+  quoteFamilyAddonKrw,
+  quotePersonalPlanWithFamilyKrw
 } from "../../../lib/membershipBm.js";
 import { openPaymentGateway } from "../../../lib/membershipPgCheckout.js";
 import { canShowInAppPaymentUi } from "../../../lib/playStorePolicy.js";
@@ -15,8 +19,9 @@ import {
   fetchMembershipAccess,
   clearMembershipAccessCache
 } from "../../../lib/membershipAccessGuard.js";
+import { fetchFamilyProtection } from "../../../lib/familyProtectionApi.js";
 
-export type CheckoutPlanId = "paid" | "dcc_addon" | "b2b";
+export type CheckoutPlanId = "basic" | "paid" | "b2b";
 
 type Props = {
   user?: { email?: string; loginId?: string } | null;
@@ -35,21 +40,10 @@ type AccessSnap = {
 };
 
 const CHECKOUT_PLAN_KEY = "vlue_checkout_plan";
+const CHECKOUT_FAMILY_KEY = "vlue_checkout_family_seats";
 
 function normalizePlanId(raw?: string | null): CheckoutPlanId {
   const id = String(raw || "").trim().toLowerCase();
-  if (
-    id === "dcc_addon" ||
-    id === "dcc" ||
-    id === "extension_line" ||
-    id === "extension" ||
-    id === "line" ||
-    id === "personal_dcc" ||
-    id === "family_addon"
-  ) {
-    /* 레거시 DCC 추가·가족 옵션 진입 → 개인 DCC 본체로 */
-    return "paid";
-  }
   if (
     id === "b2b" ||
     id === "business" ||
@@ -60,6 +54,24 @@ function normalizePlanId(raw?: string | null): CheckoutPlanId {
   ) {
     return "b2b";
   }
+  if (
+    id === "basic" ||
+    id === "personal_basic" ||
+    id === "personal_paid" ||
+    id === "soho" ||
+    id === "2200"
+  ) {
+    return "basic";
+  }
+  if (
+    id === "paid" ||
+    id === "personal_dcc" ||
+    id === "dcc" ||
+    id === "dcc_addon" ||
+    id === "5600"
+  ) {
+    return "paid";
+  }
   return "paid";
 }
 
@@ -68,6 +80,15 @@ function readStoredPlan(): CheckoutPlanId {
     return normalizePlanId(sessionStorage.getItem(CHECKOUT_PLAN_KEY));
   } catch {
     return "paid";
+  }
+}
+
+function readStoredFamilySeats(): number {
+  try {
+    const n = Number(sessionStorage.getItem(CHECKOUT_FAMILY_KEY) || 0);
+    return Math.max(0, Math.min(MAX_FAMILY_MEMBERS, Math.floor(n) || 0));
+  } catch {
+    return 0;
   }
 }
 
@@ -81,9 +102,61 @@ export function persistCheckoutPlan(planId: string) {
   return id;
 }
 
+function FamilyStepper({
+  value,
+  onChange,
+  min = 0,
+  max = MAX_FAMILY_MEMBERS,
+  label = "가족보호 인원"
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  min?: number;
+  max?: number;
+  label?: string;
+}) {
+  const seats = Math.max(min, Math.min(max, Number(value) || 0));
+  return (
+    <div className="rounded-xl border border-violet-200 bg-violet-50/70 px-3 py-3">
+      <p className="text-[11px] font-black text-violet-900">{label}</p>
+      <div className="mt-2 flex items-center justify-center gap-3">
+        <button
+          type="button"
+          aria-label="인원 감소"
+          disabled={seats <= min}
+          onClick={() => onChange(Math.max(min, seats - 1))}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-200 bg-white disabled:opacity-40"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+        <div className="min-w-[3.25rem] text-center">
+          <p className="text-xl font-black tabular-nums text-slate-900">{seats}</p>
+          <p className="text-[10px] font-bold text-violet-700">명</p>
+        </div>
+        <button
+          type="button"
+          aria-label="인원 증가"
+          disabled={seats >= max}
+          onClick={() => onChange(Math.min(max, seats + 1))}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-200 bg-white disabled:opacity-40"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+      <p className="mt-1.5 text-center text-[11px] font-semibold text-violet-800">
+        +{quoteFamilyAddonKrw(seats).toLocaleString("ko-KR")}원
+        <span className="font-medium text-violet-600">
+          {" "}
+          (인당 {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원)
+        </span>
+      </p>
+    </div>
+  );
+}
+
 /**
  * 장바구니형 멤버십 체크아웃
- * — 개인 DCC 5,600 · 가족보호 인당 700 · 공식계정 14,100/0 · 월간만
+ * — 기본 2,200 · 개인 DCC 5,600 · 가족 인당 700 · 공식 14,100 · 월간만
  */
 export default function MembershipCheckoutPage({
   user,
@@ -91,9 +164,9 @@ export default function MembershipCheckoutPage({
   onNavigate,
   initialPlanId
 }: Props) {
-  const [cartPersonal, setCartPersonal] = useState(true);
-  const [cartDcc, setCartDcc] = useState(false);
-  const [cartOfficial, setCartOfficial] = useState(false);
+  const [plan, setPlan] = useState<CheckoutPlanId>("paid");
+  const [familySeats, setFamilySeats] = useState(0);
+  const [addFamilySeats, setAddFamilySeats] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [referralInput, setReferralInput] = useState("");
@@ -103,6 +176,7 @@ export default function MembershipCheckoutPage({
   const [helpOpen, setHelpOpen] = useState(false);
   const [access, setAccess] = useState<AccessSnap | null>(null);
   const [accessLoading, setAccessLoading] = useState(false);
+  const [activeFamilySlots, setActiveFamilySlots] = useState(0);
   const playGuard = !canShowInAppPaymentUi();
 
   const personalActive = Boolean(access?.hasPrimarySoho);
@@ -111,36 +185,59 @@ export default function MembershipCheckoutPage({
     access?.isOfficialOrg || access?.hasB2bLine || access?.adminCompApproved
   );
   const adminComp = Boolean(access?.adminCompApproved);
+  const isActiveMember = personalActive || officialActive;
 
-  /** 초기 진입 플랜 → 장바구니 기본 선택 */
+  const activePlanLabel = officialActive
+    ? "공식계정"
+    : dccActive
+      ? "개인 DCC"
+      : personalActive
+        ? "기본"
+        : "";
+  const activePlanKrw = officialActive
+    ? PRICE_OFFICIAL_ORG_MONTHLY_KRW
+    : dccActive
+      ? PRICE_PERSONAL_DCC_MONTHLY_KRW
+      : personalActive
+        ? PRICE_PERSONAL_BASIC_MONTHLY_KRW
+        : 0;
+
   useEffect(() => {
     const seed = normalizePlanId(initialPlanId || readStoredPlan());
     persistCheckoutPlan(seed);
-    if (seed === "b2b") {
-      setCartOfficial(true);
-      setCartPersonal(false);
-      setCartDcc(false);
-    } else {
-      setCartOfficial(false);
-      setCartPersonal(true);
-      setCartDcc(false);
-    }
+    setPlan(seed);
+    setFamilySeats(readStoredFamilySeats());
   }, [initialPlanId]);
 
   useEffect(() => {
     if (!user) {
       setAccess(null);
+      setActiveFamilySlots(0);
       return;
     }
     let cancelled = false;
     setAccessLoading(true);
     clearMembershipAccessCache();
-    fetchMembershipAccess({ force: true })
-      .then((snap) => {
-        if (!cancelled) setAccess(snap || null);
+    Promise.all([
+      fetchMembershipAccess({ force: true }),
+      fetchFamilyProtection().catch(() => null)
+    ])
+      .then(([snap, fp]) => {
+        if (cancelled) return;
+        setAccess(snap || null);
+        const slots = fp?.memberSlots || fp?.slots || {};
+        const active = Math.max(
+          0,
+          Number(slots.activeFamilySlots ?? slots.activeFamilySeatCount ?? 0) || 0
+        );
+        const wards = Math.max(0, Number(slots.wardCount ?? 0) || 0);
+        setActiveFamilySlots(Math.max(active, wards));
       })
       .catch(() => {
-        if (!cancelled) setAccess(null);
+        if (!cancelled) {
+          setAccess(null);
+          setActiveFamilySlots(0);
+        }
       })
       .finally(() => {
         if (!cancelled) setAccessLoading(false);
@@ -150,41 +247,62 @@ export default function MembershipCheckoutPage({
     };
   }, [user]);
 
-  /** 이용중이면 해당 카트 항목은 선택 해제·비활성 */
-  useEffect(() => {
-    if (personalActive) setCartPersonal(false);
-    if (dccActive) setCartDcc(false);
-    if (officialActive) setCartOfficial(false);
-  }, [personalActive, dccActive, officialActive]);
+  const remainingFamilyCapacity = Math.max(0, MAX_FAMILY_MEMBERS - activeFamilySlots);
 
-  /** 가족 옵션은 가족보호 화면에서 결제 — 체크아웃은 개인 DCC / 공식계정만 */
+  const baseKrw = useMemo(() => {
+    if (plan === "b2b") return adminComp ? 0 : PRICE_OFFICIAL_ORG_MONTHLY_KRW;
+    if (plan === "basic") return PRICE_PERSONAL_BASIC_MONTHLY_KRW;
+    return PRICE_PERSONAL_DCC_MONTHLY_KRW;
+  }, [plan, adminComp]);
 
   const payAmount = useMemo(() => {
-    if (cartOfficial) {
-      if (adminComp) return 0;
-      return PRICE_OFFICIAL_ORG_MONTHLY_KRW;
+    if (isActiveMember && !officialActive && personalActive) {
+      return quoteFamilyAddonKrw(addFamilySeats);
     }
-    if (cartPersonal) return PRICE_PERSONAL_DCC_MONTHLY_KRW;
-    return 0;
-  }, [cartOfficial, adminComp, cartPersonal]);
+    if (plan === "b2b") return baseKrw;
+    return quotePersonalPlanWithFamilyKrw(baseKrw, familySeats);
+  }, [
+    isActiveMember,
+    officialActive,
+    personalActive,
+    addFamilySeats,
+    plan,
+    baseKrw,
+    familySeats
+  ]);
 
   const productKind = useMemo(() => {
-    if (cartOfficial) return "official_org";
-    return "personal_dcc";
-  }, [cartOfficial]);
+    if (isActiveMember && personalActive && !officialActive) return "family_addon";
+    if (plan === "b2b") return "official_org";
+    if (plan === "basic") {
+      return familySeats > 0 ? "personal_basic_with_family" : "personal_basic";
+    }
+    return familySeats > 0 ? "personal_dcc_with_family" : "personal_dcc";
+  }, [isActiveMember, personalActive, officialActive, plan, familySeats]);
 
-  const allowsReferral = cartOfficial || cartPersonal;
+  const allowsReferral = !isActiveMember && (plan === "b2b" || plan === "basic" || plan === "paid");
 
   const selectionError = useMemo(() => {
     if (accessLoading) return "";
-    if (cartOfficial && cartPersonal) {
-      return "공식계정은 개인 DCC와 별도 구독입니다. 한 번에 하나만 결제해 주세요.";
+    if (isActiveMember && personalActive && !officialActive) {
+      if (remainingFamilyCapacity <= 0) {
+        return `가족보호 대상자는 최대 ${MAX_FAMILY_MEMBERS}명까지입니다.`;
+      }
+      if (addFamilySeats < 1) return "추가할 가족 인원을 1명 이상 선택해 주세요.";
+      return "";
     }
-    if (!cartOfficial && !cartPersonal) {
-      return "결제할 상품을 장바구니에서 선택해 주세요.";
+    if (isActiveMember && officialActive) {
+      return "공식계정 이용 중입니다. 개인 플랜·가족 옵션은 개인 계정에서 이용해 주세요.";
     }
     return "";
-  }, [accessLoading, cartOfficial, cartPersonal]);
+  }, [
+    accessLoading,
+    isActiveMember,
+    personalActive,
+    officialActive,
+    remainingFamilyCapacity,
+    addFamilySeats
+  ]);
 
   const applyReferral = useCallback(async () => {
     if (!allowsReferral) return;
@@ -237,19 +355,38 @@ export default function MembershipCheckoutPage({
       setError(selectionError);
       return;
     }
-    if (cartOfficial && adminComp && payAmount === 0) {
+    if (plan === "b2b" && adminComp && payAmount === 0) {
       setError("관리자 무상 지원 계정입니다. 별도 결제 없이 권한이 유지됩니다.");
+      return;
+    }
+    if (payAmount < 1) {
+      setError("결제 금액이 없습니다.");
       return;
     }
     setBusy(true);
     try {
-      persistCheckoutPlan(cartOfficial ? "b2b" : "paid");
+      const seatsToCharge =
+        isActiveMember && personalActive ? addFamilySeats : familySeats;
+      try {
+        sessionStorage.setItem(CHECKOUT_FAMILY_KEY, String(seatsToCharge));
+        if (productKind === "family_addon") {
+          sessionStorage.setItem("vlue_v2_pay_family_seats", JSON.stringify({
+            kind: "family_addon",
+            seatCount: seatsToCharge,
+            drafts: [],
+            amount: payAmount
+          }));
+        }
+      } catch {
+        /* ignore */
+      }
+      persistCheckoutPlan(plan);
       await openPaymentGateway({
-        tier: cartOfficial ? "b2b" : "paid",
+        tier: plan === "b2b" ? "b2b" : "paid",
         kind: productKind,
         amount: payAmount,
         billingCycle: "monthly",
-        withDccAddon: !cartOfficial,
+        withDccAddon: plan === "paid" || plan === "b2b",
         referralCode:
           allowsReferral && referralApplied && referralInput.trim()
             ? referralInput.trim()
@@ -265,9 +402,13 @@ export default function MembershipCheckoutPage({
     user,
     onLoginClick,
     selectionError,
-    cartOfficial,
+    plan,
     adminComp,
     payAmount,
+    isActiveMember,
+    personalActive,
+    addFamilySeats,
+    familySeats,
     productKind,
     allowsReferral,
     referralApplied,
@@ -278,60 +419,110 @@ export default function MembershipCheckoutPage({
     busy ||
     playGuard ||
     Boolean(selectionError) ||
-    (cartOfficial && adminComp) ||
-    payAmount < 0;
+    (plan === "b2b" && adminComp) ||
+    payAmount < 1;
 
-  const CartRow = ({
-    title,
-    priceLabel,
-    blurb,
-    checked,
-    disabled,
-    inUse,
-    onChange,
-    accent
-  }: {
-    title: string;
-    priceLabel: string;
-    blurb: string;
-    checked: boolean;
-    disabled?: boolean;
-    inUse?: boolean;
-    onChange: (next: boolean) => void;
-    accent: string;
-  }) => (
-    <label
-      className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 transition ${
-        inUse
-          ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-80"
-          : checked
-            ? accent
-            : "cursor-pointer border-slate-200 bg-white hover:border-slate-300"
-      } ${disabled && !inUse ? "cursor-not-allowed opacity-55" : ""}`}
-    >
-      <input
-        type="checkbox"
-        checked={inUse ? true : checked}
-        disabled={Boolean(disabled || inUse)}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[14px] font-bold text-slate-900">{title}</span>
-          {inUse ? (
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-black text-white">
-              이용중
-            </span>
-          ) : null}
-          <span className="ml-auto text-[13px] font-black tabular-nums text-slate-900">
-            {priceLabel}
-          </span>
-        </span>
-        <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">{blurb}</span>
-      </span>
-    </label>
-  );
+  /** 이용중 — 가족 추가 결제 화면 */
+  if (user && isActiveMember && personalActive && !officialActive) {
+    return (
+      <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50/40 text-slate-900">
+        <div className="relative overflow-hidden border-b border-slate-200/80 bg-white">
+          <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-24 text-center sm:px-6">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-800">
+              <VlueBrandMark size={14} />
+              현재 사용 중
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
+              이용권 · 가족 인원 추가
+            </h1>
+            <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-slate-600">
+              이미 이용 중인 플랜입니다. 가족보호 인원을 추가하면 인당{" "}
+              {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원이 즉시
+              결제됩니다.
+            </p>
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 space-y-4">
+          <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-sm sm:p-6">
+            <p className="text-[11px] font-black uppercase tracking-wide text-emerald-800">
+              현재 이용 플랜
+            </p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-xl font-black text-slate-900">{activePlanLabel}</p>
+                <p className="text-[13px] font-semibold text-slate-600">
+                  월 {activePlanKrw.toLocaleString("ko-KR")}원 · 1개월 이용권
+                </p>
+              </div>
+              <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-black text-white">
+                사용 중
+              </span>
+            </div>
+            <p className="mt-3 text-[13px] font-semibold text-slate-700">
+              기존 가족보호 인원{" "}
+              <strong className="tabular-nums">{activeFamilySlots}</strong>명 / 최대{" "}
+              {MAX_FAMILY_MEMBERS}명
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-[13px] font-black uppercase tracking-wide text-slate-500">
+              추가 인원 선택
+            </h2>
+            <div className="mt-3">
+              <FamilyStepper
+                value={addFamilySeats}
+                min={1}
+                max={Math.max(1, remainingFamilyCapacity)}
+                onChange={setAddFamilySeats}
+                label="추가할 가족 인원"
+              />
+            </div>
+            {remainingFamilyCapacity <= 0 ? (
+              <p className="mt-3 text-[12px] font-semibold text-rose-600">
+                이미 최대 인원({MAX_FAMILY_MEMBERS}명)까지 등록되어 있습니다.
+              </p>
+            ) : null}
+            {selectionError ? (
+              <p className="mt-3 text-[12px] font-semibold text-rose-600">{selectionError}</p>
+            ) : null}
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+              <div>
+                <p className="text-[12px] font-bold text-slate-500">추가 결제 금액</p>
+                <p className="text-xl font-black tabular-nums text-slate-900">
+                  {payAmount.toLocaleString("ko-KR")}원
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={payDisabled}
+                onClick={() => void startPay()}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-[14px] font-extrabold text-white shadow-md disabled:opacity-45"
+              >
+                <Lock className="h-4 w-4" />
+                {busy ? "결제창 여는 중…" : "추가 인원 결제"}
+              </button>
+            </div>
+            {error ? <p className="mt-3 text-[12px] font-bold text-rose-600">{error}</p> : null}
+            <p className="mt-3 text-[11px] font-semibold leading-relaxed text-slate-500">
+              {PERIOD_EXPIRY_BENEFIT_NOTICE_KO}
+            </p>
+            {onNavigate ? (
+              <button
+                type="button"
+                className="mt-4 text-[12px] font-semibold text-primary-600 underline"
+                onClick={() => onNavigate("family")}
+              >
+                가족보호 관리로 이동
+              </button>
+            ) : null}
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50/40 text-slate-900">
@@ -355,10 +546,11 @@ export default function MembershipCheckoutPage({
             멤버십 장바구니 · 월간 결제
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-slate-600">
-            웹 PG(PortOne/KCP) 월 정기결제만 지원합니다. 연간·일할 계산은 없습니다.
-            개인 DCC에 디지털 신원·가족보호 관리자 권한이 포함되며, 대상자 옵션(인당{" "}
-            {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원)은 가족보호 화면에서
-            추가합니다.
+            기본 {PRICE_PERSONAL_BASIC_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 개인 DCC{" "}
+            {PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 가족보호 인당{" "}
+            {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원 · 공식계정{" "}
+            {PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원. 웹 PG 월 정기결제만
+            지원합니다.
           </p>
         </div>
       </div>
@@ -366,69 +558,105 @@ export default function MembershipCheckoutPage({
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-[13px] font-black uppercase tracking-wide text-slate-500">
-            장바구니 선택
+            플랜 선택
           </h2>
           <div className="mt-3 space-y-2.5">
-            <CartRow
-              title="개인 DCC"
-              priceLabel={`${PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원/월`}
-              blurb="디지털 신원(DCC) · 가족보호 관리자 포함 · 쇼케이스/BGM 광고 없음 (VAT 포함)"
-              checked={cartPersonal}
-              inUse={personalActive}
-              disabled={cartOfficial}
-              accent="border-primary-300 bg-primary-50/80 ring-1 ring-primary-200"
-              onChange={(next) => {
-                setCartPersonal(next);
-                setCartOfficial(false);
-                setCartDcc(false);
-                setError("");
-              }}
-            />
-            <CartRow
-              title="공식계정"
-              priceLabel={
-                adminComp
-                  ? "0원/월"
-                  : `${PRICE_OFFICIAL_ORG_MONTHLY_KRW.toLocaleString("ko-KR")}원/월`
-              }
-              blurb={
-                adminComp
-                  ? "관리자 무상 지원 적용 · 개인 계정과 별도 구독"
-                  : "기관·기업·단체·사업자 · DCC·관리페이지 포함 · 개인과 별도 결제 (VAT 포함)"
-              }
-              checked={cartOfficial}
-              inUse={officialActive}
-              disabled={cartPersonal}
-              accent="border-amber-300 bg-amber-50/80 ring-1 ring-amber-200"
-              onChange={(next) => {
-                setCartOfficial(next);
-                if (next) {
-                  setCartPersonal(false);
-                  setCartDcc(false);
+            {(
+              [
+                {
+                  id: "basic" as const,
+                  title: "기본",
+                  price: PRICE_PERSONAL_BASIC_MONTHLY_KRW,
+                  blurb: "기본·보호 · 쇼케이스/BGM 광고 없음 · 가족보호 옵션 선택 가능",
+                  accent: "border-sky-300 bg-sky-50/80 ring-1 ring-sky-200"
+                },
+                {
+                  id: "paid" as const,
+                  title: "개인 DCC",
+                  price: PRICE_PERSONAL_DCC_MONTHLY_KRW,
+                  blurb: "디지털 신원(DCC) · 가족보호 관리자 포함 · 가족보호 옵션 선택 가능",
+                  accent: "border-primary-300 bg-primary-50/80 ring-1 ring-primary-200"
+                },
+                {
+                  id: "b2b" as const,
+                  title: "공식계정",
+                  price: adminComp ? 0 : PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+                  blurb: adminComp
+                    ? "관리자 무상 지원 적용 · 개인 계정과 별도 구독"
+                    : "기관·기업·단체·사업자 · DCC·관리페이지 포함",
+                  accent: "border-amber-300 bg-amber-50/80 ring-1 ring-amber-200"
                 }
-                setError("");
-              }}
-            />
+              ] as const
+            ).map((row) => {
+              const checked = plan === row.id;
+              const inUse =
+                (row.id === "basic" && personalActive && !dccActive) ||
+                (row.id === "paid" && dccActive) ||
+                (row.id === "b2b" && officialActive);
+              return (
+                <label
+                  key={row.id}
+                  className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 transition ${
+                    inUse
+                      ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-80"
+                      : checked
+                        ? row.accent
+                        : "cursor-pointer border-slate-200 bg-white hover:border-slate-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="checkout-plan"
+                    checked={checked}
+                    disabled={Boolean(inUse)}
+                    onChange={() => {
+                      setPlan(row.id);
+                      persistCheckoutPlan(row.id);
+                      setError("");
+                    }}
+                    className="mt-1 h-4 w-4 shrink-0 border-slate-300"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-[14px] font-bold text-slate-900">{row.title}</span>
+                      {inUse ? (
+                        <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-black text-white">
+                          이용중
+                        </span>
+                      ) : null}
+                      <span className="ml-auto text-[13px] font-black tabular-nums text-slate-900">
+                        {row.price.toLocaleString("ko-KR")}원/월
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">
+                      {row.blurb}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
 
-          {adminComp && cartOfficial ? (
-            <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800">
-              관리자 무상 지원 0원
-            </p>
+          {plan === "basic" || plan === "paid" ? (
+            <div className="mt-4">
+              <FamilyStepper
+                value={familySeats}
+                onChange={(n) => {
+                  setFamilySeats(n);
+                  try {
+                    sessionStorage.setItem(CHECKOUT_FAMILY_KEY, String(n));
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+                label="가족보호 옵션 (선택)"
+              />
+            </div>
           ) : null}
 
-          {personalActive ? (
-            <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-[12px] font-semibold leading-relaxed text-violet-950">
-              가족 대상자 추가(인당 월{" "}
-              {PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW.toLocaleString("ko-KR")}원)는{" "}
-              <button
-                type="button"
-                className="font-black underline"
-                onClick={() => onNavigate?.("family")}
-              >
-                가족보호
-              </button>{" "}
-              화면에서 결제·등록합니다.
+          {adminComp && plan === "b2b" ? (
+            <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800">
+              관리자 무상 지원 0원
             </p>
           ) : null}
 
@@ -525,13 +753,26 @@ export default function MembershipCheckoutPage({
                   <span className="ml-1 text-sm font-semibold text-slate-500">/월</span>
                 </p>
                 <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
-                  {cartPersonal && !personalActive ? (
+                  {plan === "basic" ? (
+                    <li className="flex gap-1.5">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600" />
+                      기본 {PRICE_PERSONAL_BASIC_MONTHLY_KRW.toLocaleString("ko-KR")}원
+                    </li>
+                  ) : null}
+                  {plan === "paid" ? (
                     <li className="flex gap-1.5">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
                       개인 DCC {PRICE_PERSONAL_DCC_MONTHLY_KRW.toLocaleString("ko-KR")}원
                     </li>
                   ) : null}
-                  {cartOfficial && !officialActive ? (
+                  {familySeats > 0 && (plan === "basic" || plan === "paid") ? (
+                    <li className="flex gap-1.5">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600" />
+                      가족보호 {familySeats}명 ·{" "}
+                      {quoteFamilyAddonKrw(familySeats).toLocaleString("ko-KR")}원
+                    </li>
+                  ) : null}
+                  {plan === "b2b" ? (
                     <li className="flex gap-1.5">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                       공식계정{" "}
@@ -551,7 +792,7 @@ export default function MembershipCheckoutPage({
                 <Lock className="h-4 w-4" />
                 {busy
                   ? "결제창 여는 중…"
-                  : cartOfficial && adminComp
+                  : plan === "b2b" && adminComp
                     ? "무상 지원 적용 중"
                     : user
                       ? "월간 정기결제 계속하기"

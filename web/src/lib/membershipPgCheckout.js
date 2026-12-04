@@ -1,13 +1,68 @@
 /**
  * 멤버십 구독 결제 — 포트원 V2(KPN/KCP) 결제창.
- * 정식 출시: 월간만. 금액 — 5,600 / 700×N / 14,100 / 28,300.
+ * 정식 출시: 월간만. 금액 — 2,200 / 5,600 / 700×N / 합산 / 14,100 / 28,300.
  */
 import { defaultPortoneV2RedirectUrl, requestPortoneV2Payment } from "./portoneV2Payment.js";
 import { getPortoneV2ChannelKey, getPortoneV2StoreId } from "./portoneV2Env.js";
 import { resolveAuthValidityPeriod, writeMembershipBillingMeta } from "./authValidityPeriod.js";
 import { clearPendingPayment } from "./postSignupPayment.js";
+import {
+  MAX_FAMILY_MEMBERS,
+  PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW,
+  PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+  PRICE_PERSONAL_BASIC_MONTHLY_KRW,
+  PRICE_PERSONAL_DCC_MONTHLY_KRW,
+  PRICE_SPACE_WORLD_MONTHLY_KRW,
+  quoteFamilyAddonKrw,
+  quotePersonalPlanWithFamilyKrw
+} from "./membershipBm.js";
 
 const PENDING_KEY = "vlue_v2_pay_membership";
+
+function buildAllowedMembershipAmounts() {
+  const amounts = new Set([
+    0,
+    PRICE_PERSONAL_BASIC_MONTHLY_KRW,
+    PRICE_PERSONAL_DCC_MONTHLY_KRW,
+    PRICE_OFFICIAL_ORG_MONTHLY_KRW,
+    PRICE_SPACE_WORLD_MONTHLY_KRW
+  ]);
+  for (let n = 1; n <= MAX_FAMILY_MEMBERS; n += 1) {
+    amounts.add(quoteFamilyAddonKrw(n));
+    amounts.add(quotePersonalPlanWithFamilyKrw(PRICE_PERSONAL_BASIC_MONTHLY_KRW, n));
+    amounts.add(quotePersonalPlanWithFamilyKrw(PRICE_PERSONAL_DCC_MONTHLY_KRW, n));
+  }
+  return amounts;
+}
+
+function inferProductKindFromAmount(amountKrw, fallbackKind) {
+  if (amountKrw === PRICE_SPACE_WORLD_MONTHLY_KRW) return "space_world";
+  if (amountKrw === PRICE_OFFICIAL_ORG_MONTHLY_KRW) return "official_org";
+  if (amountKrw === PRICE_PERSONAL_BASIC_MONTHLY_KRW) return "personal_basic";
+  if (amountKrw === PRICE_PERSONAL_DCC_MONTHLY_KRW) return "personal_dcc";
+  if (
+    amountKrw > 0 &&
+    amountKrw % PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW === 0 &&
+    amountKrw <= quoteFamilyAddonKrw(MAX_FAMILY_MEMBERS)
+  ) {
+    return "family_addon";
+  }
+  if (
+    amountKrw > PRICE_PERSONAL_BASIC_MONTHLY_KRW &&
+    (amountKrw - PRICE_PERSONAL_BASIC_MONTHLY_KRW) % PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW === 0 &&
+    amountKrw <= quotePersonalPlanWithFamilyKrw(PRICE_PERSONAL_BASIC_MONTHLY_KRW, MAX_FAMILY_MEMBERS)
+  ) {
+    return "personal_basic_with_family";
+  }
+  if (
+    amountKrw > PRICE_PERSONAL_DCC_MONTHLY_KRW &&
+    (amountKrw - PRICE_PERSONAL_DCC_MONTHLY_KRW) % PRICE_FAMILY_ADDON_PER_MEMBER_MONTHLY_KRW === 0 &&
+    amountKrw <= quotePersonalPlanWithFamilyKrw(PRICE_PERSONAL_DCC_MONTHLY_KRW, MAX_FAMILY_MEMBERS)
+  ) {
+    return "personal_dcc_with_family";
+  }
+  return String(fallbackKind || "personal_dcc").toLowerCase();
+}
 
 /**
  * @param {object} [opts]
@@ -28,6 +83,9 @@ export function membershipOrderName(opts = {}) {
       return `VLUE 가족보호 옵션 (${cycleLabel})`;
     case "space_world":
       return `VLUE SPACE WORLD 입점 (${cycleLabel})`;
+    case "personal_basic":
+    case "personal_basic_with_family":
+      return `VLUE 기본 (${cycleLabel})`;
     case "personal_dcc":
     case "personal_dcc_with_family":
     case "dcc_addon":
@@ -63,11 +121,7 @@ export async function openPaymentGateway({
   }
 
   const amountKrw = Math.max(0, Math.floor(Number(amount) || 0));
-  const allowed = new Set([
-    5600, 14100, 28300, 0,
-    700, 1400, 2100, 2800, 3500, 4200,
-    6300, 7000, 7700, 8400, 9100, 9800
-  ]);
+  const allowed = buildAllowedMembershipAmounts();
   if (!allowed.has(amountKrw)) {
     throw new Error(`허용되지 않은 결제 금액입니다: ${amountKrw.toLocaleString("ko-KR")}원`);
   }
@@ -75,17 +129,30 @@ export async function openPaymentGateway({
     throw new Error("결제 금액이 0원입니다. 무상 지원 계정은 별도 결제가 필요 없습니다.");
   }
 
-  let productKind = String(kind || tier || "personal_dcc").toLowerCase();
-  if (amountKrw === 28300) productKind = "space_world";
-  else if (amountKrw === 5600) productKind = "personal_dcc";
-  else if (amountKrw > 0 && amountKrw % 700 === 0 && amountKrw <= 4200) productKind = "family_addon";
-  else if (amountKrw >= 6300 && amountKrw <= 9800 && (amountKrw - 5600) % 700 === 0)
-    productKind = "personal_dcc_with_family";
-  else if (amountKrw === 14100) productKind = "official_org";
+  const requestedKind = String(kind || tier || "").toLowerCase();
+  const explicitKinds = new Set([
+    "personal_basic",
+    "personal_basic_with_family",
+    "personal_dcc",
+    "personal_dcc_with_family",
+    "family_addon",
+    "official_org",
+    "space_world",
+    "b2b",
+    "b2b_admin"
+  ]);
+  let productKind = explicitKinds.has(requestedKind)
+    ? requestedKind === "b2b" || requestedKind === "b2b_admin"
+      ? "official_org"
+      : requestedKind
+    : inferProductKindFromAmount(amountKrw, "personal_dcc");
+  productKind = inferProductKindFromAmount(amountKrw, productKind);
 
   const includesDcc =
     Boolean(withDccAddon) ||
     productKind === "dcc_addon" ||
+    productKind === "personal_dcc" ||
+    productKind === "personal_dcc_with_family" ||
     productKind === "personal_paid_with_dcc" ||
     productKind === "official_org";
 
