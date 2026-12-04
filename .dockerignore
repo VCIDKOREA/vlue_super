@@ -36,12 +36,24 @@ apps/electron/**
 **/build/**
 
 # Exclude build artifacts and secrets from included directories
+# (!web/** 이후에도 다시 제외해야 컨텍스트에 안 실림)
 packages/**/node_modules
+packages/**/node_modules/**
 packages/**/dist
+packages/**/dist/**
 apps/api/node_modules
+apps/api/node_modules/**
 apps/api/dist
+apps/api/dist/**
 web/node_modules
+web/node_modules/**
 web/dist
+web/dist/**
+# PC 설치파일·대용량 다운로드는 웹 이미지에 불필요 (REQUIRE_PC_INSTALLER=0)
+web/public/downloads
+web/public/downloads/**
 **/.env*
 !web/.env.production
 **/*.log
+**/*.map
+web/**/*.map

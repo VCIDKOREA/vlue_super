@@ -22,9 +22,10 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy API to Fly.io
-        run: flyctl deploy --config fly.toml --primary-region nrt --remote-only --yes
+        run: flyctl deploy --config fly.toml --primary-region nrt --ha=false --remote-only --depot=false --yes --build-context-warn-size 0
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        timeout-minutes: 45
 
   deploy-web:
     name: Deploy Web (vlue-web)
@@ -45,6 +46,7 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy Web to Fly.io
-        run: flyctl deploy --config fly.web.toml --primary-region nrt --remote-only --yes
+        run: flyctl deploy --config fly.web.toml --primary-region nrt --ha=false --remote-only --depot=false --yes --build-context-warn-size 0
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        timeout-minutes: 45
