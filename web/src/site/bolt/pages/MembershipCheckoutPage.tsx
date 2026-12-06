@@ -167,6 +167,45 @@ export default function MembershipCheckoutPage({
   const [plan, setPlan] = useState<CheckoutPlanId>("paid");
   const [familySeats, setFamilySeats] = useState(0);
   const [addFamilySeats, setAddFamilySeats] = useState(1);
+  /** 가족보호 대상 전화번호 (인원수에 맞춤) — 결제 후 회원대조/예비회원 초대 */
+  const [familyDrafts, setFamilyDrafts] = useState<Array<{ name: string; phone: string }>>([]);
+  const [draftHints, setDraftHints] = useState<Record<number, string>>({});
+  const syncDraftSlots = useCallback((count: number) => {
+    const n = Math.max(0, Math.min(MAX_FAMILY_MEMBERS, count));
+    setFamilyDrafts((prev) => {
+      const next = prev.slice(0, n);
+      while (next.length < n) next.push({ name: "", phone: "" });
+      return next;
+    });
+  }, []);
+  const updateDraft = useCallback((idx: number, key: "name" | "phone", value: string) => {
+    setFamilyDrafts((prev) => prev.map((s, i) => (i === idx ? { ...s, [key]: value } : s)));
+    setDraftHints((h) => {
+      const copy = { ...h };
+      delete copy[idx];
+      return copy;
+    });
+  }, []);
+  const lookupDraftPhone = useCallback(async (idx: number, phone: string) => {
+    const q = String(phone || "").replace(/\D/g, "");
+    if (q.length < 10) return;
+    try {
+      const { lookupFamilyInviteCandidates } = await import("../../../lib/familyProtectionApi.js");
+      const data = await lookupFamilyInviteCandidates(phone);
+      const hit = Array.isArray(data?.candidates) && data.candidates.length > 0;
+      setDraftHints((h) => ({
+        ...h,
+        [idx]: hit
+          ? `회원 확인 · ${data.candidates[0]?.displayName || data.candidates[0]?.publicHandle || "연결 가능"}`
+          : "비회원 · 결제 후 초대/예비회원으로 저장됩니다"
+      }));
+    } catch {
+      setDraftHints((h) => ({
+        ...h,
+        [idx]: "조회 불가 · 결제 후 초대 흐름으로 진행됩니다"
+      }));
+    }
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [referralInput, setReferralInput] = useState("");
@@ -206,8 +245,10 @@ export default function MembershipCheckoutPage({
     const seed = normalizePlanId(initialPlanId || readStoredPlan());
     persistCheckoutPlan(seed);
     setPlan(seed);
-    setFamilySeats(readStoredFamilySeats());
-  }, [initialPlanId]);
+    const seats = readStoredFamilySeats();
+    setFamilySeats(seats);
+    syncDraftSlots(seats);
+  }, [initialPlanId, syncDraftSlots]);
 
   useEffect(() => {
     if (!user) {
@@ -367,15 +408,27 @@ export default function MembershipCheckoutPage({
     try {
       const seatsToCharge =
         isActiveMember && personalActive ? addFamilySeats : familySeats;
+      const drafts = familyDrafts
+        .slice(0, seatsToCharge)
+        .map((s) => ({ name: String(s.name || "").trim(), phone: String(s.phone || "").trim() }))
+        .filter((s) => s.phone.replace(/\D/g, "").length >= 10);
       try {
         sessionStorage.setItem(CHECKOUT_FAMILY_KEY, String(seatsToCharge));
-        if (productKind === "family_addon") {
-          sessionStorage.setItem("vlue_v2_pay_family_seats", JSON.stringify({
-            kind: "family_addon",
-            seatCount: seatsToCharge,
-            drafts: [],
-            amount: payAmount
-          }));
+        if (seatsToCharge > 0) {
+          sessionStorage.setItem(
+            "vlue_v2_pay_family_seats",
+            JSON.stringify({
+              kind:
+                productKind === "family_addon" || String(productKind).includes("with_family")
+                  ? productKind === "family_addon"
+                    ? "family_addon"
+                    : productKind
+                  : "family_addon",
+              seatCount: seatsToCharge,
+              drafts,
+              amount: quoteFamilyAddonKrw(seatsToCharge)
+            })
+          );
         }
       } catch {
         /* ignore */
@@ -409,6 +462,7 @@ export default function MembershipCheckoutPage({
     personalActive,
     addFamilySeats,
     familySeats,
+    familyDrafts,
     productKind,
     allowsReferral,
     referralApplied,
@@ -475,10 +529,45 @@ export default function MembershipCheckoutPage({
                 value={addFamilySeats}
                 min={1}
                 max={Math.max(1, remainingFamilyCapacity)}
-                onChange={setAddFamilySeats}
+                onChange={(n) => {
+                  setAddFamilySeats(n);
+                  syncDraftSlots(n);
+                }}
                 label="추가할 가족 인원"
               />
             </div>
+            {addFamilySeats > 0 ? (
+              <div className="mt-3 space-y-2 rounded-xl border border-dashed border-violet-300 bg-white/80 p-3">
+                <p className="text-[11px] font-black text-violet-900">
+                  가족보호 대상 전화번호 (인원 {addFamilySeats}명)
+                </p>
+                <p className="text-[10px] font-semibold text-violet-700">
+                  회원은 DB 대조 후 연결 · 비회원은 초대 안내 및 예비회원으로 저장됩니다.
+                </p>
+                {familyDrafts.slice(0, addFamilySeats).map((slot, idx) => (
+                  <div key={`add-draft-${idx}`} className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={slot.name}
+                      onChange={(e) => updateDraft(idx, "name", e.target.value)}
+                      placeholder={`${idx + 1}번 이름 (선택)`}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-semibold outline-none focus:border-violet-400"
+                    />
+                    <input
+                      type="tel"
+                      value={slot.phone}
+                      onChange={(e) => updateDraft(idx, "phone", e.target.value)}
+                      onBlur={() => void lookupDraftPhone(idx, slot.phone)}
+                      placeholder="010-0000-0000"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-semibold outline-none focus:border-violet-400"
+                    />
+                    {draftHints[idx] ? (
+                      <p className="sm:col-span-2 text-[10px] font-bold text-slate-600">{draftHints[idx]}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {remainingFamilyCapacity <= 0 ? (
               <p className="mt-3 text-[12px] font-semibold text-rose-600">
                 이미 최대 인원({MAX_FAMILY_MEMBERS}명)까지 등록되어 있습니다.
@@ -643,6 +732,7 @@ export default function MembershipCheckoutPage({
                 value={familySeats}
                 onChange={(n) => {
                   setFamilySeats(n);
+                  syncDraftSlots(n);
                   try {
                     sessionStorage.setItem(CHECKOUT_FAMILY_KEY, String(n));
                   } catch {
@@ -651,6 +741,38 @@ export default function MembershipCheckoutPage({
                 }}
                 label="가족보호 옵션 (선택)"
               />
+              {familySeats > 0 ? (
+                <div className="mt-3 space-y-2 rounded-xl border border-dashed border-violet-300 bg-white/90 p-3">
+                  <p className="text-[11px] font-black text-violet-900">
+                    가족보호 대상 전화번호 (인원 {familySeats}명)
+                  </p>
+                  <p className="text-[10px] font-semibold text-violet-700">
+                    등록 회원이면 가족보호로 대조·연결하고, 비회원이면 초대 안내와 예비회원 DB에 저장합니다.
+                  </p>
+                  {familyDrafts.slice(0, familySeats).map((slot, idx) => (
+                    <div key={`new-draft-${idx}`} className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={slot.name}
+                        onChange={(e) => updateDraft(idx, "name", e.target.value)}
+                        placeholder={`${idx + 1}번 이름 (선택)`}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-semibold outline-none focus:border-violet-400"
+                      />
+                      <input
+                        type="tel"
+                        value={slot.phone}
+                        onChange={(e) => updateDraft(idx, "phone", e.target.value)}
+                        onBlur={() => void lookupDraftPhone(idx, slot.phone)}
+                        placeholder="010-0000-0000"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-semibold outline-none focus:border-violet-400"
+                      />
+                      {draftHints[idx] ? (
+                        <p className="sm:col-span-2 text-[10px] font-bold text-slate-600">{draftHints[idx]}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

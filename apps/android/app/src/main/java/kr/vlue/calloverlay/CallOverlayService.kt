@@ -230,6 +230,9 @@ class CallOverlayService : Service() {
     private var unregisteredReportRequested: Boolean = false
     /** 발신 중앙 로고 오버레이 창 한 변 (dp) — 전체화면 금지 */
     private val outgoingLogoWindowDp: Int = 156
+    /** 사용자가 드래그한 발신 로고 창 좌표(TOP|START). null이면 중앙. */
+    private var outgoingLogoDragX: Int? = null
+    private var outgoingLogoDragY: Int? = null
     /** BigPush 가장자리 피크 (MiniCase 패리티) — OverlayState 는 BIG_PUSH 유지 */
     private var bigPushPeeking: Boolean = false
     private var overlayModal: Boolean = false
@@ -500,6 +503,8 @@ class CallOverlayService : Service() {
         currentOutgoing = outgoing
         if (outgoing && !answered) {
             outgoingExpandRequestedByUser = false
+            outgoingLogoDragX = null
+            outgoingLogoDragY = null
         }
         dcpPopupOnly = false
         bindDcpRoute(phone, dcpRoute, cardJson)
@@ -4861,17 +4866,17 @@ class CallOverlayService : Service() {
      * - WebView 내부 drag 로직이 창을 이동시켜 중앙 터치 블로킹을 피할 수 있게 한다.
      */
     fun updateOutgoingLogoFrameDelta(dxPx: Int, dyPx: Int) {
-        mainHandler.post {
+        val apply = Runnable {
             if (dismissing ||
                 companion.state != OverlayState.BIG_PUSH ||
                 !currentOutgoing ||
                 outgoingExpandRequestedByUser
             ) {
-                return@post
+                return@Runnable
             }
-            val wm = windowManager ?: return@post
-            val view = rootContainer ?: return@post
-            val params = layoutParams ?: return@post
+            val wm = windowManager ?: return@Runnable
+            val view = rootContainer ?: return@Runnable
+            val params = layoutParams ?: return@Runnable
             val (sw, sh) = screenSizePx()
 
             // Only the outgoing-logo window size should be moved here.
@@ -4894,15 +4899,23 @@ class CallOverlayService : Service() {
             val maxY = sh - keep
             val nextX = (params.x + dxPx).coerceIn(minX, maxX)
             val nextY = (params.y + dyPx).coerceIn(minY, maxY)
-            if (nextX == params.x && nextY == params.y) return@post
+            if (nextX == params.x && nextY == params.y) return@Runnable
             params.x = nextX
             params.y = nextY
+            outgoingLogoDragX = nextX
+            outgoingLogoDragY = nextY
             params.format = PixelFormat.TRANSLUCENT
             applyPassThroughTouchFlags(params)
             try {
                 wm.updateViewLayout(view, params)
+                layoutParams = params
             } catch (_: Exception) {
             }
+        }
+        if (android.os.Looper.myLooper() == mainHandler.looper) {
+            apply.run()
+        } else {
+            mainHandler.post(apply)
         }
     }
 
@@ -5592,9 +5605,20 @@ class CallOverlayService : Service() {
         val size = dp(outgoingLogoWindowDp)
         params.width = size
         params.height = size
-        params.x = 0
-        params.y = 0
-        params.gravity = Gravity.CENTER
+        val dragX = outgoingLogoDragX
+        val dragY = outgoingLogoDragY
+        if (dragX != null && dragY != null) {
+            // Keep user-dragged position — do not snap back to center on sync.
+            val (sw, sh) = screenSizePx()
+            val keep = dp(24)
+            params.gravity = Gravity.TOP or Gravity.START
+            params.x = dragX.coerceIn(keep - size, sw - keep)
+            params.y = dragY.coerceIn(statusBarHeightPx() + dp(8), sh - keep)
+        } else {
+            params.x = 0
+            params.y = 0
+            params.gravity = Gravity.CENTER
+        }
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -5686,6 +5710,8 @@ class CallOverlayService : Service() {
         companion.onCallEnd()
         remoteConnected = false
         outgoingExpandRequestedByUser = false
+        outgoingLogoDragX = null
+        outgoingLogoDragY = null
         unregisteredPopupShown = false
         unregisteredReportRequested = false
         committedAnswerPhase = CallUiPhasePolicy.Phase.BIG_PUSH
@@ -6116,12 +6142,15 @@ class CallOverlayService : Service() {
 
     private fun audioReportsInCall(): Boolean {
         return try {
-            val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return true
+            val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return false
             val mode = audio.mode
             mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
         } catch (_: Exception) {
-            /* 오디오를 못 읽으면 통화 중으로 보고 창을 내리지 않는다. */
-            true
+            /*
+             * 오디오를 못 읽으면 fail-open(true) 하지 않는다.
+             * 예외 시 통화 중으로 간주하면 CallEndWatch 가 영구히 창을 못 내린다.
+             */
+            false
         }
     }
 

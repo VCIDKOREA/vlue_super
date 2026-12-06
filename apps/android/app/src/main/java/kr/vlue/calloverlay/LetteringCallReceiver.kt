@@ -33,6 +33,16 @@ class LetteringCallReceiver : BroadcastReceiver() {
                 )
             }
 
+            /*
+             * IDLE 은 인증/레터링 ON 여부와 무관하게 반드시 정리한다.
+             * (게이트에서 return 하면 빅푸시·미니케이스가 통화 종료 후에도 잔류함)
+             */
+            if (state == TelephonyManager.EXTRA_STATE_IDLE) {
+                LetteringCallCoordinator.onCallEnded(context)
+                lastExtraState = state
+                return
+            }
+
             if (!LetteringAuthGate.canRunCallOverlay(context)) {
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
                     VlueBigPushTrace.skip(1, "auth_gate=${LetteringAuthGate.denyReason(context)}")
@@ -65,10 +75,6 @@ class LetteringCallReceiver : BroadcastReceiver() {
                         return
                     }
                     LetteringCallCoordinator.onRinging(context, number, outgoing = false)
-                    lastExtraState = state
-                }
-                TelephonyManager.EXTRA_STATE_IDLE -> {
-                    LetteringCallCoordinator.onCallEnded(context)
                     lastExtraState = state
                 }
                 TelephonyManager.EXTRA_STATE_OFFHOOK -> {

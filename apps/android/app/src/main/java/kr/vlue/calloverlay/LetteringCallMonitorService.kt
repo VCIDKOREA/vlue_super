@@ -128,6 +128,13 @@ class LetteringCallMonitorService : Service() {
     }
 
     private fun handleState(state: Int) {
+        /* IDLE 정리는 게이트 밖 — 오버레이 잔류 방지 */
+        if (state == TelephonyManager.CALL_STATE_IDLE) {
+            Log.i(TAG, "callState=IDLE prev=$lastState → onCallEnded (ungated)")
+            LetteringCallCoordinator.onCallEnded(this)
+            lastState = state
+            return
+        }
         if (!LetteringAuthGate.canRunCallOverlay(this)) {
             if (state == TelephonyManager.CALL_STATE_RINGING) {
                 VlueBigPushTrace.skip(2, "auth_gate=${LetteringAuthGate.denyReason(this)}")
@@ -182,9 +189,6 @@ class LetteringCallMonitorService : Service() {
                 } else {
                     LetteringCallCoordinator.onRinging(this, null, outgoing = true)
                 }
-            }
-            TelephonyManager.CALL_STATE_IDLE -> {
-                LetteringCallCoordinator.onCallEnded(this)
             }
         }
         lastState = state

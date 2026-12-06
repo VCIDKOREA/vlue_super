@@ -27,6 +27,7 @@ import { fetchPublicHomeLayout } from "../lib/hqAdminApi.js";
 import VLUE_SHIELD_LOGO from "../assets/vlue-shield-logo.svg?url";
 import HomeBizDirectorySearch from "./HomeBizDirectorySearch.jsx";
 import HomeQuickMenu from "./HomeQuickMenu.jsx";
+import SpaceWorldShell from "./spaceWorld/SpaceWorldShell.jsx";
 import CallBigPushPreviewSection from "./CallBigPushPreviewSection.jsx";
 import FriendShowcaseList from "./FriendShowcaseList.jsx";
 import HomeNotificationPanel from "./HomeNotificationPanel.jsx";
@@ -945,6 +946,7 @@ function Home({
       ) : null}
 
       <HomeQuickMenu isDarkMode={isDarkMode} />
+      <SpaceWorldShell />
 
       {/* 추천 스폰서 세로 AD 영역 (최대 6개 좌우 스와이프 캐러셀 & 브랜드 타겟팅) */}
       <SponsorAdSwiper className="mt-1" />

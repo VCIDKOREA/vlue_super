@@ -67,7 +67,23 @@ export default defineConfig(({ mode }) => {
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
     /** Electron 패키징 시 file:// 프로토콜 상대 경로 로딩 */
     base: process.env.VITE_ELECTRON_PACK === "1" ? "./" : "/",
-    plugins: [react(), writeFirebaseWebConfigPlugin()],
+    plugins: [
+      react(),
+      writeFirebaseWebConfigPlugin(),
+      {
+        name: "space-home-lab-pretty-path",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const url = req.url || "";
+            if (url === "/space-home-lab" || url.startsWith("/space-home-lab?")) {
+              req.url =
+                "/space-home-lab.html" + (url.includes("?") ? url.slice(url.indexOf("?")) : "");
+            }
+            next();
+          });
+        }
+      }
+    ],
     optimizeDeps: {
       /** 깨진/미설치 패키지가 optimize 스캔에 끌려 들어와 앱 부팅이 백지되는 것 방지 */
       exclude: ["tesseract.js", "@portone/browser-sdk"]
@@ -91,7 +107,14 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: "dist",
-      emptyOutDir: true
+      emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          main: resolve(__dirname, "index.html"),
+          /** Phase 3-2B-1 Living Lab — 독립 HTML (DB/API 미연결) */
+          spaceHomeLab: resolve(__dirname, "space-home-lab.html")
+        }
+      }
     },
     server: {
       /** true = 0.0.0.0 에 바인딩 — 같은 Wi-Fi 의 휴대폰에서 http://<PC_LAN_IP>:포트 로 접속 가능 */

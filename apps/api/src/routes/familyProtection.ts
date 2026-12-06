@@ -88,6 +88,42 @@ familyProtectionRoutes.post("/seats/activate", requireUserHeader, async (c) => {
   }
 });
 
+/**
+ * 멤버십 합산 결제(personal_*_with_family) 직후 —
+ * 슬롯 보정 + 전화번호 초안을 회원대조/예비회원(FamilyGuardInvite)으로 저장.
+ * (단건 family_addon 금액 검증과 분리)
+ */
+familyProtectionRoutes.post("/seats/bind-drafts", requireUserHeader, async (c) => {
+  try {
+    const me = c.get("vlueUserId") as string;
+    const body = (await c.req.json().catch(() => ({}))) as {
+      seatCount?: number;
+      drafts?: Array<{ name?: string; phone?: string }>;
+    };
+    const n = Math.max(0, Math.min(6, Math.floor(Number(body.seatCount) || 0)));
+    const { getFamilyProtectionSlots } = await import(
+      "../services/familyProtection/familyProtectionSlots.js"
+    );
+    const { upsertSeatCounts, createFamilyInvitesAfterSeats } = await import(
+      "../services/familyProtection/familySeatBilling.js"
+    );
+    const current = await getFamilyProtectionSlots(me);
+    const need = Math.max(0, n - Number(current.activeFamilySlots || 0));
+    let seats = current;
+    if (need > 0) {
+      seats = await upsertSeatCounts(me, { activeDelta: need });
+    }
+    const drafts = Array.isArray(body.drafts)
+      ? body.drafts.map((d) => ({ name: String(d.name || ""), phone: String(d.phone || "") }))
+      : [];
+    const invites =
+      drafts.length > 0 ? await createFamilyInvitesAfterSeats(me, drafts) : { invites: [] };
+    return c.json({ ok: true, seats, ...invites });
+  } catch (err) {
+    return handleFamilyProtectionRouteError(c, "/seats/bind-drafts", err);
+  }
+});
+
 /** 비회원 보호 링크 조회 (공개) */
 familyProtectionRoutes.get("/guard/:token", async (c) => {
   try {

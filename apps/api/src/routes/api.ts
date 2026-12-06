@@ -70,7 +70,6 @@ import { sellerVodRoutes } from "./sellerVod.js";
 import { stagingRoutes } from "./stagingAccess.js";
 import { contactRoutes } from "./contacts.js";
 import { bizcardScanRoutes } from "./bizcardScan.js";
-import { spaceGuideRoutes } from "./spaceGuide.js";
 import { followRoutes } from "./follow.js";
 import { mycaseRoutes } from "./mycase.js";
 import { notificationRoutes } from "./notification.js";
@@ -84,6 +83,7 @@ import {
   officialAccountAdminRoutes,
   officialAccountRoutes
 } from "./officialAccounts.js";
+import { spaceWorldRoutes } from "./spaceWorld.js";
 
 /** `/api` 아래에 마운트되는 라우트 묶음 */
 export const apiRoutes = new Hono();
@@ -166,8 +166,8 @@ apiRoutes.route("/public", stagingRoutes);
 apiRoutes.route("/bgm", publicBgmRoutes);
 apiRoutes.route("/contacts", contactRoutes);
 apiRoutes.route("/v1/bizcard", bizcardScanRoutes);
-apiRoutes.route("/v1/space", spaceGuideRoutes);
 apiRoutes.route("/follow", followRoutes);
 apiRoutes.route("/mycase", mycaseRoutes);
 apiRoutes.route("/notifications", notificationRoutes);
 apiRoutes.route("/billing/lines", lineBillingRoutes);
+apiRoutes.route("/space-world", spaceWorldRoutes);

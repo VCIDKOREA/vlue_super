@@ -447,6 +447,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
         handleRemoteSecurityDeepLink(intent)
         handleVmapRestoreIntent(intent)
         handleVmapInviteDeepLink(intent)
+        handleQuickActionIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -460,6 +461,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
             handleRemoteSecurityDeepLink(intent)
             handleVmapRestoreIntent(intent)
             handleVmapInviteDeepLink(intent)
+            handleQuickActionIntent(intent)
             VlueAppUpdatePrompt.applyIntentExtras(intent, this)
             VlueAppUpdatePrompt.maybeShow(this)
         }
@@ -581,6 +583,43 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
             } catch (_: Exception) {
             }
         }, 350)
+    }
+
+    /** 플로팅/상태알림바 퀵액션 → WebView 이벤트 */
+    private fun handleQuickActionIntent(intent: Intent?) {
+        val action = intent?.getStringExtra(kr.vlue.calloverlay.quick.VlueQuickBubbleOverlay.EXTRA_QUICK_ACTION)
+            ?.trim()
+            .orEmpty()
+        if (action.isEmpty()) return
+        intent?.removeExtra(kr.vlue.calloverlay.quick.VlueQuickBubbleOverlay.EXTRA_QUICK_ACTION)
+        if (!::webView.isInitialized) return
+        val safe = org.json.JSONObject.quote(action)
+        webView.postDelayed({
+            try {
+                webView.evaluateJavascript(
+                    """
+                    (function(){
+                      try{
+                        var a=$safe;
+                        if(a==='home'){
+                          window.dispatchEvent(new CustomEvent('vlue-open-home'));
+                          if(typeof window.__vlueGoHome==='function') window.__vlueGoHome();
+                        }else if(a==='dcc'){
+                          window.dispatchEvent(new Event('vlue-open-lettering-bizcard-settings'));
+                        }else if(a==='family'){
+                          window.dispatchEvent(new CustomEvent('vlue-open-location',{detail:{mode:'family'}}));
+                        }else if(a==='today_fetch'){
+                          window.dispatchEvent(new CustomEvent('vlue-open-today-fetch'));
+                        }
+                        window.dispatchEvent(new CustomEvent('vlue-quick-action',{detail:{action:a}}));
+                      }catch(e){}
+                    })();
+                    """.trimIndent(),
+                    null
+                )
+            } catch (_: Exception) {
+            }
+        }, 400)
     }
 
     private fun clearWebCacheIfVersionBumped() {

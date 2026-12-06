@@ -93,21 +93,37 @@ export default function PortoneV2PaymentCallback({
         try {
           const raw = sessionStorage.getItem("vlue_v2_pay_family_seats");
           const pendingSeats = raw ? JSON.parse(raw) : null;
-          if (pendingSeats?.kind === "family_addon" && pendingSeats.seatCount) {
+          const seatKind = String(pendingSeats?.kind || "");
+          const seatCount = Number(pendingSeats?.seatCount) || 0;
+          const drafts = Array.isArray(pendingSeats?.drafts) ? pendingSeats.drafts : [];
+          if (seatCount > 0) {
             const { apiUrl } = await import("../lib/apiBase.js");
             const { vlueAuthHeaders } = await import("../lib/vlueAuthHeaders.js");
-            const act = await fetch(apiUrl("/api/family-protection/seats/activate"), {
-              method: "POST",
-              headers: { "Content-Type": "application/json", ...vlueAuthHeaders() },
-              body: JSON.stringify({
-                seatCount: pendingSeats.seatCount,
-                paymentId: result.paymentId || qPaymentId,
-                drafts: pendingSeats.drafts || []
-              })
-            });
-            if (act.ok) {
-              familySeatDone = true;
-              sessionStorage.removeItem("vlue_v2_pay_family_seats");
+            if (seatKind === "family_addon") {
+              const act = await fetch(apiUrl("/api/family-protection/seats/activate"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...vlueAuthHeaders() },
+                body: JSON.stringify({
+                  seatCount,
+                  paymentId: result.paymentId || qPaymentId,
+                  drafts
+                })
+              });
+              if (act.ok) {
+                familySeatDone = true;
+                sessionStorage.removeItem("vlue_v2_pay_family_seats");
+              }
+            } else if (seatKind.includes("with_family") || drafts.length > 0) {
+              /* 합산 결제는 금액이 N×700이 아니므로 bind-drafts 로 슬롯·예비회원 처리 */
+              const act = await fetch(apiUrl("/api/family-protection/seats/bind-drafts"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...vlueAuthHeaders() },
+                body: JSON.stringify({ seatCount, drafts })
+              });
+              if (act.ok) {
+                familySeatDone = true;
+                sessionStorage.removeItem("vlue_v2_pay_family_seats");
+              }
             }
           }
         } catch {

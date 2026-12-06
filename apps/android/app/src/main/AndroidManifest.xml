@@ -41,6 +41,9 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
     <!-- Family Care: QUERY_ALL_PACKAGES 제거(RC-2). 알려진 remote 앱만 <queries>로 조회 -->
+    <!-- 전화 권한과 세로 고정 화면이 Play에서 필수 하드웨어로 잡히지 않게 한다. 권한과 화면 방향은 유지한다. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <queries>
         <package android:name="com.samsung.android.incallui" />
@@ -299,6 +302,15 @@
             android:name=".VmapNavOverlayService"
             android:exported="false"
             android:foregroundServiceType="location|dataSync" />
+
+        <service
+            android:name=".quick.VlueQuickBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|dataSync">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Always-on quick bubble and status actions for VLUÉ keep-alive" />
+        </service>
 
         <service
             android:name=".push.VlueFirebaseMessagingService"

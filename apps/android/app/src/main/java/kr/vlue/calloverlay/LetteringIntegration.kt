@@ -38,6 +38,9 @@ object LetteringIntegration {
             LetteringCallMonitorService.syncWithPrefs(activity)
             VlueBackgroundWork.ensureScheduled(activity)
             BatteryOptimizationPrompt.requestIfNeeded(activity)
+            if (LetteringAuthGate.canRunCallOverlay(activity)) {
+                kr.vlue.calloverlay.quick.VlueQuickBubbleService.syncWithSession(activity)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "onMainActivityReady failed", e)
         }
@@ -88,6 +91,7 @@ object LetteringIntegration {
             }
             ensureLetteringArmedIfReady(activity)
             maybePromptPermissions(activity)
+            kr.vlue.calloverlay.quick.VlueQuickBubbleService.syncWithSession(activity)
         } catch (e: Exception) {
             Log.e(TAG, "bindUserSession failed", e)
         }

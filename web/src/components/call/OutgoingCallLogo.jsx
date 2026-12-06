@@ -41,7 +41,7 @@ export default function OutgoingCallLogo({
 
   const density = useMemo(() => {
     const s = nativeGetScreenSize();
-    const d = Number(s?.d) || 1;
+    const d = Number(s?.d) || Number(window.devicePixelRatio) || 1;
     return d > 0 ? d : 1;
   }, []);
 
@@ -76,8 +76,11 @@ export default function OutgoingCallLogo({
       const dy = Math.round((Number(dyCssPx) || 0) * density);
       if (!dx && !dy) return;
       try {
-        window.VlueLettering?.updateOutgoingLogoFrameDelta?.(String(dx), String(dy));
-        window.Android?.updateOutgoingLogoFrameDelta?.(String(dx), String(dy));
+        // VlueLettering wraps Android — call only one to avoid 2× deltas.
+        const bridge =
+          window.VlueLettering?.updateOutgoingLogoFrameDelta ||
+          window.Android?.updateOutgoingLogoFrameDelta;
+        bridge?.(String(dx), String(dy));
       } catch {
         /* ignore */
       }
@@ -92,8 +95,9 @@ export default function OutgoingCallLogo({
       if (typeof e?.pointerId !== "number") return;
       dragRef.current.active = true;
       dragRef.current.pointerId = e.pointerId;
-      dragRef.current.lastX = e.clientX || 0;
-      dragRef.current.lastY = e.clientY || 0;
+      // screenX/Y: window moves under the finger; clientX would invert deltas.
+      dragRef.current.lastX = e.screenX ?? e.clientX ?? 0;
+      dragRef.current.lastY = e.screenY ?? e.clientY ?? 0;
       draggingRef.current = false;
       try {
         e.currentTarget?.setPointerCapture?.(e.pointerId);
@@ -108,8 +112,8 @@ export default function OutgoingCallLogo({
     (e) => {
       if (!dragRef.current.active) return;
       if (dragRef.current.pointerId !== e.pointerId) return;
-      const x = e.clientX || 0;
-      const y = e.clientY || 0;
+      const x = e.screenX ?? e.clientX ?? 0;
+      const y = e.screenY ?? e.clientY ?? 0;
       const dx = x - dragRef.current.lastX;
       const dy = y - dragRef.current.lastY;
       dragRef.current.lastX = x;
@@ -147,6 +151,7 @@ export default function OutgoingCallLogo({
         type="button"
         className="outgoing-call-logo__btn"
         aria-label={`${topText} — 탭하면 바로 열립니다`}
+        style={{ touchAction: "none" }}
         onClick={handleTap}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

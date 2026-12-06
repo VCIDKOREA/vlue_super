@@ -116,7 +116,7 @@ export async function previewFamilySeatPurchase(
   };
 }
 
-async function upsertSeatCounts(
+export async function upsertSeatCounts(
   userId: string,
   patch: { activeDelta?: number; scheduledDelta?: number; setActive?: number; setScheduled?: number }
 ) {

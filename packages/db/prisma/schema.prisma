@@ -484,6 +484,13 @@ model User {
   mediaEscrowsBuy    MediaCommerceEscrow[] @relation("MediaEscrowBuyer")
   mediaEscrowsSell   MediaCommerceEscrow[] @relation("MediaEscrowSeller")
 
+  spaceWorldProfile          SpaceWorldProfile?
+  spaceHomesOwned            SpaceHome[]                 @relation("SpaceHomeOwner")
+  spaceHomeGuestbookEntries  SpaceHomeGuestbook[]        @relation("SpaceHomeGuestbookAuthor")
+  spaceHomeChatMessages      SpaceHomeChatMessage[]      @relation("SpaceHomeChatSender")
+  spaceHomeVisits            SpaceHomeVisit[]            @relation("SpaceHomeVisitor")
+  spaceWorldStoresOwned      SpaceWorldStore[]           @relation("SpaceWorldStoreOwner")
+
   @@unique([socialProvider, socialId], map: "users_social_provider_social_id_key")
   @@index([enterpriseGroupId])
   @@index([enterpriseRole])
@@ -4061,4 +4068,261 @@ model OfficialAccountNotification {
   @@index([officialAccountId, sentAt])
   @@index([sentByUserId])
   @@map("official_account_notifications")
+}
+
+// -----------------------------------------------------------------------------
+// SPACE WORLD / SPACE HOME (Phase 3-1)
+// -----------------------------------------------------------------------------
+
+enum SpaceOnboardingStep {
+  need_region
+  need_character
+  need_home
+  ready
+}
+
+enum SpaceHomeVisibility {
+  public
+  friends
+  private
+}
+
+enum SpaceHomeTvMode {
+  off
+  vod
+  live
+}
+
+enum SpaceHomeVisitStatus {
+  active
+  ended
+  expired
+}
+
+enum SpaceWorldStoreListingStatus {
+  draft
+  published
+  suspended
+}
+
+enum SpaceSecurityDisclosureStatus {
+  not_submitted
+  self_reported
+  under_review
+  verified
+  rejected
+}
+
+/// 논리 월드 구역 (물리 서버 분리와 무관)
+model SpaceWorldRegion {
+  code      String  @id @db.VarChar(32)
+  labelKo   String  @map("label_ko") @db.VarChar(80)
+  sortOrder Int     @default(0) @map("sort_order")
+  enabled   Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profiles SpaceWorldProfile[]
+  homes    SpaceHome[]
+  stores   SpaceWorldStore[]
+
+  @@map("space_world_regions")
+}
+
+model SpaceWorldProfile {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @unique @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  logicalRegionCode String?           @map("logical_region_code") @db.VarChar(32)
+  logicalRegion     SpaceWorldRegion? @relation(fields: [logicalRegionCode], references: [code], onDelete: SetNull)
+
+  /// { schema_version, gender, hair, outfit, ... } — 서버 검증
+  characterJson Json? @map("character_json") @db.JsonB
+  /// 성별 최초 확정 시각 — 이후 변경 불가
+  characterGenderLockedAt DateTime? @map("character_gender_locked_at") @db.Timestamptz(6)
+
+  onboardingStep        SpaceOnboardingStep @default(need_region) @map("onboarding_step")
+  onboardingCompletedAt DateTime?           @map("onboarding_completed_at") @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([logicalRegionCode])
+  @@index([onboardingStep])
+  @@map("space_world_profiles")
+}
+
+model SpaceHome {
+  id String @id @default(uuid()) @db.Uuid
+
+  ownerUserId String @map("owner_user_id") @db.Uuid
+  ownerUser   User   @relation("SpaceHomeOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  /// 회원당 기본 집 1채 — 부분 유니크는 migration SQL
+  isDefault Boolean @default(false) @map("is_default")
+
+  themeId         String              @default("basic_v1") @map("theme_id") @db.VarChar(64)
+  roomLayoutJson  Json?               @map("room_layout_json") @db.JsonB
+  visibility      SpaceHomeVisibility @default(private)
+  bgmRefJson      Json?               @map("bgm_ref_json") @db.JsonB
+  noticeText      String?             @map("notice_text") @db.Text
+  noticeUpdatedAt DateTime?           @map("notice_updated_at") @db.Timestamptz(6)
+
+  /// HUD TV 표시 모드 (미디어 전송과 분리)
+  tvMode     SpaceHomeTvMode @default(off) @map("tv_mode")
+  tvMetaJson Json?           @map("tv_meta_json") @db.JsonB
+
+  logicalRegionCode String?           @map("logical_region_code") @db.VarChar(32)
+  logicalRegion     SpaceWorldRegion? @relation(fields: [logicalRegionCode], references: [code], onDelete: SetNull)
+
+  /// null이면 정책 기본값(env) 사용
+  visitorCap Int? @map("visitor_cap")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  interiorItems     SpaceHomeInteriorItem[]
+  guestbookEntries  SpaceHomeGuestbook[]
+  chatMessages      SpaceHomeChatMessage[]
+  visits            SpaceHomeVisit[]
+  broadcastSessions SpaceHomeBroadcastSession[]
+
+  @@index([ownerUserId])
+  @@index([visibility])
+  @@index([logicalRegionCode])
+  @@map("space_homes")
+}
+
+model SpaceHomeInteriorItem {
+  id String @id @default(uuid()) @db.Uuid
+
+  homeId String    @map("home_id") @db.Uuid
+  home   SpaceHome @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  itemKey      String  @map("item_key") @db.VarChar(80)
+  labelKo      String  @map("label_ko") @db.VarChar(120)
+  category     String  @default("furniture") @db.VarChar(40)
+  transformJson Json?  @map("transform_json") @db.JsonB
+  infoJson     Json?   @map("info_json") @db.JsonB
+  sortOrder    Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([homeId, sortOrder])
+  @@map("space_home_interior_items")
+}
+
+model SpaceHomeGuestbook {
+  id String @id @default(uuid()) @db.Uuid
+
+  homeId String    @map("home_id") @db.Uuid
+  home   SpaceHome @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  authorUserId String @map("author_user_id") @db.Uuid
+  authorUser   User   @relation("SpaceHomeGuestbookAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  body      String    @db.VarChar(1000)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  @@index([homeId, createdAt(sort: Desc)])
+  @@index([authorUserId])
+  @@map("space_home_guestbooks")
+}
+
+model SpaceHomeChatMessage {
+  id String @id @default(uuid()) @db.Uuid
+
+  homeId String    @map("home_id") @db.Uuid
+  home   SpaceHome @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  senderUserId String @map("sender_user_id") @db.Uuid
+  senderUser   User   @relation("SpaceHomeChatSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+
+  body      String    @db.VarChar(2000)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([homeId, createdAt])
+  @@index([senderUserId])
+  @@map("space_home_chat_messages")
+}
+
+/// 현재 접속 세션 (이력+만료). heartbeat로 연장.
+model SpaceHomeVisit {
+  id String @id @default(uuid()) @db.Uuid
+
+  homeId String    @map("home_id") @db.Uuid
+  home   SpaceHome @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  visitorUserId String @map("visitor_user_id") @db.Uuid
+  visitorUser   User   @relation("SpaceHomeVisitor", fields: [visitorUserId], references: [id], onDelete: Cascade)
+
+  status          SpaceHomeVisitStatus @default(active)
+  clientSurface   String?              @map("client_surface") @db.VarChar(32)
+  joinedAt        DateTime             @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastHeartbeatAt DateTime             @default(now()) @map("last_heartbeat_at") @db.Timestamptz(6)
+  expiresAt       DateTime             @map("expires_at") @db.Timestamptz(6)
+  leftAt          DateTime?            @map("left_at") @db.Timestamptz(6)
+
+  @@index([homeId, status])
+  @@index([visitorUserId, status])
+  @@index([expiresAt])
+  @@map("space_home_visits")
+}
+
+/// 방송 세션 메타 (미디어 바이트는 외부). HOME.tv_* 와 논리 분리.
+model SpaceHomeBroadcastSession {
+  id String @id @default(uuid()) @db.Uuid
+
+  homeId String    @map("home_id") @db.Uuid
+  home   SpaceHome @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  kind         String    @map("kind") @db.VarChar(16)
+  sourceUrl    String?   @map("source_url") @db.VarChar(1000)
+  externalMeta Json?     @map("external_meta") @db.JsonB
+  startedAt    DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([homeId, startedAt(sort: Desc)])
+  @@map("space_home_broadcast_sessions")
+}
+
+model SpaceWorldStore {
+  id String @id @default(uuid()) @db.Uuid
+
+  ownerUserId String @map("owner_user_id") @db.Uuid
+  ownerUser   User   @relation("SpaceWorldStoreOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  /// 기존 마스터 연동 (중복 생성 금지)
+  officialAccountId String? @map("official_account_id") @db.Uuid
+  storeProfileId    String? @map("store_profile_id") @db.Uuid
+
+  displayName       String                      @map("display_name") @db.VarChar(160)
+  introText         String?                     @map("intro_text") @db.Text
+  logicalRegionCode String?                     @map("logical_region_code") @db.VarChar(32)
+  logicalRegion     SpaceWorldRegion?           @relation(fields: [logicalRegionCode], references: [code], onDelete: SetNull)
+  listingStatus     SpaceWorldStoreListingStatus @default(draft) @map("listing_status")
+
+  /// 공개 고지용 — 설치 좌표·사각지대 등 민감정보 금지
+  securityJson             Json?                         @map("security_json") @db.JsonB
+  securityDisclosureStatus SpaceSecurityDisclosureStatus @default(not_submitted) @map("security_disclosure_status")
+  securityReviewedAt       DateTime?                     @map("security_reviewed_at") @db.Timestamptz(6)
+  securityReviewNote       String?                       @map("security_review_note") @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ownerUserId])
+  @@index([logicalRegionCode])
+  @@index([listingStatus])
+  @@index([officialAccountId])
+  @@index([storeProfileId])
+  @@map("space_world_stores")
 }

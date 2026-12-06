@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LETTERING_OPEN_BIZCARD_SETTINGS_EVENT } from "../lib/letteringBizcardStorage.js";
 import { SHOWCASE_OPEN_SETTINGS_EVENT } from "../lib/showcase/showcaseStyleStorage.js";
 import { readLocalPatch, remainingFrom } from "../lib/safetyPatch.js";
 import { OPEN_SAFETY_PATCH_EVENT } from "./AnsimPatchButton.jsx";
-import { OPEN_SPACE_EVENT } from "../lib/vlueSpace/spaceConfig.js";
+import { handleEnterSpaceWorld } from "../lib/spaceWorldLauncher.js";
 
 const OPEN_BIZCARD_SCANNER_EVENT = "vlue-open-bizcard-scanner";
 const OPEN_SMS_INBOX_EVENT = "vlue-open-sms-inbox";
@@ -81,14 +81,15 @@ function IconSms() {
   );
 }
 
-function IconSpace() {
+function IconSpaceWorld() {
   return (
     <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden>
-      <rect x="4" y="6" width="40" height="36" rx="8" fill="#0F172A" />
-      <rect x="8" y="10" width="32" height="28" rx="4" fill="#164E63" />
-      <circle cx="24" cy="24" r="7" fill="none" stroke="#67E8F9" strokeWidth="2" />
-      <path d="M24 13v4M24 31v4M13 24h4M31 24h4" stroke="#A5F3FC" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="30" cy="18" r="2.2" fill="#FDE68A" />
+      <rect x="4" y="6" width="40" height="36" rx="10" fill="#1E3A8A" />
+      <circle cx="24" cy="24" r="11" fill="#2563EB" />
+      <ellipse cx="24" cy="24" rx="5" ry="11" fill="none" stroke="#BFDBFE" strokeWidth="1.6" />
+      <path d="M13 24h22M24 13c3.2 2.8 5 6.2 5 11s-1.8 8.2-5 11c-3.2-2.8-5-6.2-5-11s1.8-8.2 5-11z" fill="none" stroke="#DBEAFE" strokeWidth="1.4" />
+      <path d="M15.5 19.5h17M15.5 28.5h17" stroke="#93C5FD" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="35" cy="14" r="3.2" fill="#FBBF24" />
     </svg>
   );
 }
@@ -145,6 +146,8 @@ const ITEMS = [
 
 export default function HomeQuickMenu({ isDarkMode = false }) {
   const [patchComplete, setPatchComplete] = useState(() => patchIsComplete());
+  const [spaceWorldToast, setSpaceWorldToast] = useState("");
+  const enterLock = useRef(false);
 
   useEffect(() => {
     const sync = () => setPatchComplete(patchIsComplete());
@@ -156,6 +159,43 @@ export default function HomeQuickMenu({ isDarkMode = false }) {
       window.removeEventListener("vlue-safety-patch-changed", sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!spaceWorldToast) return undefined;
+    const t = window.setTimeout(() => setSpaceWorldToast(""), 3200);
+    return () => window.clearTimeout(t);
+  }, [spaceWorldToast]);
+
+  const onEnterSpaceWorld = () => {
+    if (enterLock.current) {
+      setSpaceWorldToast("SPACE WORLD에 연결하는 중입니다…");
+      return;
+    }
+    enterLock.current = true;
+    void (async () => {
+      try {
+        const result = await handleEnterSpaceWorld();
+        if (result?.status === "need_auth") {
+          setSpaceWorldToast(result.message);
+          return;
+        }
+        if (result?.status === "error") {
+          setSpaceWorldToast(result.message || "연결에 실패했습니다.");
+          return;
+        }
+        if (result?.status === "busy") {
+          setSpaceWorldToast(result.message);
+          return;
+        }
+        // 온보딩/진입 UI는 SpaceWorldShell 이벤트로 열림
+        if (!result?.ok) {
+          setSpaceWorldToast(result?.message || "SPACE WORLD를 열 수 없습니다.");
+        }
+      } finally {
+        enterLock.current = false;
+      }
+    })();
+  };
 
   return (
     <section
@@ -196,21 +236,35 @@ export default function HomeQuickMenu({ isDarkMode = false }) {
       </div>
       <button
         type="button"
-        onClick={() => window.dispatchEvent(new Event(OPEN_SPACE_EVENT))}
+        onClick={onEnterSpaceWorld}
         className={`mx-1 mt-3 flex min-h-12 w-[calc(100%-0.5rem)] items-center gap-3 rounded-2xl border px-3 py-2 text-left active:scale-[0.99] ${
-          isDarkMode ? "border-cyan-300/30 bg-cyan-950/40" : "border-cyan-200 bg-cyan-50"
+          isDarkMode ? "border-blue-300/30 bg-blue-950/45" : "border-blue-200 bg-blue-50"
         }`}
-        aria-label="VLUE SPACE 온디맨드 공간 스캔"
+        aria-label="SPACE WORLD 진입"
       >
         <span className="drop-shadow-[0_4px_6px_rgba(15,23,42,0.18)]">
-          <IconSpace />
+          <IconSpaceWorld />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[13px] font-extrabold leading-tight ${isDarkMode ? "text-white" : "text-gray-950"}`}>VLUE SPACE</span>
-          <span className={`block text-[11px] font-bold leading-tight ${isDarkMode ? "text-cyan-100" : "text-cyan-800"}`}>온디맨드 공간 스캔</span>
+          <span className={`block text-[13px] font-extrabold leading-tight ${isDarkMode ? "text-white" : "text-gray-950"}`}>
+            SPACE WORLD
+          </span>
+          <span className={`block text-[11px] font-bold leading-tight ${isDarkMode ? "text-blue-100" : "text-blue-800"}`}>
+            새로운 탐험을, VLUÉ에서 경험하세요.
+          </span>
         </span>
-        <span className="shrink-0 rounded-full bg-cyan-700 px-2 py-1 text-[10px] font-black text-white">온디맨드</span>
+        <span className="shrink-0 rounded-full bg-blue-700 px-2 py-1 text-[10px] font-black text-white">WORLD</span>
       </button>
+      {spaceWorldToast ? (
+        <p
+          className={`mx-1 mt-2 rounded-xl px-3 py-2 text-center text-[11px] font-bold ${
+            isDarkMode ? "bg-blue-900/70 text-blue-50" : "bg-blue-100 text-blue-900"
+          }`}
+          role="status"
+        >
+          {spaceWorldToast}
+        </p>
+      ) : null}
     </section>
   );
 }
