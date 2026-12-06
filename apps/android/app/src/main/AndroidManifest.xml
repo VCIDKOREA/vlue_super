@@ -196,6 +196,15 @@
             android:exported="false"
             android:screenOrientation="fullSensor" />
 
+        <!-- 플로팅/알림 DCC공유 — 본 앱 없이 카톡 공유 직행 -->
+        <activity
+            android:name=".quick.DccKakaoShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.VlueDccKakaoShare" />
+
         <!-- 수신 빅푸시 폴백 (오버레이가 전화 UI 아래일 때) -->
         <activity
             android:name=".LetteringRingingActivity"

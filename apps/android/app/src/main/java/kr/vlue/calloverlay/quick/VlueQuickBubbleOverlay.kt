@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.provider.Settings
@@ -12,35 +13,57 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
-import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.TextView
 import kr.vlue.calloverlay.MainActivity
+import kr.vlue.calloverlay.R
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * XRecorder 형 바탕화면 플로팅 버블.
- * 접힘: 원형 버블 / 펼침: 홈·DCC·가족위치·투데이페치 4액션.
- * 버블이 사라지면 백그라운드 서비스가 죽은 것으로 사용자가 인지할 수 있다.
+ * XRecorder 형 바탕화면 플로팅.
+ * - 접힘: 파란 VLUE 로고, 반투명, 가장자리에 살짝 끼움
+ * - 펼침: 100% 노출 + 딤 + 안쪽(좌/우)으로 4개 원형 방사 / X·딤 탭 시 반투명 복귀
  */
 object VlueQuickBubbleOverlay {
     const val ACTION_HOME = "home"
     const val ACTION_DCC = "dcc"
     const val ACTION_FAMILY = "family"
-    const val ACTION_TODAY = "today_fetch"
+    const val ACTION_PATCH = "safety_patch"
+    const val ACTION_TODAY = ACTION_PATCH
     const val EXTRA_QUICK_ACTION = "vlue_quick_action"
+
+    private const val BRAND_BLUE = 0xFF2563EB.toInt()
+    private const val BUBBLE_DP = 40
+    private const val ACTION_DP = 44
+    /** Chord at 60° ≈ radius — keep > action size so 12/10/8/6 never overlap */
+    private const val FAN_RADIUS_DP = 86
+    private const val FAN_EDGE_INSET_DP = 16
+    private const val HIDE_DP = 14
+    private const val IDLE_ALPHA = 0.58f
+    private const val DIM_COLOR = 0x66000000
 
     private var windowManager: WindowManager? = null
     @Volatile
     private var root: FrameLayout? = null
+    private var dimView: View? = null
+    private var fanHost: FrameLayout? = null
     private var params: WindowManager.LayoutParams? = null
-    private var bubbleView: View? = null
-    private var menuView: LinearLayout? = null
+    private var bubbleView: FrameLayout? = null
+    private var bubbleIcon: ImageView? = null
+    private var bubbleClose: TextView? = null
+    private var actionViews: List<View> = emptyList()
     @Volatile
     private var expanded = false
+    private var dockRight = true
+    private var dockY = 0
 
     private var touchSlop = 12
-    private var downX = 0f
-    private var downY = 0f
+    private var downRawX = 0f
+    private var downRawY = 0f
     private var startX = 0
     private var startY = 0
     private var moved = false
@@ -54,14 +77,12 @@ object VlueQuickBubbleOverlay {
     }
 
     fun hide(context: Context) {
-        context.applicationContext.mainExecutorOrHandler().execute {
-            detach(context.applicationContext)
-        }
+        context.applicationContext.mainExecutorOrHandler().execute { detach() }
     }
 
     fun collapse(context: Context) {
         context.applicationContext.mainExecutorOrHandler().execute {
-            setExpanded(false)
+            setExpanded(context.applicationContext, false)
         }
     }
 
@@ -74,13 +95,42 @@ object VlueQuickBubbleOverlay {
         ).toInt()
 
         val container = FrameLayout(app)
+        val dim = View(app).apply {
+            setBackgroundColor(DIM_COLOR)
+            visibility = View.GONE
+            isClickable = true
+            setOnClickListener { setExpanded(app, false) }
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        val fan = FrameLayout(app).apply {
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = FrameLayout.LayoutParams(
+                dp(app, BUBBLE_DP),
+                dp(app, BUBBLE_DP)
+            )
+        }
         val bubble = buildBubble(app)
-        val menu = buildMenu(app)
-        menu.visibility = View.GONE
-        container.addView(bubble)
-        container.addView(menu)
+        val actions = buildActionButtons(app)
+        actions.forEach {
+            it.visibility = View.GONE
+            it.alpha = 0f
+            it.scaleX = 0.15f
+            it.scaleY = 0.15f
+            fan.addView(it)
+        }
+        fan.addView(bubble)
+        container.addView(dim)
+        container.addView(fan)
+        container.clipChildren = false
+
+        dimView = dim
+        fanHost = fan
         bubbleView = bubble
-        menuView = menu
+        actionViews = actions
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -88,161 +138,169 @@ object VlueQuickBubbleOverlay {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         }
+        val bubblePx = dp(app, BUBBLE_DP)
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            bubblePx,
+            bubblePx,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT
         )
         lp.gravity = Gravity.TOP or Gravity.START
         val dm = app.resources.displayMetrics
-        lp.x = dm.widthPixels - dp(app, 72)
-        lp.y = (dm.heightPixels * 0.55f).toInt()
+        dockRight = true
+        lp.x = dm.widthPixels - bubblePx + dp(app, HIDE_DP)
+        dockY = (dm.heightPixels * 0.58f).toInt()
+        lp.y = dockY
         params = lp
+        applyCollapsedChrome()
         try {
             wm.addView(container, lp)
             root = container
-            bindDrag(app, bubble)
+            bindBubbleTouch(app, bubble)
         } catch (_: Exception) {
             root = null
+            dimView = null
+            fanHost = null
             bubbleView = null
-            menuView = null
+            actionViews = emptyList()
         }
     }
 
-    private fun detach(app: Context) {
+    private fun detach() {
         val c = root ?: return
         try {
             windowManager?.removeViewImmediate(c)
         } catch (_: Exception) {
         }
         root = null
+        dimView = null
+        fanHost = null
         bubbleView = null
-        menuView = null
+        bubbleIcon = null
+        bubbleClose = null
+        actionViews = emptyList()
         params = null
         expanded = false
         windowManager = null
     }
 
-    private fun buildBubble(app: Context): TextView {
-        val v = TextView(app)
-        val size = dp(app, 52)
-        val lp = FrameLayout.LayoutParams(size, size)
-        v.layoutParams = lp
-        v.gravity = Gravity.CENTER
-        v.text = "V"
-        v.setTextColor(Color.WHITE)
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-        v.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        v.background = circle(0xFF0D9488.toInt())
-        v.elevation = dp(app, 6).toFloat()
-        return v
-    }
+    private fun buildBubble(app: Context): FrameLayout {
+        val size = dp(app, BUBBLE_DP)
+        val wrap = FrameLayout(app)
+        wrap.layoutParams = FrameLayout.LayoutParams(size, size)
+        wrap.background = circle(BRAND_BLUE)
+        wrap.elevation = dp(app, 4).toFloat()
+        wrap.isClickable = true
 
-    private fun buildMenu(app: Context): LinearLayout {
-        val wrap = LinearLayout(app)
-        wrap.orientation = LinearLayout.VERTICAL
-        wrap.layoutParams = FrameLayout.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(app, 58)
-            marginEnd = dp(app, 4)
-            gravity = Gravity.END
-        }
-        wrap.setPadding(dp(app, 6), dp(app, 6), dp(app, 6), dp(app, 6))
-        val bg = GradientDrawable()
-        bg.cornerRadius = dp(app, 16).toFloat()
-        bg.setColor(0xF2FFFFFF.toInt())
-        wrap.background = bg
-        wrap.elevation = dp(app, 8).toFloat()
-
-        listOf(
-            Triple(ACTION_HOME, "홈", 0xFF0D9488.toInt()),
-            Triple(ACTION_DCC, "DCC", 0xFF1D4ED8.toInt()),
-            Triple(ACTION_FAMILY, "가족위치", 0xFF059669.toInt()),
-            Triple(ACTION_TODAY, "투데이페치", 0xFFEA580C.toInt())
-        ).forEach { (action, label, color) ->
-            wrap.addView(buildActionRow(app, action, label, color))
-        }
+        val icon = ImageView(app)
+        icon.layoutParams = FrameLayout.LayoutParams(
+            dp(app, 20), dp(app, 20), Gravity.CENTER
+        )
+        icon.setImageResource(R.drawable.ic_vlue_quick_mark)
+        icon.scaleType = ImageView.ScaleType.FIT_CENTER
+        bubbleIcon = icon
 
         val close = TextView(app)
-        close.text = "접기"
-        close.setTextColor(0xFF64748B.toInt())
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        close.layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
         close.gravity = Gravity.CENTER
-        close.setPadding(0, dp(app, 6), 0, dp(app, 2))
-        close.setOnClickListener { setExpanded(false) }
+        close.text = "✕"
+        close.setTextColor(Color.WHITE)
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        close.typeface = Typeface.DEFAULT_BOLD
+        close.visibility = View.GONE
+        // X is only a visual; parent touch toggles collapse (avoid double handlers)
+        bubbleClose = close
+
+        wrap.addView(icon)
         wrap.addView(close)
         return wrap
     }
 
-    private fun buildActionRow(app: Context, action: String, label: String, color: Int): LinearLayout {
-        val row = LinearLayout(app)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(app, 8), dp(app, 6), dp(app, 10), dp(app, 6))
-        val icon = TextView(app)
-        val s = dp(app, 36)
-        icon.layoutParams = LinearLayout.LayoutParams(s, s)
-        icon.gravity = Gravity.CENTER
-        icon.text = when (action) {
-            ACTION_HOME -> "⌂"
-            ACTION_DCC -> "名"
-            ACTION_FAMILY -> "家"
-            else -> "日"
+    private fun buildActionButtons(app: Context): List<View> {
+        val specs = listOf(
+            ACTION_HOME to R.drawable.ic_quick_home,
+            ACTION_DCC to R.drawable.ic_quick_dcc,
+            ACTION_FAMILY to R.drawable.ic_quick_family,
+            ACTION_PATCH to R.drawable.ic_quick_patch
+        )
+        val size = dp(app, ACTION_DP)
+        val icon = dp(app, 22)
+        return specs.map { (action, resId) ->
+            val btn = FrameLayout(app)
+            btn.layoutParams = FrameLayout.LayoutParams(size, size)
+            btn.background = whiteCircle()
+            btn.elevation = dp(app, 6).toFloat()
+            btn.tag = action
+            val iv = ImageView(app)
+            iv.layoutParams = FrameLayout.LayoutParams(icon, icon, Gravity.CENTER)
+            iv.setImageResource(resId)
+            iv.scaleType = ImageView.ScaleType.FIT_CENTER
+            btn.addView(iv)
+            btn.setOnClickListener {
+                setExpanded(app, false)
+                launchQuickAction(app, action)
+            }
+            btn
         }
-        icon.setTextColor(Color.WHITE)
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        icon.background = circle(color)
-        val tv = TextView(app)
-        tv.text = label
-        tv.setTextColor(0xFF0F172A.toInt())
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        tv.setPadding(dp(app, 10), 0, 0, 0)
-        tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        row.addView(icon)
-        row.addView(tv)
-        row.setOnClickListener {
-            setExpanded(false)
-            launchQuickAction(app, action)
-        }
-        return row
     }
 
-    private fun bindDrag(app: Context, bubble: View) {
+    private fun whiteCircle(): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.OVAL
+        d.setColor(Color.WHITE)
+        return d
+    }
+
+    private fun bindBubbleTouch(app: Context, bubble: View) {
         bubble.setOnTouchListener { _, ev ->
             val lp = params ?: return@setOnTouchListener false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = ev.rawX
-                    downY = ev.rawY
-                    startX = lp.x
-                    startY = lp.y
+                    downRawX = ev.rawX
+                    downRawY = ev.rawY
+                    startX = if (expanded) 0 else lp.x
+                    startY = if (expanded) dockY else lp.y
                     moved = false
+                    if (!expanded) bubbleView?.alpha = 1f
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (ev.rawX - downX).toInt()
-                    val dy = (ev.rawY - downY).toInt()
-                    if (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop) {
+                    val dx = abs(ev.rawX - downRawX)
+                    val dy = abs(ev.rawY - downRawY)
+                    if (dx > touchSlop || dy > touchSlop) {
                         moved = true
-                        if (expanded) setExpanded(false)
                     }
-                    lp.x = startX + dx
-                    lp.y = (startY + dy).coerceAtLeast(0)
-                    try {
-                        windowManager?.updateViewLayout(root, lp)
-                    } catch (_: Exception) {
+                    // Expanded: no drag — only tap closes (prevents accidental vanish)
+                    if (expanded) return@setOnTouchListener true
+                    if (moved) {
+                        lp.x = (startX + (ev.rawX - downRawX)).toInt()
+                        lp.y = (startY + (ev.rawY - downRawY)).toInt().coerceAtLeast(0)
+                        dockY = lp.y
+                        try {
+                            windowManager?.updateViewLayout(root, lp)
+                        } catch (_: Exception) {
+                        }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (!moved) setExpanded(!expanded)
-                    else snapToEdge(app)
+                    if (expanded) {
+                        if (!moved) setExpanded(app, false)
+                        return@setOnTouchListener true
+                    }
+                    if (!moved) {
+                        setExpanded(app, true)
+                    } else {
+                        snapIdle(app)
+                    }
                     true
                 }
                 else -> false
@@ -250,24 +308,244 @@ object VlueQuickBubbleOverlay {
         }
     }
 
-    private fun snapToEdge(app: Context) {
+    private fun snapIdle(app: Context) {
         val lp = params ?: return
         val dm = app.resources.displayMetrics
-        lp.x = if (lp.x + dp(app, 26) < dm.widthPixels / 2) dp(app, 8) else dm.widthPixels - dp(app, 60)
+        val bubble = dp(app, BUBBLE_DP)
+        val hide = dp(app, HIDE_DP)
+        // Use finger/window mid only when not fullscreen
+        val mid = if (lp.width == WindowManager.LayoutParams.MATCH_PARENT) {
+            if (dockRight) dm.widthPixels else 0
+        } else {
+            lp.x + bubble / 2
+        }
+        dockRight = mid >= dm.widthPixels / 2
+        restoreIdleWindow(app, lp, bubble, hide)
+    }
+
+    /** Collapse fan → small translucent edge bubble (must stay visible) */
+    private fun restoreIdleWindow(
+        app: Context,
+        lp: WindowManager.LayoutParams,
+        bubble: Int = dp(app, BUBBLE_DP),
+        hide: Int = dp(app, HIDE_DP)
+    ) {
+        val dm = app.resources.displayMetrics
+        expanded = false
+        hideFanInstant()
+        dimView?.animate()?.cancel()
+        dimView?.visibility = View.GONE
+        dimView?.alpha = 1f
+
+        // Critical: shrink fanHost back to bubble-only so it fits the small window
+        resetFanToBubbleOnly(app)
+
+        lp.width = bubble
+        lp.height = bubble
+        lp.x = if (dockRight) dm.widthPixels - bubble + hide else -hide
+        dockY = dockY.coerceIn(dp(app, 48), dm.heightPixels - bubble - dp(app, 64))
+        lp.y = dockY
+        applyCollapsedChrome()
         try {
             windowManager?.updateViewLayout(root, lp)
         } catch (_: Exception) {
         }
+        // Ensure logo paint after layout
+        root?.post {
+            applyCollapsedChrome()
+            bubbleView?.invalidate()
+        }
     }
 
-    private fun setExpanded(on: Boolean) {
-        expanded = on
-        menuView?.visibility = if (on) View.VISIBLE else View.GONE
+    private fun hideFanInstant() {
+        actionViews.forEach { v ->
+            v.animate().cancel()
+            v.visibility = View.GONE
+            v.alpha = 0f
+            v.scaleX = 0.15f
+            v.scaleY = 0.15f
+            (v.layoutParams as? FrameLayout.LayoutParams)?.let { p ->
+                p.leftMargin = 0
+                p.topMargin = 0
+                v.layoutParams = p
+            }
+        }
+    }
+
+    private fun resetFanToBubbleOnly(app: Context) {
+        val bubble = dp(app, BUBBLE_DP)
+        (bubbleView?.layoutParams as? FrameLayout.LayoutParams)?.let { p ->
+            p.width = bubble
+            p.height = bubble
+            p.leftMargin = 0
+            p.topMargin = 0
+            p.gravity = Gravity.TOP or Gravity.START
+            bubbleView?.layoutParams = p
+        }
+        (fanHost?.layoutParams as? FrameLayout.LayoutParams)?.let { p ->
+            p.width = bubble
+            p.height = bubble
+            p.gravity = Gravity.TOP or Gravity.START
+            p.leftMargin = 0
+            p.topMargin = 0
+            p.rightMargin = 0
+            p.bottomMargin = 0
+            fanHost?.layoutParams = p
+        }
+        fanHost?.minimumWidth = 0
+        fanHost?.minimumHeight = 0
+        root?.requestLayout()
+    }
+
+    private fun applyCollapsedChrome() {
+        if (expanded) {
+            bubbleView?.alpha = 1f
+            bubbleIcon?.visibility = View.GONE
+            bubbleClose?.visibility = View.VISIBLE
+            bubbleView?.background = circle(0xCC0F172A.toInt())
+        } else {
+            bubbleView?.alpha = IDLE_ALPHA
+            bubbleIcon?.visibility = View.VISIBLE
+            bubbleClose?.visibility = View.GONE
+            bubbleView?.background = circle(BRAND_BLUE)
+        }
+    }
+
+    private fun setExpanded(app: Context, on: Boolean) {
+        if (expanded == on) return
+        val lp = params ?: return
+        val bubble = dp(app, BUBBLE_DP)
+        if (on) {
+            expanded = true
+            // Remember vertical dock from current idle window if still small
+            if (lp.height != WindowManager.LayoutParams.MATCH_PARENT) {
+                dockY = lp.y
+                val mid = lp.x + bubble / 2
+                dockRight = mid >= app.resources.displayMetrics.widthPixels / 2
+            }
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT
+            lp.x = 0
+            lp.y = 0
+            dimView?.visibility = View.VISIBLE
+            dimView?.alpha = 0f
+            dimView?.animate()?.alpha(1f)?.setDuration(160)?.start()
+            layoutFan(app)
+            try {
+                windowManager?.updateViewLayout(root, lp)
+            } catch (_: Exception) {
+            }
+            applyCollapsedChrome()
+            actionViews.forEachIndexed { i, v ->
+                v.visibility = View.VISIBLE
+                v.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay((i * 28).toLong())
+                    .setDuration(220)
+                    .setInterpolator(OvershootInterpolator(1.1f))
+                    .start()
+            }
+        } else {
+            restoreIdleWindow(app, lp, bubble)
+        }
+    }
+
+    /**
+     * Close (X) on the docked edge (vertically centered).
+     * Right: 12·10·8·6 o'clock (open left). Left: 12·2·4·6 (open right).
+     */
+    private fun layoutFan(app: Context) {
+        val bubble = dp(app, BUBBLE_DP)
+        val action = dp(app, ACTION_DP)
+        val radius = dp(app, FAN_RADIUS_DP)
+        val inset = dp(app, FAN_EDGE_INSET_DP)
+        val pad = dp(app, 10)
+        val dm = app.resources.displayMetrics
+
+        // Room for X on the wall side + full semicircle (up / inward / down)
+        val fanW = pad + bubble + radius + action / 2 + pad
+        val fanH = pad + (radius + action / 2) * 2 + pad
+
+        val hostLp = (fanHost?.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(fanW, fanH)
+        hostLp.width = fanW
+        hostLp.height = fanH
+
+        // Keep X near previous idle Y
+        val preferTop = (dockY + bubble / 2 - fanH / 2)
+            .coerceIn(dp(app, 56), dm.heightPixels - fanH - dp(app, 48))
+        if (dockRight) {
+            hostLp.gravity = Gravity.TOP or Gravity.END
+            hostLp.rightMargin = inset
+            hostLp.leftMargin = 0
+            hostLp.topMargin = preferTop
+            hostLp.bottomMargin = 0
+        } else {
+            hostLp.gravity = Gravity.TOP or Gravity.START
+            hostLp.leftMargin = inset
+            hostLp.rightMargin = 0
+            hostLp.topMargin = preferTop
+            hostLp.bottomMargin = 0
+        }
+        fanHost?.layoutParams = hostLp
+        fanHost?.clipChildren = false
+        fanHost?.clipToPadding = false
+
+        // X on the outer edge, vertically centered (so 12 and 6 both fit)
+        val bx = if (dockRight) fanW - bubble - pad / 2 else pad / 2
+        val by = (fanH - bubble) / 2
+        (bubbleView?.layoutParams as? FrameLayout.LayoutParams)?.let { p ->
+            p.width = bubble
+            p.height = bubble
+            p.leftMargin = bx
+            p.topMargin = by
+            p.gravity = Gravity.TOP or Gravity.START
+            bubbleView?.layoutParams = p
+        }
+
+        // Clock hours → standard math degrees (0°=3 o'clock, CCW, Y-up)
+        val hours = if (dockRight) {
+            listOf(12, 10, 8, 6)
+        } else {
+            listOf(12, 2, 4, 6)
+        }
+        val cx = bx + bubble / 2f
+        val cy = by + bubble / 2f
+        val half = action / 2f
+        val r = radius.toFloat()
+        actionViews.forEachIndexed { i, v ->
+            val hour = hours.getOrElse(i) { 12 }
+            var deg = 90.0 - hour * 30.0
+            deg = ((deg % 360.0) + 360.0) % 360.0
+            val rad = Math.toRadians(deg)
+            // Android Y-down: negate sin so 12 o'clock goes up
+            val ax = (cx + cos(rad).toFloat() * r - half)
+                .toInt()
+                .coerceIn(0, fanW - action)
+            val ay = (cy - sin(rad).toFloat() * r - half)
+                .toInt()
+                .coerceIn(0, fanH - action)
+            val alp = (v.layoutParams as? FrameLayout.LayoutParams)
+                ?: FrameLayout.LayoutParams(action, action)
+            alp.width = action
+            alp.height = action
+            alp.leftMargin = ax
+            alp.topMargin = ay
+            alp.gravity = Gravity.TOP or Gravity.START
+            v.layoutParams = alp
+        }
+        fanHost?.requestLayout()
     }
 
     private fun launchQuickAction(app: Context, action: String) {
         val intent = Intent(app, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            )
             putExtra(EXTRA_QUICK_ACTION, action)
             putExtra("vlue_open_from_notification", true)
         }
@@ -285,7 +563,11 @@ object VlueQuickBubbleOverlay {
     }
 
     private fun dp(ctx: Context, v: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            v.toFloat(),
+            ctx.resources.displayMetrics
+        ).toInt()
 
     private fun Context.mainExecutorOrHandler() =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) mainExecutor

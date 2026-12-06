@@ -731,6 +731,12 @@ function App() {
     window.addEventListener("vlue-open-sms-inbox", openSmsInbox);
     window.addEventListener("vlue-open-home", openHome);
     window.addEventListener("vlue-open-today-fetch", openTodayFetch);
+    let uninstallDccKakao = () => {};
+    void import("./lib/dccKakaoShareQuick.js")
+      .then((m) => {
+        uninstallDccKakao = m.installDccKakaoShareQuickListeners() || (() => {});
+      })
+      .catch(() => {});
     return () => {
       window.removeEventListener(SHOWCASE_OPEN_SETTINGS_EVENT, openShowcaseSettings);
       window.removeEventListener(LETTERING_OPEN_BIZCARD_SETTINGS_EVENT, openBizcardSettings);
@@ -739,6 +745,11 @@ function App() {
       window.removeEventListener("vlue-open-sms-inbox", openSmsInbox);
       window.removeEventListener("vlue-open-home", openHome);
       window.removeEventListener("vlue-open-today-fetch", openTodayFetch);
+      try {
+        uninstallDccKakao();
+      } catch {
+        /* ignore */
+      }
       try {
         delete window.__vlueGoHome;
       } catch {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VLUE eye mark — white, for teal quick-bubble / notification -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,71.7m-21.3,0a21.3,21.3 0,1 1,42.6 0a21.3,21.3 0,1 1,-42.6 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,62 Q64,28 104,62 L98,68 Q64,40 30,68 Z" />
+</vector>

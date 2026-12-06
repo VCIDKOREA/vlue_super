@@ -842,9 +842,11 @@ class CallOverlayService : Service() {
          */
         wv.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
         /* BigPush도 앱 쇼케이스바(Web) — Native 바 숨김.
-         * 발신 로고 단계는 웹 탭(깜빡임)만 사용 — WebView 제스처가 click 을 가로채지 않게 함. */
+         * 발신 로고: 웹 pointer 좌표가 OEM WebView에서 깨져 네이티브 rawXY 드래그를 붙인다. */
         wv.visibility = android.view.View.VISIBLE
-        if (asBigPush && !outgoing) {
+        if (asBigPush && outgoing) {
+            attachOutgoingLogoDragGestures(wv)
+        } else if (asBigPush) {
             attachBigPushDragGestures(wv)
         }
         wv.webChromeClient = overlayChromeClient()
@@ -3788,8 +3790,8 @@ class CallOverlayService : Service() {
             val col = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setOnClickListener { onOutgoingLogoTapFromWeb() }
             }
+            attachOutgoingLogoDragGestures(col)
             col.addView(
                 TextView(this).apply {
                     text = outgoingFallbackLabel()
@@ -4177,6 +4179,12 @@ class CallOverlayService : Service() {
         wv.setBackgroundColor(Color.TRANSPARENT)
         wv.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
         wv.visibility = android.view.View.VISIBLE
+        if (currentOutgoing &&
+            companion.state == OverlayState.BIG_PUSH &&
+            !outgoingExpandRequestedByUser
+        ) {
+            attachOutgoingLogoDragGestures(wv)
+        }
         wv.webChromeClient = overlayChromeClient()
         container.addView(
             wv,
@@ -5396,6 +5404,58 @@ class CallOverlayService : Service() {
                             openShowcaseFromBigPushTap()
                         }
                     }
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    /**
+     * 발신 탭로고 — WindowManager rawXY 로 창을 직접 이동.
+     * 웹 screenX/movementX 가 OEM WebView에서 0·불안정해 네이티브가 SoT.
+     */
+    private fun attachOutgoingLogoDragGestures(target: View) {
+        var lastRawX = 0f
+        var lastRawY = 0f
+        var moved = false
+        val slop = dp(6).toFloat()
+        target.setOnTouchListener { _, ev ->
+            if (dismissing ||
+                !currentOutgoing ||
+                outgoingExpandRequestedByUser ||
+                companion.state != OverlayState.BIG_PUSH
+            ) {
+                return@setOnTouchListener false
+            }
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastRawX = ev.rawX
+                    lastRawY = ev.rawY
+                    moved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (ev.rawX - lastRawX).toInt()
+                    val dy = (ev.rawY - lastRawY).toInt()
+                    if (!moved) {
+                        if (abs(ev.rawX - lastRawX) < slop && abs(ev.rawY - lastRawY) < slop) {
+                            return@setOnTouchListener true
+                        }
+                        moved = true
+                    }
+                    if (dx != 0 || dy != 0) {
+                        lastRawX = ev.rawX
+                        lastRawY = ev.rawY
+                        updateOutgoingLogoFrameDelta(dx, dy)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (!moved && ev.actionMasked == MotionEvent.ACTION_UP) {
+                        onOutgoingLogoTapFromWeb()
+                    }
+                    moved = false
                     true
                 }
                 else -> false

@@ -26,6 +26,7 @@ fun gradleProp(key: String, fallback: String): String {
             "ADMOB_NATIVE_ID" -> props.getProperty("admob.native.id")
             "ADMOB_BANNER_ID" -> props.getProperty("admob.banner.id")
             "KAKAO_NATIVE_APP_KEY" -> props.getProperty("kakao.native.app.key")
+            "KAKAO_JAVASCRIPT_KEY" -> props.getProperty("kakao.javascript.key")
             else -> null
         }
         val value = mapped?.trim().orEmpty()
@@ -57,6 +58,19 @@ val kakaoNativeAppKey =
             ""
         }
     }.ifEmpty { "da99c2f9e5586e84a3f4fb728a2095ee" }
+/* JS 키 — 네이티브 Share 실패 시 숨은 WebView 폴백 (웹과 동일) */
+val kakaoJavascriptKey =
+    gradleProp("KAKAO_JAVASCRIPT_KEY", "").ifEmpty {
+        val localFile = rootProject.file("local.properties")
+        if (localFile.exists()) {
+            val props = Properties().apply {
+                localFile.inputStream().use { stream -> load(stream) }
+            }
+            props.getProperty("kakao.javascript.key")?.trim().orEmpty()
+        } else {
+            ""
+        }
+    }.ifEmpty { kakaoNativeAppKey }
 
 /** 릴리즈 서명 — keystore.properties 있으면 실키, 없으면 debug 키로 서명(스토어 제출 전 교체) */
 val keystorePropsFile = rootProject.file("keystore.properties")
@@ -78,8 +92,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 102
-        versionName = "1.0.47"
+        versionCode = 114
+        versionName = "1.0.58"
         buildConfigField("String", "API_BASE_URL", "\"$vlueApiBase\"")
         buildConfigField("String", "WEB_BASE_URL", "\"$vlueWebBase\"")
         buildConfigField("String", "SUPABASE_URL", "\"$vlueSupabaseUrl\"")
@@ -89,6 +103,7 @@ android {
         buildConfigField("String", "ADMOB_NATIVE_ID", "\"$admobNativeId\"")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"$kakaoNativeAppKey\"")
+        buildConfigField("String", "KAKAO_JAVASCRIPT_KEY", "\"$kakaoJavascriptKey\"")
         manifestPlaceholders["admobAppId"] = admobAppId
         manifestPlaceholders["kakaoScheme"] = "kakao$kakaoNativeAppKey"
 
@@ -214,6 +229,9 @@ dependencies {
 
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+
+    /* 플로팅 DCC공유 — 앱 UI 없이 카톡 공유 창 직행 */
+    implementation("com.kakao.sdk:v2-share:2.20.6")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

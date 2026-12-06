@@ -8,6 +8,57 @@ import { nativeGetScreenSize } from "../../lib/call/nativeCallControl.js";
 /** 발신 중앙 로고 — 화면 정중앙 타일 (과대 금지) */
 const OUTGOING_LOGO_SIZE = 48;
 
+function hasBridgeDrag() {
+  return Boolean(
+    window.VlueLettering?.updateOutgoingLogoFrameDelta ||
+      window.Android?.updateOutgoingLogoFrameDelta
+  );
+}
+
+/**
+ * Android WebView 터치는 screenX/Y 가 0인 경우가 많다.
+ * movementX/Y → (유효한) screen → client 순으로 좌표를 고른다.
+ */
+function readPointerPoint(e, prev) {
+  const mx = Number(e.movementX);
+  const my = Number(e.movementY);
+  if (Number.isFinite(mx) && Number.isFinite(my) && (mx !== 0 || my !== 0)) {
+    return {
+      x: (prev?.x || 0) + mx,
+      y: (prev?.y || 0) + my,
+      dx: mx,
+      dy: my,
+      mode: "movement"
+    };
+  }
+  const sx = Number(e.screenX);
+  const sy = Number(e.screenY);
+  const screenAlive =
+    Number.isFinite(sx) &&
+    Number.isFinite(sy) &&
+    (Math.abs(sx) + Math.abs(sy) > 0 || (Number(e.clientX) === 0 && Number(e.clientY) === 0));
+  if (screenAlive && (sx !== 0 || sy !== 0)) {
+    const x = sx;
+    const y = sy;
+    return {
+      x,
+      y,
+      dx: prev ? x - prev.x : 0,
+      dy: prev ? y - prev.y : 0,
+      mode: "screen"
+    };
+  }
+  const x = Number(e.clientX) || 0;
+  const y = Number(e.clientY) || 0;
+  return {
+    x,
+    y,
+    dx: prev ? x - prev.x : 0,
+    dy: prev ? y - prev.y : 0,
+    mode: "client"
+  };
+}
+
 /**
  * 발신 통화 — BigPush 대신 화면 상하좌우 정중앙 VLUÉ 로고(흰 테두리).
  * 탭 시 눈 깜빡임 후 네이티브 expandOutgoingShowcase.
@@ -36,20 +87,14 @@ export default function OutgoingCallLogo({
     active: false,
     pointerId: null,
     lastX: 0,
-    lastY: 0
+    lastY: 0,
+    mode: "screen"
   });
 
   const density = useMemo(() => {
     const s = nativeGetScreenSize();
     const d = Number(s?.d) || Number(window.devicePixelRatio) || 1;
     return d > 0 ? d : 1;
-  }, []);
-
-  const canDragWindow = useMemo(() => {
-    return Boolean(
-      window.VlueLettering?.updateOutgoingLogoFrameDelta ||
-        window.Android?.updateOutgoingLogoFrameDelta
-    );
   }, []);
 
   const handleTap = useCallback(() => {
@@ -69,55 +114,46 @@ export default function OutgoingCallLogo({
     }, 420);
   }, [onExpand, triggerBlink]);
 
-  const nudgeOutgoingLogoFrame = useCallback(
-    (dxCssPx, dyCssPx) => {
-      if (!canDragWindow) return;
-      const dx = Math.round((Number(dxCssPx) || 0) * density);
-      const dy = Math.round((Number(dyCssPx) || 0) * density);
-      if (!dx && !dy) return;
-      try {
-        // VlueLettering wraps Android — call only one to avoid 2× deltas.
-        const bridge =
-          window.VlueLettering?.updateOutgoingLogoFrameDelta ||
-          window.Android?.updateOutgoingLogoFrameDelta;
-        bridge?.(String(dx), String(dy));
-      } catch {
-        /* ignore */
-      }
-    },
-    [canDragWindow, density]
-  );
+  const nudgeOutgoingLogoFrame = useCallback((dxCssPx, dyCssPx) => {
+    if (!hasBridgeDrag()) return;
+    const dx = Math.round((Number(dxCssPx) || 0) * density);
+    const dy = Math.round((Number(dyCssPx) || 0) * density);
+    if (!dx && !dy) return;
+    try {
+      // VlueLettering wraps Android — call only one to avoid 2× deltas.
+      const bridge =
+        window.VlueLettering?.updateOutgoingLogoFrameDelta ||
+        window.Android?.updateOutgoingLogoFrameDelta;
+      bridge?.(String(dx), String(dy));
+    } catch {
+      /* ignore */
+    }
+  }, [density]);
 
-  const onPointerDown = useCallback(
-    (e) => {
-      if (!canDragWindow) return;
-      // Only drag in the Android overlay; keep default behavior on desktop/web.
-      if (typeof e?.pointerId !== "number") return;
-      dragRef.current.active = true;
-      dragRef.current.pointerId = e.pointerId;
-      // screenX/Y: window moves under the finger; clientX would invert deltas.
-      dragRef.current.lastX = e.screenX ?? e.clientX ?? 0;
-      dragRef.current.lastY = e.screenY ?? e.clientY ?? 0;
-      draggingRef.current = false;
-      try {
-        e.currentTarget?.setPointerCapture?.(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [canDragWindow]
-  );
+  const onPointerDown = useCallback((e) => {
+    if (!hasBridgeDrag()) return;
+    if (typeof e?.pointerId !== "number") return;
+    const pt = readPointerPoint(e, null);
+    dragRef.current.active = true;
+    dragRef.current.pointerId = e.pointerId;
+    dragRef.current.lastX = pt.x;
+    dragRef.current.lastY = pt.y;
+    dragRef.current.mode = pt.mode;
+    draggingRef.current = false;
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const onPointerMove = useCallback(
     (e) => {
       if (!dragRef.current.active) return;
       if (dragRef.current.pointerId !== e.pointerId) return;
-      const x = e.screenX ?? e.clientX ?? 0;
-      const y = e.screenY ?? e.clientY ?? 0;
-      const dx = x - dragRef.current.lastX;
-      const dy = y - dragRef.current.lastY;
-      dragRef.current.lastX = x;
-      dragRef.current.lastY = y;
+      const prev = { x: dragRef.current.lastX, y: dragRef.current.lastY };
+      const pt = readPointerPoint(e, prev);
+      const { dx, dy } = pt;
       if (!draggingRef.current) {
         if (Math.abs(dx) + Math.abs(dy) < 3) return;
         draggingRef.current = true;
@@ -125,6 +161,18 @@ export default function OutgoingCallLogo({
       e.preventDefault?.();
       e.stopPropagation?.();
       nudgeOutgoingLogoFrame(dx, dy);
+      /*
+       * client 좌표: 창이 +dx 이동하면 다음 clientX 는 약 -dx 만큼 줄어든다.
+       * last 를 미리 보정하지 않으면 다음 프레임에 튕긴다.
+       */
+      if (pt.mode === "client") {
+        dragRef.current.lastX = pt.x - dx;
+        dragRef.current.lastY = pt.y - dy;
+      } else {
+        dragRef.current.lastX = pt.x;
+        dragRef.current.lastY = pt.y;
+      }
+      dragRef.current.mode = pt.mode;
     },
     [nudgeOutgoingLogoFrame]
   );

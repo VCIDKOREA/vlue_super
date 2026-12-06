@@ -605,11 +605,13 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                           window.dispatchEvent(new CustomEvent('vlue-open-home'));
                           if(typeof window.__vlueGoHome==='function') window.__vlueGoHome();
                         }else if(a==='dcc'){
-                          window.dispatchEvent(new Event('vlue-open-lettering-bizcard-settings'));
+                          /* DCC공유 = 마이페이지 카톡보내기와 동일 (설정 화면 아님) */
+                          window.dispatchEvent(new Event('vlue-open-dcc-kakao-share'));
                         }else if(a==='family'){
                           window.dispatchEvent(new CustomEvent('vlue-open-location',{detail:{mode:'family'}}));
-                        }else if(a==='today_fetch'){
-                          window.dispatchEvent(new CustomEvent('vlue-open-today-fetch'));
+                        }else if(a==='safety_patch'||a==='today_fetch'){
+                          window.dispatchEvent(new CustomEvent('vlue-open-home'));
+                          window.dispatchEvent(new Event('vlue-open-safety-patch'));
                         }
                         window.dispatchEvent(new CustomEvent('vlue-quick-action',{detail:{action:a}}));
                       }catch(e){}
@@ -1779,6 +1781,21 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
         @android.webkit.JavascriptInterface
         fun copyText(text: String?): String {
             return copyToClipboard(text)
+        }
+
+        /** 웹 DCC 카톡 공유 prepare 결과 → 네이티브 플로팅 직행용 캐시 */
+        @android.webkit.JavascriptInterface
+        fun cacheDccKakaoSharePayload(preparedJson: String?): String {
+            return try {
+                if (kr.vlue.calloverlay.quick.DccKakaoShareCache.saveFromWebPrepared(
+                        activity,
+                        preparedJson.orEmpty()
+                    )
+                ) "1" else "0"
+            } catch (e: Exception) {
+                Log.w("MainJsBridge", "cacheDccKakaoSharePayload failed", e)
+                "0"
+            }
         }
 
         /** 웹 로그인 세션 → 네이티브 (알림·통화 감지 — PASS/온보딩 완료 후에만 무장) */

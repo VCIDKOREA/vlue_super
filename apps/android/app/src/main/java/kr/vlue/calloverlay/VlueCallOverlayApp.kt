@@ -7,6 +7,7 @@ import android.util.Log
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.initialization.InitializationStatus
+import com.kakao.sdk.common.KakaoSdk
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** VLUÉ 메인 Application — 레터링 백그라운드 + AdMob 초기화 */
@@ -14,6 +15,14 @@ class VlueCallOverlayApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        try {
+            val key = BuildConfig.KAKAO_NATIVE_APP_KEY.trim()
+            if (key.isNotEmpty()) {
+                KakaoSdk.init(this, key)
+            }
+        } catch (e: Exception) {
+            Log.w("VlueApp", "KakaoSdk.init skipped", e)
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 setCurrentActivity(activity.javaClass.name)

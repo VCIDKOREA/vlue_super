@@ -1,9 +1,5 @@
 package kr.vlue.calloverlay
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -13,9 +9,9 @@ import android.os.IBinder
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executor
+import kr.vlue.calloverlay.quick.VlueQuickStatusNotification
 
 /**
  * 레터링 ON 동안 TelephonyCallback 으로 통화 상태를 감시.
@@ -33,8 +29,15 @@ class LetteringCallMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         VlueBigPushTrace.bind(this)
-        createChannel()
-        if (!VlueForegroundHelper.start(this, NOTIFICATION_ID, buildNotification())) {
+        /* 퀵바 FGS와 동일 알림 ID — 알림함에 레터링 전용 두 번째 줄이 생기지 않게 함 */
+        VlueQuickStatusNotification.ensureChannel(this)
+        VlueQuickStatusNotification.cancelLegacyMonitor(this)
+        if (!VlueForegroundHelper.start(
+                this,
+                VlueQuickStatusNotification.NOTIF_ID,
+                VlueQuickStatusNotification.build(this)
+            )
+        ) {
             Log.e(TAG, "foreground start denied — stop without killing the process")
             stopSelf()
             return
@@ -194,36 +197,8 @@ class LetteringCallMonitorService : Service() {
         lastState = state
     }
 
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.lettering_channel_name),
-            NotificationManager.IMPORTANCE_LOW
-        )
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
-    }
-
-    private fun buildNotification(): Notification {
-        val pending = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("VLUÉ 레터링 통화 감지 중")
-            .setContentText("수신·발신 시 쇼케이스를 표시합니다")
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentIntent(pending)
-            .setOngoing(true)
-            .build()
-    }
-
     companion object {
         private const val TAG = "LetteringCallMonitor"
-        private const val CHANNEL_ID = "vlue_lettering_monitor"
-        private const val NOTIFICATION_ID = 41002
 
         @Volatile
         var running: Boolean = false
@@ -240,6 +215,7 @@ class LetteringCallMonitorService : Service() {
                     ContextCompat.startForegroundService(app, intent)
                 } else {
                     app.stopService(intent)
+                    VlueQuickStatusNotification.cancelLegacyMonitor(app)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "syncWithPrefs failed", e)
