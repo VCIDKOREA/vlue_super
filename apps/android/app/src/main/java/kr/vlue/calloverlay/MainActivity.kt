@@ -1550,6 +1550,18 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                     }
                   }catch(e){}
                 },
+                setQuickFloatingEnabled:function(on){
+                  try{
+                    if(window.Android&&window.Android.setQuickFloatingEnabled){
+                      window.Android.setQuickFloatingEnabled(on===true||on===1||on==='1'||on==='true'?'1':'0');
+                    }
+                  }catch(e){}
+                },
+                isQuickFloatingEnabled:function(){
+                  try{
+                    return window.Android&&window.Android.isQuickFloatingEnabled?window.Android.isQuickFloatingEnabled():'1';
+                  }catch(e){return '1';}
+                },
                 requestLetteringPermissions:function(){
                   try{if(window.Android&&window.Android.requestLetteringPermissions)window.Android.requestLetteringPermissions();}catch(e){}
                 },
@@ -1961,6 +1973,28 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                     activity.notifyWebPermissionStatus()
                 }
             }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun setQuickFloatingEnabled(value: String) {
+            activity.runOnUiThread {
+                val on =
+                    value.equals("1", ignoreCase = true) ||
+                        value.equals("true", ignoreCase = true) ||
+                        value.equals("yes", ignoreCase = true)
+                kr.vlue.calloverlay.quick.VlueQuickBubbleService.setEnabled(activity, on)
+                if (on &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
+                    !android.provider.Settings.canDrawOverlays(activity)
+                ) {
+                    activity.requestLetteringOsPermissionsDirect()
+                }
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun isQuickFloatingEnabled(): String {
+            return if (kr.vlue.calloverlay.quick.VlueQuickFloatingPrefs.isEnabled(activity)) "1" else "0"
         }
 
         @android.webkit.JavascriptInterface

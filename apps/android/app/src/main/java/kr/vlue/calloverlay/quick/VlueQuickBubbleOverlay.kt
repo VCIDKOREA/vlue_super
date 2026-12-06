@@ -86,6 +86,21 @@ object VlueQuickBubbleOverlay {
         }
     }
 
+    /** 가로/세로 회전 후 가장자리 좌표를 다시 잡아 화면 밖으로 사라지지 않게 한다. */
+    fun relayoutAfterDisplayChange(context: Context) {
+        val app = context.applicationContext
+        app.mainExecutorOrHandler().execute {
+            if (root == null || params == null) return@execute
+            val lp = params ?: return@execute
+            val bubble = dp(app, BUBBLE_DP)
+            if (expanded) {
+                setExpanded(app, false)
+            } else {
+                restoreIdleWindow(app, lp, bubble)
+            }
+        }
+    }
+
     private fun ensureAttached(app: Context) {
         if (root != null) return
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager

@@ -24,6 +24,12 @@ import {
   writeVcidBroadcastOn
 } from "../lib/bizcardAccountSync.js";
 import { ensureCallDetectionForBroadcast } from "../lib/letteringSettings.js";
+import {
+  hasQuickFloatingBridge,
+  readQuickFloatingEnabled,
+  writeQuickFloatingEnabled,
+  QUICK_FLOATING_CHANGED_EVENT
+} from "../lib/quickFloatingSettings.js";
 import { pushAndroidBackHandler } from "../lib/androidBackStack.js";
 import { CLOSE_SHOWCASE_OVERLAYS_EVENT } from "../lib/showcase/closeShowcaseOverlays.js";
 import { trackCallInterfaceUse, trackShowcaseView } from "../lib/productMetrics.js";
@@ -52,6 +58,9 @@ export default function CallBigPushPreviewSection({
   const inlineExpand = expandMode === "inline";
   /** 프로필 「쇼케이스 켜짐/꺼짐」과 동일 — 꺼짐이면 미리보기도 VLUÉ 인증 팝업만 */
   const [showcaseOn, setShowcaseOn] = useState(() => readVcidBroadcastOn());
+  /** 앱 플로팅 버블 — 기본 ON */
+  const [floatingOn, setFloatingOn] = useState(() => readQuickFloatingEnabled());
+  const [showFloatingToggle, setShowFloatingToggle] = useState(() => hasQuickFloatingBridge());
   const [expanded, setExpanded] = useState(Boolean(defaultExpanded));
   const [callChromePreview, setCallChromePreview] = useState(false);
   const [previewTick, setPreviewTick] = useState(0);
@@ -92,6 +101,22 @@ export default function CallBigPushPreviewSection({
     const syncBroadcast = () => setShowcaseOn(readVcidBroadcastOn());
     window.addEventListener("vlue-vcid-changed", syncBroadcast);
     return () => window.removeEventListener("vlue-vcid-changed", syncBroadcast);
+  }, []);
+
+  useEffect(() => {
+    const syncFloating = () => {
+      setShowFloatingToggle(hasQuickFloatingBridge());
+      setFloatingOn(readQuickFloatingEnabled());
+    };
+    syncFloating();
+    const t = window.setInterval(syncFloating, 1200);
+    window.addEventListener(QUICK_FLOATING_CHANGED_EVENT, syncFloating);
+    window.addEventListener("focus", syncFloating);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener(QUICK_FLOATING_CHANGED_EVENT, syncFloating);
+      window.removeEventListener("focus", syncFloating);
+    };
   }, []);
 
   useEffect(() => {
@@ -207,6 +232,47 @@ export default function CallBigPushPreviewSection({
     onToast?.(enabled ? "통화 중 쇼케이스 송출을 켰습니다." : "통화 중 쇼케이스 송출을 껐습니다.");
   };
 
+  const handleFloatingToggle = (next) => {
+    const enabled = Boolean(next);
+    setFloatingOn(enabled);
+    writeQuickFloatingEnabled(enabled);
+    onToast?.(enabled ? "플로팅을 켰습니다." : "플로팅을 껐습니다.");
+  };
+
+  const renderToggleChip = ({ label, checked, onToggle, ariaLabel }) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 py-1.5 shadow-sm transition active:scale-[0.98] ${
+        checked
+          ? isDarkMode
+            ? "border-blue-400/40 bg-blue-500/20 text-blue-100"
+            : "border-blue-200 bg-blue-50 text-blue-700"
+          : isDarkMode
+            ? "border-slate-600 bg-slate-800 text-slate-300"
+            : "border-slate-200 bg-white text-slate-500"
+      }`}
+      onClick={() => onToggle(!checked)}
+    >
+      <span className="text-[10px] font-bold">{label}</span>
+      <span
+        className={`relative h-4 w-8 rounded-full transition-colors ${
+          checked ? "bg-blue-600" : isDarkMode ? "bg-slate-600" : "bg-slate-300"
+        }`}
+        aria-hidden
+      >
+        <span
+          className={`absolute left-0 top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
+            checked ? "translate-x-[18px]" : "translate-x-0.5"
+          }`}
+        />
+      </span>
+      <strong className="min-w-5 text-left text-[10px] font-black">{checked ? "켜짐" : "꺼짐"}</strong>
+    </button>
+  );
+
   useEffect(() => {
     if (expanded) return undefined;
     const t = window.setTimeout(() => setCallChromePreview(false), 520);
@@ -273,7 +339,7 @@ export default function CallBigPushPreviewSection({
       }}
     >
       {showTierTabs ? (
-        <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+        <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1.5">
           <div
             className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap [font-size:clamp(8px,2.4vw,10px)] font-bold tracking-[-0.025em] ${
               isDarkMode ? "text-slate-400" : "text-slate-500"
@@ -292,37 +358,22 @@ export default function CallBigPushPreviewSection({
               탭하여 현재 상태 확인
             </span>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isOn}
-            aria-label={`쇼케이스 송출 ${isOn ? "켜짐" : "꺼짐"}`}
-            className={`inline-flex min-h-8 shrink-0 items-center gap-2 rounded-full border px-2.5 py-1.5 shadow-sm transition active:scale-[0.98] ${
-              isOn
-                ? isDarkMode
-                  ? "border-blue-400/40 bg-blue-500/20 text-blue-100"
-                  : "border-blue-200 bg-blue-50 text-blue-700"
-                : isDarkMode
-                  ? "border-slate-600 bg-slate-800 text-slate-300"
-                  : "border-slate-200 bg-white text-slate-500"
-            }`}
-            onClick={() => handleShowcaseToggle(!isOn)}
-          >
-            <span className="text-[10px] font-bold">쇼케이스</span>
-            <span
-              className={`relative h-4 w-8 rounded-full transition-colors ${
-                isOn ? "bg-blue-600" : isDarkMode ? "bg-slate-600" : "bg-slate-300"
-              }`}
-              aria-hidden
-            >
-              <span
-                className={`absolute left-0 top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
-                  isOn ? "translate-x-[18px]" : "translate-x-0.5"
-                }`}
-              />
-            </span>
-            <strong className="min-w-5 text-left text-[10px] font-black">{isOn ? "켜짐" : "꺼짐"}</strong>
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {showFloatingToggle
+              ? renderToggleChip({
+                  label: "플로팅",
+                  checked: floatingOn,
+                  onToggle: handleFloatingToggle,
+                  ariaLabel: `플로팅 ${floatingOn ? "켜짐" : "꺼짐"}`
+                })
+              : null}
+            {renderToggleChip({
+              label: "쇼케이스",
+              checked: isOn,
+              onToggle: handleShowcaseToggle,
+              ariaLabel: `쇼케이스 송출 ${isOn ? "켜짐" : "꺼짐"}`
+            })}
+          </div>
         </div>
       ) : null}
 

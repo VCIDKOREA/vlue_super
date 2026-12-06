@@ -2,8 +2,10 @@ package kr.vlue.calloverlay.quick
 
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -20,11 +22,19 @@ import kr.vlue.calloverlay.VlueForegroundHelper
 class VlueQuickBubbleService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var foregroundOk = false
+    private var configCallbacks: ComponentCallbacks2? = null
 
     private val reattach = object : Runnable {
         override fun run() {
             if (!running) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this@VlueQuickBubbleService)) {
+            if (!VlueQuickFloatingPrefs.isEnabled(this@VlueQuickBubbleService)) {
+                VlueQuickBubbleOverlay.hide(this@VlueQuickBubbleService)
+                handler.postDelayed(this, 4_000L)
+                return
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                Settings.canDrawOverlays(this@VlueQuickBubbleService)
+            ) {
                 if (!VlueQuickBubbleOverlay.isAttached()) {
                     VlueQuickBubbleOverlay.show(this@VlueQuickBubbleService)
                 }
@@ -47,7 +57,11 @@ class VlueQuickBubbleService : Service() {
             stopSelf()
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
+        registerConfigCallbacks()
+        if (VlueQuickFloatingPrefs.isEnabled(this) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            Settings.canDrawOverlays(this)
+        ) {
             VlueQuickBubbleOverlay.show(this)
         }
         handler.post(reattach)
@@ -56,6 +70,7 @@ class VlueQuickBubbleService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                VlueQuickFloatingPrefs.setEnabled(this, false)
                 running = false
                 handler.removeCallbacks(reattach)
                 VlueQuickBubbleOverlay.hide(this)
@@ -85,7 +100,10 @@ class VlueQuickBubbleService : Service() {
                         VlueQuickStatusNotification.build(this)
                     )
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
+                if (VlueQuickFloatingPrefs.isEnabled(this) &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                    Settings.canDrawOverlays(this)
+                ) {
                     VlueQuickBubbleOverlay.show(this)
                 }
             }
@@ -96,12 +114,20 @@ class VlueQuickBubbleService : Service() {
     override fun onDestroy() {
         running = false
         handler.removeCallbacks(reattach)
+        unregisterConfigCallbacks()
         VlueQuickBubbleOverlay.hide(this)
         super.onDestroy()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (VlueQuickFloatingPrefs.isEnabled(this)) {
+            VlueQuickBubbleOverlay.relayoutAfterDisplayChange(this)
+        }
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (running) {
+        if (running && VlueQuickFloatingPrefs.isEnabled(this)) {
             val restart = Intent(this, VlueQuickBubbleService::class.java)
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -116,6 +142,31 @@ class VlueQuickBubbleService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun registerConfigCallbacks() {
+        unregisterConfigCallbacks()
+        val cb = object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                if (VlueQuickFloatingPrefs.isEnabled(this@VlueQuickBubbleService)) {
+                    VlueQuickBubbleOverlay.relayoutAfterDisplayChange(this@VlueQuickBubbleService)
+                }
+            }
+
+            override fun onLowMemory() {}
+            override fun onTrimMemory(level: Int) {}
+        }
+        configCallbacks = cb
+        applicationContext.registerComponentCallbacks(cb)
+    }
+
+    private fun unregisterConfigCallbacks() {
+        val cb = configCallbacks ?: return
+        try {
+            applicationContext.unregisterComponentCallbacks(cb)
+        } catch (_: Exception) {
+        }
+        configCallbacks = null
+    }
 
     private fun refreshNotification() {
         if (!foregroundOk) return
@@ -139,6 +190,7 @@ class VlueQuickBubbleService : Service() {
 
         fun start(context: Context) {
             val app = context.applicationContext
+            if (!VlueQuickFloatingPrefs.isEnabled(app)) return
             val i = Intent(app, VlueQuickBubbleService::class.java)
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -162,8 +214,21 @@ class VlueQuickBubbleService : Service() {
             }
         }
 
+        fun setEnabled(context: Context, enabled: Boolean) {
+            val app = context.applicationContext
+            VlueQuickFloatingPrefs.setEnabled(app, enabled)
+            if (enabled) {
+                if (LetteringAuthGate.canRunCallOverlay(app)) {
+                    start(app)
+                }
+            } else {
+                stop(app)
+            }
+        }
+
         fun syncWithSession(context: Context) {
-            if (LetteringAuthGate.canRunCallOverlay(context)) {
+            if (!LetteringAuthGate.canRunCallOverlay(context)) return
+            if (VlueQuickFloatingPrefs.isEnabled(context)) {
                 start(context)
             }
         }
