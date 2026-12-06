@@ -93,6 +93,7 @@ import { isOverseasMember } from "../../lib/overseasLocation.js";
 import LocationPermissionSheet, { nativeLocationDenied } from "./LocationPermissionSheet.jsx";
 import VmapMapboxSurface from "./VmapMapboxSurface.jsx";
 import VMapChatOverlay from "./VMapChatOverlay.jsx";
+import FamilyExternalNavSheet from "./FamilyExternalNavSheet.jsx";
 import UserBadgeLabel, { userHasVerifiedBadge } from "../UserBadgeLabel.jsx";
 import {
   isVmapKakaoInviteStale,
@@ -542,6 +543,8 @@ export default function LocationPlatform() {
   /** 가족방에서 상대 위치로 이동 중 — V-Map 모드로 전환하지 않음 */
   const [familyNavTarget, setFamilyNavTarget] = useState(null);
   const [familyNavBusy, setFamilyNavBusy] = useState(false);
+  /** 외부 내비/지도 5종 시트 대상 가족 */
+  const [externalNavMember, setExternalNavMember] = useState(null);
   const familyNavRef = useRef(null);
   const familyShareRef = useRef(true);
   const familyFolders = useFamilyMapFolders(session.open && session.mode === "family");
@@ -621,7 +624,7 @@ export default function LocationPlatform() {
     const overlayDestLat = room?.placeReady ? room.placeLat : null;
     const overlayDestLng = room?.placeReady ? room.placeLng : null;
     overlayPayloadRef.current = {
-      label: getPublicDisplayName() || "V-Map",
+      label: getPublicDisplayName() || "가족위치",
       eta:
         overlayMine?.lat != null && overlayDestLat != null
           ? `약 ${estimateEtaMinutes(haversineMeters(overlayMine.lat, overlayMine.lng, overlayDestLat, overlayDestLng))}분`
@@ -662,67 +665,19 @@ export default function LocationPlatform() {
       const focusUserId = String(event?.detail?.focusUserId || event?.detail?.wardUserId || "").trim();
       const lastKnownLocation = Boolean(event?.detail?.lastKnownLocation);
       const waitDepart = Boolean(event?.detail?.waitDepart) || Boolean(event?.detail?.inviteResume);
-      const nextMode = mode === "vmap" || roomId ? "vmap" : "family";
+      /* V-MAP 단일화: 항상 가족위치만 연다 */
+      const nextMode = "family";
       openLocation(nextMode);
       if (expandChat) {
         window.setTimeout(() => setChatExpandToken((n) => n + 1), 500);
       }
-      if (shouldJoin) {
-        void (async () => {
-          try {
-            await joinVmapRoom(roomId, { displayName: getPublicDisplayName() || "참여자" });
-            inviteWaitDepartRef.current = true;
-            setGuideOn(false);
-            setFirstPersonNav(false);
-            patchLocationSession({
-              mode: "vmap",
-              roomId,
-              departed: false,
-              open: true,
-              minimized: false
-            });
-            const data = await fetchVmapRoom(roomId);
-            setRoom(data.room || null);
-            setMembers(Array.isArray(data.members) ? data.members : []);
-            setNotice("V-Map에 입장했습니다. 출발 전 위치는 공유되지 않습니다.");
-            window.setTimeout(() => setNotice(""), 2400);
-            if (expandChat) setChatExpandToken((n) => n + 1);
-          } catch (error) {
-            patchLocationSession({ mode: "vmap", open: true, minimized: false });
-            setNotice(error?.message || "초대 방에 입장하지 못했습니다.");
-            window.setTimeout(() => setNotice(""), 2400);
-          }
-        })();
-      } else if (inviteResume || waitDepart) {
-        /* 딥링크 입장 — 출발 대기. 서버 departed 여부와 무관하게 isDeparted=false */
-        inviteWaitDepartRef.current = true;
-        setGuideOn(false);
-        setFirstPersonNav(false);
-        setNavCamera(null);
-        mapSurfaceRef.current?.resetNavCamera?.();
-        patchLocationSession({
-          mode: "vmap",
-          roomId,
-          departed: false,
-          open: true,
-          minimized: false
-        });
-        void (async () => {
-          try {
-            const data = await fetchVmapRoom(roomId);
-            setRoom(data.room || null);
-            const list = Array.isArray(data.members) ? data.members : [];
-            setMembers(list);
-            patchLocationSession({ departed: false });
-          } catch (error) {
-            setNotice(error?.message || "방 정보를 불러오지 못했습니다.");
-            window.setTimeout(() => setNotice(""), 2400);
-          }
-        })();
-      } else if (roomId) {
-        patchLocationSession({ mode: "vmap", roomId, open: true, minimized: false });
-      } else if (nextMode === "family") {
-        /* 탭(가족/V-Map)은 유지. 무료는 토스트만 — 가족 위치 데이터는 아래에서 게이트 */
+      /* legacy vmap join/invite → 가족위치로만 연결 */
+      void shouldJoin;
+      void inviteResume;
+      void waitDepart;
+      void roomId;
+      {
+        /* 무료는 토스트만 — 가족 위치 데이터는 아래에서 게이트 */
         patchLocationSession({ mode: "family", open: true, minimized: false });
         if (!isVlueKidsApp() && (familyPaywall || !localCanUseFamilyLocation())) {
           window.setTimeout(() => {
@@ -770,7 +725,7 @@ export default function LocationPlatform() {
 
   const theme = resolveMapTheme(session.theme, self?.lat, self?.lng);
   const visible = session.open || session.minimized;
-  const tracking = (session.open || (session.mode === "vmap" && Boolean(session.roomId))) && !locationBlocked;
+  const tracking = session.open && !locationBlocked;
 
   const pushNotice = (text) => {
     setNotice(text);
@@ -1271,39 +1226,8 @@ export default function LocationPlatform() {
     };
   }, [session.mode, room?.placeReady, room?.placeLat, room?.placeLng, departedKey, routeMode, transportMode, self?.isOverseas]);
 
-  /* 가족방 이동 안내 — 내 GPS → 상대 위치 경로 갱신 */
-  const familyNavKey = familyNavTarget
-    ? `${familyNavTarget.userId}:${Number(familyNavTarget.lat).toFixed(4)}:${Number(familyNavTarget.lng).toFixed(4)}`
-    : "";
-  useEffect(() => {
-    if (session.mode !== "family" || !familyNavTarget || !guideOn || self?.lat == null || self?.lng == null) {
-      return undefined;
-    }
-    let cancelled = false;
-    const mineId = getLocalVlueUserId();
-    (async () => {
-      try {
-        const data = await fetchVmapGuide({
-          fromLat: self.lat,
-          fromLng: self.lng,
-          toLat: familyNavTarget.lat,
-          toLng: familyNavTarget.lng,
-          mode: routeModeRef.current,
-          transport: transportModeRef.current,
-          region: isOverseasMember(self) || isOverseasMember(familyNavTarget) ? "overseas" : "kr"
-        });
-        if (cancelled) return;
-        if (data?.ok && Array.isArray(data.points)) {
-          setRoutes((prev) => ({ ...prev, [mineId]: data }));
-        }
-      } catch {
-        /* ignore */
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [session.mode, familyNavKey, guideOn, routeMode, transportMode, familyNavTarget, Boolean(self?.lat && self?.lng)]);
+  /* 가족 자체 길안내 제거 — 외부 내비 시트로 대체 (경로 폴링 비활성) */
+  const familyNavKey = "";
 
   /* 2D 탑뷰 카메라 + 남은 거리 — 채팅/패널 높이와 무관한 지리 오프셋만 사용 */
   useEffect(() => {
@@ -1890,7 +1814,7 @@ export default function LocationPlatform() {
   };
 
   const startFamilyMove = async (member) => {
-    if (familyNavBusy || !member) return;
+    if (!member) return;
     if (!localCanUseFamilyLocation()) {
       pushNotice(FAMILY_PLAN_TOAST);
       return;
@@ -1904,93 +1828,17 @@ export default function LocationPlatform() {
       pushNotice("상대 위치를 아직 받지 못했습니다.");
       return;
     }
-    if (self?.lat == null || self?.lng == null) {
-      pushNotice("현재 위치를 받은 뒤에 이동할 수 있습니다.");
-      return;
-    }
-    setFamilyNavBusy(true);
-    pushNotice("경로를 안내합니다…");
-    try {
-      const actorName = getPublicDisplayName() || self.displayName || "나";
-      const targetName = member.displayName || "가족";
-      const notified = await startFamilyNavigate({
-        targetUserId: member.userId,
-        displayName: actorName,
-        targetDisplayName: targetName
-      });
-      if (notified?.message) {
-        setMessages((prev) => [...prev, notified.message].slice(-80));
-      }
-      const data = await fetchVmapGuide({
-        fromLat: self.lat,
-        fromLng: self.lng,
-        toLat: member.lat,
-        toLng: member.lng,
-        mode: routeModeRef.current,
-        transport: transportModeRef.current,
-        region: isOverseasMember(self) || isOverseasMember(member) ? "overseas" : "kr"
-      });
-      if (!data?.ok || !Array.isArray(data.points)) {
-        throw new Error(data?.error || "경로를 찾지 못했습니다.");
-      }
-      const dest = {
-        userId: member.userId,
-        name: targetName,
-        lat: member.lat,
-        lng: member.lng,
-        isOverseas: isOverseasMember(member),
-        countryCode: member.countryCode || member.country_code
-      };
-      setFamilyNavTarget(dest);
-      setRoutes({ [mineId]: data });
-      setGuideOn(true);
-      const immersive = ["car", "motorcycle", "bike"].includes(transportModeRef.current);
-      setFirstPersonNav(immersive);
-      userZoomedRef.current = false;
-      mapSurfaceRef.current?.panTo?.(
-        self.lat,
-        self.lng,
-        zoomForMeters(haversineMeters(self.lat, self.lng, member.lat, member.lng))
-      );
-      const etaMin = data.durationSec
-        ? Math.max(1, Math.round(data.durationSec / 60))
-        : estimateEtaMinutes(haversineMeters(self.lat, self.lng, member.lat, member.lng));
-      pushNotice(`${targetName}님께 이동 · 약 ${etaMin}분`);
-    } catch (error) {
-      pushNotice(error?.message || "이동을 시작하지 못했습니다.");
-    } finally {
-      setFamilyNavBusy(false);
-    }
+    setSelected(member);
+    setFamilyNavTarget(null);
+    setGuideOn(false);
+    setRoutes({});
+    setFirstPersonNav(false);
+    setFamilyNavBusy(false);
+    setExternalNavMember(member);
   };
 
   const makeRoom = async () => {
-    if (roomBusy || leaveLock.current) return;
-    if (!self?.lat) {
-      pushNotice("현재 위치를 아직 못 받았습니다.");
-      return;
-    }
-    setRoomBusy("create");
-    try {
-      if (!localIsPaidForAds()) {
-        pushNotice("광고 시청 후 방을 개설합니다…");
-        await watchVmapCreateAd();
-      }
-      pushNotice("방개설중...");
-      const data = await createVmapRoom({
-        placeLat: self.lat,
-        placeLng: self.lng,
-        placeLabel: self.addressLabel || "약속 장소",
-        displayName: getPublicDisplayName() || "나",
-        title: "V-Map 약속"
-      });
-      patchLocationSession({ mode: "vmap", roomId: data.room.id, departed: false, open: true, minimized: false });
-      setRoom(data.room);
-      pushNotice("방이 열렸습니다.");
-    } catch (error) {
-      pushNotice(error.message || "방을 만들지 못했습니다.");
-    } finally {
-      setRoomBusy("");
-    }
+    pushNotice("V-Map은 가족위치로 통합되었습니다.");
   };
 
   const leaveForGood = async () => {
@@ -2024,7 +1872,7 @@ export default function LocationPlatform() {
     setSettingsOpen(false);
     mapSurfaceRef.current?.resetNavCamera?.();
     patchLocationSession({
-      mode: "vmap",
+      mode: "family",
       roomId: "",
       departed: false,
       open: true,
@@ -2409,7 +2257,7 @@ export default function LocationPlatform() {
         role="button"
         tabIndex={0}
         data-map-tap
-        aria-label="V-Map 미니맵 — 끌어 이동, 탭하면 확대"
+        aria-label="가족위치 미니맵 — 끌어 이동, 탭하면 확대"
         className="fixed z-[520] flex flex-col overflow-hidden rounded-[22px] border-2 border-[#00D2FF] bg-[#04121a] shadow-[0_12px_36px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,210,255,0.35)]"
         style={{ left, top, width: miniW, height: miniH, touchAction: "none", transform: "none" }}
         onPointerDown={onMiniDown}
@@ -2425,7 +2273,7 @@ export default function LocationPlatform() {
         }}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[#04121a]/95 to-transparent px-2 pb-4 pt-1.5">
-          <span className="rounded-full bg-[#00D2FF] px-2 py-0.5 text-[10px] font-black tracking-tight text-[#04121a]">V-Map</span>
+          <span className="rounded-full bg-[#00D2FF] px-2 py-0.5 text-[10px] font-black tracking-tight text-[#04121a]">가족위치</span>
           <span className="text-[10px] font-semibold text-white/75">탭=확대</span>
         </div>
         {miniCue ? (
@@ -2473,12 +2321,8 @@ export default function LocationPlatform() {
   const isHost = Boolean(room?.hostUserId) && room.hostUserId === getLocalVlueUserId();
   const selfMember = members.find((member) => member.userId === getLocalVlueUserId());
   const selfArrived = Boolean(selfMember?.arrived);
-  const familyGuiding = session.mode === "family" && guideOn && Boolean(familyNavTarget);
-  const cue =
-    guideOn &&
-    ((session.mode === "vmap" && session.departed && !selfArrived) || familyGuiding)
-      ? guideLive
-      : null;
+  const familyGuiding = false;
+  const cue = null;
   const speedLimitKmh = Number.isFinite(Number(nearbySignal?.speedLimitKmh))
     ? Math.round(Number(nearbySignal.speedLimitKmh))
     : null;
@@ -2579,13 +2423,6 @@ export default function LocationPlatform() {
   const focusMember = (member, options = {}) => {
     setSelected(member || null);
     setDetailOpen(Boolean(options?.detail));
-    const keepNav = Boolean(
-      (session.mode === "vmap" && (session.departed || driveChase || guideOn)) ||
-        (session.mode === "family" && familyGuiding)
-    );
-    /* 안내 중 프로필 탭은 카드만. 경로·체이싱을 끊지 않는다. */
-    if (keepNav) return;
-    /* 이름 탭 = 선택 + 카메라만. 경로/안내는 시작하지 않음 */
     setGuideOn(false);
     setRoutes({});
     setFamilyNavTarget(null);
@@ -2602,6 +2439,18 @@ export default function LocationPlatform() {
       window.setTimeout(() => {
         mapSurfaceRef.current?.panTo?.(Number(member.lat), Number(member.lng), 16);
       }, 80);
+    }
+    const mineId = getLocalVlueUserId();
+    if (
+      member &&
+      !options?.detail &&
+      !member.self &&
+      member.userId !== mineId &&
+      member.lat != null &&
+      member.lng != null &&
+      localCanUseFamilyLocation()
+    ) {
+      setExternalNavMember(member);
     }
   };
 
@@ -2776,7 +2625,7 @@ export default function LocationPlatform() {
   const sheetLift = `${AD_BANNER_PX}px`;
   const hideSheetOptions = composerFocused || destSearchFocused || keyboardInset > 80;
   const liftForKeyboard = destSearchFocused ? 0 : keyboardInset;
-  const guideHudVisible = navigatingNow && (cue || showSpeedometer);
+  const guideHudVisible = false;
   const selfPaid = localHasCyanBadge();
   const selfWithBadge = self
     ? {
@@ -2987,56 +2836,9 @@ export default function LocationPlatform() {
         </div>
         <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]">
           <button type="button" onClick={dismissLocation} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg backdrop-blur-xl ${dark ? "border border-white/10 bg-[#0c1220]/75 text-white" : "border border-black/5 bg-white/85 text-slate-900"}`} aria-label="닫기">×</button>
-          <div className={`flex min-w-0 flex-1 rounded-full p-1 backdrop-blur-xl ${dark ? "border border-white/10 bg-[#0c1220]/75 text-white" : "border border-black/5 bg-white/85 text-slate-700"}`}>
-            <button
-              type="button"
-              className={`min-w-0 flex-1 rounded-full px-2 py-2 text-[12px] font-semibold tracking-tight ${session.mode === "family" ? tabOn : ""}`}
-              onClick={() => {
-                const keepVmapNav = session.mode === "vmap" && (session.departed || driveChase);
-                if (keepVmapNav) {
-                  setSelected(null);
-                  setDetailOpen(false);
-                  setFirstPersonNav(false);
-                  mapSurfaceRef.current?.resetNavCamera?.();
-                } else {
-                  backToFamilyMap();
-                }
-                setMembers([]);
-                patchLocationSession({ mode: "family" });
-                if (!localCanUseFamilyLocation()) {
-                  pushNotice(FAMILY_PLAN_TOAST);
-                }
-              }}
-            >
-              가족
-            </button>
-            <button
-              type="button"
-              className={`min-w-0 flex-1 rounded-full px-2 py-2 text-[12px] font-semibold tracking-tight ${session.mode === "vmap" ? tabOn : ""}`}
-              onClick={() => {
-                setSelected(null);
-                setFamilyNavTarget(null);
-                const keepVmapNav = Boolean(session.departed || driveChase);
-                if (!keepVmapNav) {
-                  setRoutes({});
-                  setGuideOn(false);
-                }
-                patchLocationSession({ mode: "vmap" });
-                if (keepVmapNav) {
-                  setGuideOn(true);
-                  setDriveChase(true);
-                  setFirstPersonNav(true);
-                }
-              }}
-            >
-              V-Map
-            </button>
+          <div className={`flex min-w-0 flex-1 items-center justify-center rounded-full px-3 py-2.5 text-[13px] font-black tracking-tight backdrop-blur-xl ${dark ? "border border-white/10 bg-[#0c1220]/75 text-white" : "border border-black/5 bg-white/85 text-slate-900"}`}>
+            가족위치
           </div>
-          {session.mode === "vmap" && !session.roomId ? (
-            <button type="button" className={`shrink-0 ${accentBtn}`} disabled={Boolean(roomBusy)} onClick={() => void makeRoom()}>
-              {roomBusy === "create" ? "방개설중..." : "방 만들기"}
-            </button>
-          ) : null}
           <button type="button" onClick={() => { setMembersOpen(false); hideLocationAds(); setSettingsOpen((open) => !open); }} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-xl ${dark ? "border border-white/10 bg-[#0c1220]/75 text-white" : "border border-black/5 bg-white/85 text-slate-900"}`} aria-label="화면 설정">☼</button>
         </div>
         <p className="pointer-events-none absolute bottom-3 left-3 z-10 text-[10px] font-semibold text-slate-600/80">© Mapbox</p>
@@ -3177,21 +2979,6 @@ export default function LocationPlatform() {
       <div className={`pointer-events-auto w-full space-y-2 px-3 pb-1 pt-2 ${hideChromeForNav ? "hidden" : ""}`}>
         {selected && session.mode === "family" && !detailOpen ? (
           <div className="space-y-2">
-          <div className={`flex flex-wrap gap-1 rounded-[18px] p-1.5 ${glass}`}>
-            {TRANSPORT_OPTIONS.map((row) => (
-              <button
-                key={row.id}
-                type="button"
-                className={`rounded-full px-2.5 py-1 text-[10px] font-black ${transportMode === row.id ? accentBtn : quietBtn}`}
-                onClick={() => {
-                  setTransportMode(row.id);
-                  transportModeRef.current = row.id;
-                }}
-              >
-                {row.label}
-              </button>
-            ))}
-          </div>
           <div className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${glass}`}>
             <button type="button" className="min-w-0 flex-1 truncate text-left text-[13px] font-black" onClick={() => setDetailOpen(true)}>
               <UserBadgeLabel
@@ -3207,10 +2994,9 @@ export default function LocationPlatform() {
               <button
                 type="button"
                 className={`${accentBtn} shrink-0 !px-2.5 !py-1 text-[11px]`}
-                disabled={familyNavBusy}
                 onClick={() => void startFamilyMove(selected)}
               >
-                {familyNavTarget?.userId === selected.userId && guideOn ? "안내중" : "경로 안내"}
+                길안내
               </button>
             ) : null}
             <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-lg" onClick={() => setSelected(null)} aria-label="닫기">×</button>
@@ -3242,18 +3028,13 @@ export default function LocationPlatform() {
                       <button
                         type="button"
                         className={`${accentBtn} shrink-0 !px-2.5 !py-1 text-[11px]`}
-                        disabled={familyNavBusy}
                         onClick={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
                           void startFamilyMove(selected);
                         }}
                       >
-                        {familyNavBusy && familyNavTarget?.userId === selected.userId
-                          ? "안내중…"
-                          : familyNavTarget?.userId === selected.userId && guideOn
-                            ? "안내중"
-                            : "경로 안내 / 이동 시작"}
+                        길안내
                       </button>
                     ) : null}
                   </div>
@@ -3791,6 +3572,15 @@ export default function LocationPlatform() {
           50% { transform: scaleY(1); opacity: 1; }
         }
       `}</style>
+      <FamilyExternalNavSheet
+        open={Boolean(externalNavMember)}
+        member={externalNavMember}
+        dark={dark}
+        onClose={() => setExternalNavMember(null)}
+        onNotice={(msg) => {
+          if (msg) pushNotice(msg);
+        }}
+      />
     </section>
   );
 }

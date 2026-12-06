@@ -435,7 +435,7 @@ function App() {
     }
   }, []);
 
-  /** V-Map 초대 딥링크 ?vmapJoin=roomId → 지도 입장 */
+  /** 위치 딥링크 → 가족위치만 (V-MAP 단일화로 vmapJoin/vmapChat은 가족위치로 연결) */
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search || "");
@@ -450,35 +450,11 @@ function App() {
       window.history.replaceState({}, "", next);
       setShowSplash(false);
       window.setTimeout(() => {
-        if (locationMode === "family" || (!roomId && !vmapChat && locationMode === "family")) {
-          window.dispatchEvent(
-            new CustomEvent("vlue-open-location", {
-              detail: { mode: "family", expandChat: true }
-            })
-          );
-          return;
-        }
-        const targetRoom = roomId || vmapChat;
-        if (targetRoom) {
-          window.dispatchEvent(
-            new CustomEvent("vlue-open-location", {
-              detail: {
-                mode: "vmap",
-                roomId: targetRoom,
-                join: Boolean(roomId),
-                expandChat: true
-              }
-            })
-          );
-          return;
-        }
-        if (locationMode === "vmap") {
-          window.dispatchEvent(
-            new CustomEvent("vlue-open-location", {
-              detail: { mode: "vmap", expandChat: true }
-            })
-          );
-        }
+        window.dispatchEvent(
+          new CustomEvent("vlue-open-location", {
+            detail: { mode: "family", expandChat: Boolean(vmapChat || locationMode === "family") }
+          })
+        );
       }, 400);
     } catch {
       /* ignore */
@@ -508,19 +484,11 @@ function App() {
       }
     };
 
-    const openJoinedRoom = (roomId) => {
+    const openJoinedRoom = (_roomId) => {
       window.setTimeout(() => {
         window.dispatchEvent(
           new CustomEvent("vlue-open-location", {
-            detail: {
-              mode: "vmap",
-              roomId,
-              join: false,
-              inviteResume: true,
-              departed: false,
-              waitDepart: true,
-              expandChat: true
-            }
+            detail: { mode: "family", expandChat: true }
           })
         );
       }, 350);
@@ -2748,34 +2716,23 @@ function App() {
     if (!vmapInvitePrompt?.token || vmapInviteBusy) return;
     setVmapInviteBusy(true);
     try {
-      const accepted = await acceptVmapInviteToken(vmapInvitePrompt.token);
       try {
         sessionStorage.removeItem(VMAP_PENDING_INVITE_KEY);
       } catch {
         /* ignore */
       }
       setVmapInvitePrompt(null);
-      if (accepted?.ok && accepted.roomId) {
-        setBottomToast("V-Map에 입장했습니다. 출발 전까지 위치는 공유되지 않습니다.");
-        window.setTimeout(() => setBottomToast(""), 3600);
-        window.setTimeout(() => {
-          window.dispatchEvent(
-            new CustomEvent("vlue-open-location", {
-              detail: {
-                mode: "vmap",
-                roomId: accepted.roomId,
-                join: false,
-                inviteResume: true,
-                departed: false,
-                waitDepart: true,
-                expandChat: true
-              }
-            })
-          );
-        }, 300);
-      }
+      setBottomToast("V-Map은 가족위치로 통합되었습니다. 가족위치를 엽니다.");
+      window.setTimeout(() => setBottomToast(""), 3600);
+      window.setTimeout(() => {
+        window.dispatchEvent(
+          new CustomEvent("vlue-open-location", {
+            detail: { mode: "family", expandChat: true }
+          })
+        );
+      }, 300);
     } catch (e) {
-      setBottomToast(e?.message || "방 입장에 실패했습니다.");
+      setBottomToast(e?.message || "가족위치를 열지 못했습니다.");
       window.setTimeout(() => setBottomToast(""), 4000);
     } finally {
       setVmapInviteBusy(false);

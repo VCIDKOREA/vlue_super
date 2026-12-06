@@ -232,6 +232,8 @@ dependencies {
 
     /* 플로팅 DCC공유 — 앱 UI 없이 카톡 공유 창 직행 */
     implementation("com.kakao.sdk:v2-share:2.20.6")
+    /* 카카오 내비 — 외부 내비 핸드오프 (openKakaoNavi JS bridge) */
+    implementation("com.kakao.sdk:v2-navi:2.20.6")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

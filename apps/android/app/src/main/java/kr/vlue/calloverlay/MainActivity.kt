@@ -970,8 +970,19 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                 val host = Uri.parse(u).host?.lowercase().orEmpty()
                 when {
                     lower.startsWith("kakaotalk:") ||
-                        (lower.startsWith("kakao") && !host.contains("kakao.com")) ->
+                        (lower.startsWith("kakao") && !host.contains("kakao.com") &&
+                            !lower.startsWith("kakaonavi") && !lower.startsWith("kakaomap")) ->
                         view.setPackage("com.kakao.talk")
+                    lower.startsWith("kakaonavi:") || lower.startsWith("kakaonavi-sdk:") ->
+                        view.setPackage("com.locnall.KimGiSa")
+                    lower.startsWith("kakaomap:") ->
+                        view.setPackage("net.daum.android.map")
+                    lower.startsWith("tmap:") ->
+                        view.setPackage("com.skt.tmap.ku")
+                    lower.startsWith("nmap:") ->
+                        view.setPackage("com.nhn.android.nmap")
+                    lower.startsWith("google.navigation:") ->
+                        view.setPackage("com.google.android.apps.maps")
                     lower.startsWith("instagram:") ||
                         host.contains("instagram.com") || host.contains("instagr.am") ->
                         view.setPackage("com.instagram.android")
@@ -1041,6 +1052,9 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                     true
                 }
                 lower.startsWith("kakaolink:") || lower.startsWith("kakao") ||
+                    lower.startsWith("kakaonavi:") || lower.startsWith("kakaonavi-sdk:") ||
+                    lower.startsWith("kakaomap:") || lower.startsWith("tmap:") ||
+                    lower.startsWith("nmap:") || lower.startsWith("google.navigation:") ||
                     lower.startsWith("instagram:") || lower.startsWith("vnd.youtube:") ||
                     lower.startsWith("tel:") || lower.startsWith("sms:") ||
                     lower.startsWith("mailto:") || lower.startsWith("market:") ||
@@ -2511,6 +2525,121 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                 } catch (e: Exception) {
                     Log.e(TAG, "openExternalUrl failed: $u", e)
                     Toast.makeText(activity, "페이지를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        /** 네이버지도 appname 등 — flavor별 applicationId */
+        @android.webkit.JavascriptInterface
+        fun getApplicationId(): String = activity.packageName
+
+        /**
+         * 외부 내비/지도 스킴 실행. 실패 시 fallbackUrl 또는 Play Store(packageName).
+         */
+        @android.webkit.JavascriptInterface
+        fun openExternalNav(
+            appId: String?,
+            url: String?,
+            fallbackUrl: String?,
+            packageName: String?
+        ) {
+            val primary = url?.trim().orEmpty()
+            val fallback = fallbackUrl?.trim().orEmpty()
+            val pkg = packageName?.trim().orEmpty()
+            activity.runOnUiThread {
+                try {
+                    if (primary.isNotEmpty()) {
+                        val view = Intent(Intent.ACTION_VIEW, Uri.parse(primary)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            if (pkg.isNotEmpty()) setPackage(pkg)
+                        }
+                        try {
+                            activity.startActivity(view)
+                            return@runOnUiThread
+                        } catch (_: Exception) {
+                            if (pkg.isNotEmpty()) {
+                                try {
+                                    view.`package` = null
+                                    activity.startActivity(view)
+                                    return@runOnUiThread
+                                } catch (_: Exception) {
+                                    /* fallback below */
+                                }
+                            }
+                        }
+                    }
+                    val storeOrWeb =
+                        fallback.ifBlank {
+                            if (pkg.isNotEmpty()) "market://details?id=$pkg" else ""
+                        }
+                    if (storeOrWeb.isNotEmpty()) {
+                        activity.openExternalUrlInternal(storeOrWeb)
+                    } else {
+                        Toast.makeText(activity, "연결할 앱을 찾을 수 없습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "openExternalNav failed appId=$appId url=$primary", e)
+                    try {
+                        if (pkg.isNotEmpty()) {
+                            activity.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("market://details?id=$pkg")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    } catch (e2: Exception) {
+                        Toast.makeText(activity, "앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                        Log.e(TAG, "openExternalNav store fallback failed", e2)
+                    }
+                }
+            }
+        }
+
+        /**
+         * 카카오내비 — Navi SDK navigateIntent (WGS84). 미설치 시 Play Store.
+         * @param name 목적지 표시명
+         * @param lng 경도(x)
+         * @param lat 위도(y)
+         */
+        @android.webkit.JavascriptInterface
+        fun openKakaoNavi(name: String?, lng: String?, lat: String?) {
+            val destName = name?.trim().orEmpty().ifBlank { "목적지" }
+            val x = lng?.trim().orEmpty()
+            val y = lat?.trim().orEmpty()
+            activity.runOnUiThread {
+                try {
+                    if (x.isEmpty() || y.isEmpty()) {
+                        Toast.makeText(activity, "목적지 좌표가 없습니다.", Toast.LENGTH_SHORT).show()
+                        return@runOnUiThread
+                    }
+                    val navi = com.kakao.sdk.navi.NaviClient.instance
+                    if (!navi.isKakaoNaviInstalled(activity)) {
+                        activity.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(com.kakao.sdk.navi.Constants.WEB_NAVI_INSTALL)
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        )
+                        return@runOnUiThread
+                    }
+                    val intent =
+                        navi.navigateIntent(
+                            com.kakao.sdk.navi.model.Location(destName, x, y),
+                            com.kakao.sdk.navi.model.NaviOption(
+                                coordType = com.kakao.sdk.navi.model.CoordType.WGS84
+                            )
+                        )
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    activity.startActivity(intent)
+                } catch (e: Exception) {
+                    Log.e(TAG, "openKakaoNavi failed", e)
+                    try {
+                        activity.openExternalUrlInternal("market://details?id=com.locnall.KimGiSa")
+                    } catch (e2: Exception) {
+                        Toast.makeText(activity, "카카오내비를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                        Log.e(TAG, "openKakaoNavi store fallback failed", e2)
+                    }
                 }
             }
         }

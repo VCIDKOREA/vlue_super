@@ -1333,7 +1333,7 @@ function ProfilePanel({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[18px] font-semibold tracking-tight">위치</span>
-                <span className="mt-0.5 block text-[12px] font-medium text-blue-100">가족 위치확인 · V-MAP</span>
+                <span className="mt-0.5 block text-[12px] font-medium text-blue-100">가족 위치확인</span>
                 <span className="mt-0.5 block truncate text-[12px] font-medium text-white/90">
                   {activeRegionBusy ? "위치 확인 중…" : activeRegionLabel}
                 </span>
@@ -1608,7 +1608,7 @@ function ProfilePanel({
                       setLocationPermissionOpen(true);
                       return;
                     }
-                    /* 지도·가족/V-Map 탭은 그대로 열고, 무료는 토스트(+결제 유도)만 */
+                    /* 가족위치만 연다. 무료는 토스트(+결제 유도) */
                     window.dispatchEvent(
                       new CustomEvent("vlue-open-location", {
                         detail: { mode: "family", familyPaywall: !canFamily }
@@ -1624,26 +1624,7 @@ function ProfilePanel({
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[16px] font-semibold text-white">가</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold">가족 위치확인</span>
-                    <span className={`block text-[12px] ${isDarkMode ? "text-white/55" : "text-slate-500"}`}>지금 접속한 사람만 컬러로 표시</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left ${isDarkMode ? "bg-white/10" : "bg-slate-50"}`}
-                  onClick={() => {
-                    setLocationMenuOpen(false);
-                    if (nativeLocationDenied()) {
-                      setLocationPermissionOpen(true);
-                      return;
-                    }
-                    onClose?.();
-                    window.dispatchEvent(new CustomEvent("vlue-open-location", { detail: { mode: "vmap" } }));
-                  }}
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[13px] font-semibold text-white">V</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold">V-MAP 개설</span>
-                    <span className={`block text-[12px] ${isDarkMode ? "text-white/55" : "text-slate-500"}`}>도착 핀과 길안내가 있는 약속</span>
+                    <span className={`block text-[12px] ${isDarkMode ? "text-white/55" : "text-slate-500"}`}>지금 접속한 사람만 컬러로 표시 · 외부 길안내</span>
                   </span>
                 </button>
                 <button type="button" className={`mt-1 w-full py-2 text-[13px] font-medium ${isDarkMode ? "text-white/50" : "text-slate-400"}`} onClick={() => setLocationMenuOpen(false)}>

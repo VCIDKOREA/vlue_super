@@ -351,36 +351,20 @@ export default function PushNotificationDetailModal({
               </button>
             </>
           ) : null}
-          {isVmapInvite ? (
+          {isVmapInvite || isVmapChat ? (
             <button
               type="button"
               className="w-full rounded-xl bg-[#00D2FF] py-3 text-[14px] font-black text-[#04121a] active:scale-[0.99]"
               onClick={() => {
                 window.dispatchEvent(
                   new CustomEvent("vlue-open-location", {
-                    detail: { mode: "vmap", roomId: vmapRoomId, join: true, expandChat: true }
+                    detail: { mode: "family", expandChat: true }
                   })
                 );
                 onClose?.();
               }}
             >
-              V-Map 입장
-            </button>
-          ) : null}
-          {isVmapChat && vmapRoomId ? (
-            <button
-              type="button"
-              className="w-full rounded-xl bg-[#00D2FF] py-3 text-[14px] font-black text-[#04121a] active:scale-[0.99]"
-              onClick={() => {
-                window.dispatchEvent(
-                  new CustomEvent("vlue-open-location", {
-                    detail: { mode: "vmap", roomId: vmapRoomId, join: true, expandChat: true }
-                  })
-                );
-                onClose?.();
-              }}
-            >
-              지도 · 채팅 열기
+              가족위치 열기
             </button>
           ) : null}
           {isFamilyLocationChat ? (

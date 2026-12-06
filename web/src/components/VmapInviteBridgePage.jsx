@@ -78,13 +78,13 @@ export default function VmapInviteBridgePage() {
         <div className="mb-6 flex justify-center">
           <VlueBrandLogo size={56} className="rounded-2xl shadow-lg ring-1 ring-gray-100" />
         </div>
-        <h1 className="text-[22px] font-black tracking-tight text-gray-900">V-Map 초대</h1>
+        <h1 className="text-[22px] font-black tracking-tight text-gray-900">가족위치</h1>
         <p className="mt-3 text-[14px] leading-relaxed text-gray-600" style={{ wordBreak: "keep-all" }}>
           {status === "missing"
-            ? "초대 링크가 올바르지 않습니다. 카카오톡에서 초대를 다시 받아 주세요."
+            ? "링크가 올바르지 않습니다. 초대를 다시 받아 주세요."
             : status === "opening"
-              ? "VLUÉ 앱으로 이동 중입니다…"
-              : "앱이 열리지 않으면 아래 버튼으로 다시 시도하거나 스토어에서 설치해 주세요."}
+              ? "VLUÉ 앱의 가족위치로 이동 중입니다…"
+              : "앱이 열리지 않으면 아래 버튼으로 다시 시도하거나 스토어에서 설치해 주세요. V-Map은 가족위치로 통합되었습니다."}
         </p>
 
         {token ? (
@@ -93,7 +93,7 @@ export default function VmapInviteBridgePage() {
             onClick={openApp}
             className="mt-8 w-full rounded-2xl bg-[#00A3FF] px-5 py-3.5 text-[15px] font-bold text-white shadow-md"
           >
-            VLUÉ 앱으로 입장 확인하기
+            VLUÉ 앱에서 가족위치 열기
           </button>
         ) : null}
 

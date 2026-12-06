@@ -56,23 +56,21 @@ export function subscribeLocationSession(fn) {
   return () => listeners.delete(fn);
 }
 
-export function openLocation(mode = "family") {
+export function openLocation(_mode = "family") {
   state = {
     ...state,
     open: true,
     minimized: false,
-    mode: mode === "vmap" ? "vmap" : "family"
+    mode: "family",
+    roomId: "",
+    departed: false
   };
   emit();
 }
 
-/** 가족 모드는 바로 종료. V-Map은 세션을 유지하고 미니맵만 남긴다. */
+/** 가족위치는 바로 종료 (V-Map 미니맵 유지 없음). */
 export function dismissLocation() {
-  if (state.mode === "vmap" && state.roomId) {
-    state = { ...state, open: false, minimized: true };
-  } else {
-    state = { ...state, open: false, minimized: false, mode: "family", roomId: "", departed: false };
-  }
+  state = { ...state, open: false, minimized: false, mode: "family", roomId: "", departed: false };
   emit();
 }
 
@@ -87,7 +85,10 @@ export function exitVmapRoom() {
 }
 
 export function patchLocationSession(partial) {
-  state = { ...state, ...partial };
+  const next = { ...state, ...partial };
+  /* V-MAP 단일화: mode는 항상 family */
+  if (next.mode === "vmap") next.mode = "family";
+  state = next;
   emit();
 }
 
