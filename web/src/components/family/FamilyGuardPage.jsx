@@ -112,7 +112,7 @@ export default function FamilyGuardPage() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-violet-600">VLUÉ 가족보호</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-violet-600">VLUE 가족보호</p>
             <h1 className="text-xl font-black text-slate-900">보호 알림 수신</h1>
           </div>
         </div>
@@ -156,7 +156,7 @@ export default function FamilyGuardPage() {
               href="https://www.vlue.kr/download"
               className="block text-center text-[12px] font-bold text-violet-700 underline-offset-2 hover:underline"
             >
-              VLUÉ 앱 설치하고 회원으로 연동하기
+              VLUE 앱 설치하고 회원으로 연동하기
             </a>
           </div>
         ) : !error ? (

@@ -426,7 +426,7 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
     0 0 12px rgba(0, 210, 255, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   */
-  /* ??? VLUÉ ?? ?? ?? */
+  /* ??? VLUE ?? ?? ?? */
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -1231,7 +1231,7 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
   -webkit-user-drag: none;
 }
 
-/* Instagram API ??VLUÉ ???? ?? (embed ???) */
+/* Instagram API ??VLUE ???? ?? (embed ???) */
 .showcase-call-carousel__banner--ig-post {
   background: #0b1220;
 }
@@ -2089,7 +2089,7 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
   min-height: 0;
 }
 
-/* ??? ? VLUÉ ?? ??? (??? ??) */
+/* ??? ? VLUE ?? ??? (??? ??) */
 .lettering-ongoing--fullscreen-tent .vlue-push-auth-seal,
 .showcase-call-carousel .vlue-push-auth-seal {
   display: block !important;
@@ -3546,7 +3546,7 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
   font-weight: 650;
 }
 
-/* ??????? ?????? ??? ??VLUÉ ?????/ ??? ?? / ?? ?? */
+/* ??????? ?????? ??? ??VLUE ?????/ ??? ?? / ?? ?? */
 .showcase-slide-chrome {
   position: absolute;
   inset: 0;
@@ -4645,7 +4645,7 @@ html.vlue-overlay-webview .lettering-overlay-host--connected:not(.lettering-over
   border: 1px solid rgba(251, 191, 36, 0.35);
 }
 
-/* peek: identical L/R edge tab (outside VLUÉ) */
+/* peek: identical L/R edge tab (outside VLUE) */
 .companion-mini-case.is-peek-right,
 .companion-mini-case.is-peek-left {
   width: 32px;

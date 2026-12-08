@@ -380,7 +380,7 @@ export default function AuthModal({
               className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-white/15"
               draggable={false}
             />
-            <h2 className="mt-5 text-[28px] font-bold tracking-tight">VLUÉ</h2>
+            <h2 className="mt-5 text-[28px] font-bold tracking-tight">VLUE</h2>
             <p className="mt-2 text-[14px] leading-relaxed text-slate-300 [word-break:keep-all]">
               검증된 연결로 대화하고, 비즈니스를 이어갑니다.
             </p>
@@ -403,7 +403,7 @@ export default function AuthModal({
                 draggable={false}
               />
               <div>
-                <h2 className="text-[20px] font-bold tracking-tight text-slate-900">VLUÉ</h2>
+                <h2 className="text-[20px] font-bold tracking-tight text-slate-900">VLUE</h2>
                 <p className="text-[11px] text-slate-500 [word-break:keep-all]">공식계정 콘솔 로그인</p>
               </div>
             </div>
@@ -418,7 +418,7 @@ export default function AuthModal({
 
             <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
               공식계정은 SNS 연동(카카오·구글·네이버·인스타그램)을 사용할 수 없습니다.
-              신청 후 VLUÉ 관리자 승인이 필요합니다.
+              신청 후 VLUE 관리자 승인이 필요합니다.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
@@ -509,7 +509,7 @@ export default function AuthModal({
             className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-blue-900/10"
             draggable={false}
           />
-          <h2 className="mt-4 text-[24px] font-bold tracking-tight text-slate-900">VLUÉ</h2>
+          <h2 className="mt-4 text-[24px] font-bold tracking-tight text-slate-900">VLUE</h2>
           <p className="mt-2 w-full max-w-[300px] text-center text-[13px] font-normal leading-snug text-slate-600 [text-wrap:pretty] [word-break:keep-all] sm:max-w-[320px] sm:text-[14px] sm:leading-relaxed">
             검증된 연결로 대화하고, 비즈니스를 이어갑니다.
           </p>
@@ -532,7 +532,7 @@ export default function AuthModal({
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] py-3.5 text-[15px] font-bold text-white shadow-md shadow-blue-500/20 transition hover:brightness-105 active:scale-[0.99]"
               >
-                <span>최초 회원가입 / VLUÉ 로그인</span>
+                <span>최초 회원가입 / VLUE 로그인</span>
               </button>
               <p className="mt-1.5 w-full text-center text-[11px] font-medium text-blue-700 [word-break:keep-all]">
                 처음 이용하시는 경우 휴대폰 본인인증으로 가입해 주세요.

@@ -61,7 +61,7 @@ function formatLinkedAt(iso) {
 }
 
 /**
- * 마이페이지·프로필 — VLUÉ 순정 가입 후 카카오/Google/네이버/Instagram 사후 연동
+ * 마이페이지·프로필 — VLUE 순정 가입 후 카카오/Google/네이버/Instagram 사후 연동
  * @param {"default"|"profile"} placement profile이면 상단·강조 스타일
  */
 export default function SocialAccountLinkPanel({ onToast, isDarkMode = false, placement = "default" }) {
@@ -189,7 +189,7 @@ export default function SocialAccountLinkPanel({ onToast, isDarkMode = false, pl
         <ol className={`mt-4 space-y-2 text-[11px] leading-relaxed ${bodyCls}`}>
           <li className="flex gap-2">
             <span className={stepNumCls}>1</span>
-            <span>VLUÉ 회원가입(본인인증·아이디·비밀번호)으로 마스터 계정을 만듭니다.</span>
+            <span>VLUE 회원가입(본인인증·아이디·비밀번호)으로 마스터 계정을 만듭니다.</span>
           </li>
           <li className="flex gap-2">
             <span className={stepNumCls}>2</span>

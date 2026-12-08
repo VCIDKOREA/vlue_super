@@ -1,6 +1,6 @@
-/** 가입·약관 — VLUÉ 추천인 정책 (정식 출시: 요금 할인 없음) */
+/** 가입·약관 — VLUE 추천인 정책 (정식 출시: 요금 할인 없음) */
 
-export const REFERRAL_PRECAUTION_TITLE = "VLUÉ 추천인 안내";
+export const REFERRAL_PRECAUTION_TITLE = "VLUE 추천인 안내";
 
 export const REFERRAL_PRECAUTION_CHECKBOX =
   "추천인 입력은 선택 사항이며, 요금 할인은 적용되지 않고 추천 관계만 저장됨에 동의합니다.";

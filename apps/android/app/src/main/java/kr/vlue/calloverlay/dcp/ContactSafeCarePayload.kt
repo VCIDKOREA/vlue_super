@@ -2,12 +2,12 @@ package kr.vlue.calloverlay.dcp
 
 import org.json.JSONObject
 
-/** VLUÉ 비회원 · 기기 주소록 — 안심케어 팝업용 lookup JSON */
+/** VLUE 비회원 · 기기 주소록 — 안심케어 팝업용 lookup JSON */
 object ContactSafeCarePayload {
     const val PROFILE_KIND = "contact_safe_care"
 
     const val NORMAL_MESSAGE =
-        "VLUÉ 비회원 저장된번호입니다.\n발신 상태 정상 경로 입니다."
+        "VLUE 비회원 저장된번호입니다.\n발신 상태 정상 경로 입니다."
 
     fun toJson(
         phone: String,

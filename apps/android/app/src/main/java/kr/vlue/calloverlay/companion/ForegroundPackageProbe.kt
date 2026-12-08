@@ -82,7 +82,7 @@ object ForegroundPackageProbe {
         /*
          * 전체 삼선 InCallUI: resume=InCallActivity 이면 TOP.
          * 삼성에서 task 가 dialer 로 남아도 BELOW(화면 중앙) 금지 — 응답 버튼 가림.
-         * VLUÉ 전면 + InCall task 없음 = 미니 팝업 → BELOW 유지.
+         * VLUE 전면 + InCall task 없음 = 미니 팝업 → BELOW 유지.
          */
         if (resumedFull) {
             if (OverlayContextDetector.isLikelyLauncherPackage(tasksPkg) ||
@@ -106,7 +106,7 @@ object ForegroundPackageProbe {
         if (tasksFull) return RingingSurface.FULL_INCALL
 
         /*
-         * InCall 프로세스만 FOREGROUND — VLUÉ/홈 위 미니 팝업. ourApp 미사용 시 카톡 등 타앱 전면.
+         * InCall 프로세스만 FOREGROUND — VLUE/홈 위 미니 팝업. ourApp 미사용 시 카톡 등 타앱 전면.
          */
         if (ourApp && !resumedFull && !tasksFull) {
             return RingingSurface.HOME_OR_OTHER
@@ -147,7 +147,7 @@ object ForegroundPackageProbe {
             return RingingSurface.HOME_OR_OTHER
         }
 
-        /* VLUÉ 전면 = 미니 팝업 위. 미확인(usage 없음)이어도 BELOW — TOP 이면 미니 UI 와 겹침 */
+        /* VLUE 전면 = 미니 팝업 위. 미확인(usage 없음)이어도 BELOW — TOP 이면 미니 UI 와 겹침 */
         if (ourApp) return RingingSurface.HOME_OR_OTHER
         /*
          * InCall 프로세스만 눈에 띄고 타앱/다이얼러 task 없으면 전체 수신 UI 가능성 → FULL.
@@ -224,7 +224,7 @@ object ForegroundPackageProbe {
     /**
      * [sinceWallMs] 이후 **전체 InCallActivity** 가 ACTIVITY_RESUMED 되었는가.
      * 미니 수신 팝업(HUN)은 InCallActivity 를 띄우지 않으므로, 이 신호가 있으면 풀 전화 UI 확정이다.
-     * (VLUÉ 전면/전화앱 task 잔존 때문에 미니로 오판해 빅푸시가 화면 중앙에 남는 것을 막는다.)
+     * (VLUE 전면/전화앱 task 잔존 때문에 미니로 오판해 빅푸시가 화면 중앙에 남는 것을 막는다.)
      * 사용정보 접근 권한이 없으면 false (기존 분류 유지).
      */
     fun fullInCallResumedSince(context: Context, sinceWallMs: Long): Boolean {

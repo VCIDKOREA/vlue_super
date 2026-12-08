@@ -340,7 +340,7 @@ export default function OfficialConsoleDesk({
     try {
       const res = await completeOfficialRepPhoneAuth(accountId);
       setAccount(res.account);
-      flash("대표자 인증 완료 · 신청서가 제출되었습니다. VLUÉ 관리자 승인을 기다려 주세요.");
+      flash("대표자 인증 완료 · 신청서가 제출되었습니다. VLUE 관리자 승인을 기다려 주세요.");
     } catch (e) {
       setError(
         e instanceof Error
@@ -364,7 +364,7 @@ export default function OfficialConsoleDesk({
         delegationProofNote: delegationProofNote || null
       });
       setAccount(res.account);
-      flash("신청서가 제출되었습니다. VLUÉ 관리자 승인 대기 중입니다.");
+      flash("신청서가 제출되었습니다. VLUE 관리자 승인 대기 중입니다.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "신청서 제출 실패");
     } finally {
@@ -589,7 +589,7 @@ export default function OfficialConsoleDesk({
           <aside className="hidden w-[42%] shrink-0 flex-col justify-center border-r border-slate-700 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 px-8 py-10 sm:flex">
             <VlueBrandMark size={40} className="text-white" />
             <p className="mt-5 text-[11px] font-bold uppercase tracking-widest text-amber-400">
-              VLUÉ Official Console
+              VLUE Official Console
             </p>
             <h1 className="mt-2 text-[24px] font-black text-white">공식계정 콘솔</h1>
             <p className="mt-2 text-[13px] leading-relaxed text-slate-400" style={{ wordBreak: "keep-all" }}>
@@ -600,7 +600,7 @@ export default function OfficialConsoleDesk({
           <div className="min-w-0 flex-1 px-5 py-7 sm:px-8 sm:py-9">
             <div className="sm:hidden">
               <p className="text-center text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                VLUÉ Official Console
+                VLUE Official Console
               </p>
               <h1 className="mt-2 text-center text-[20px] font-black text-white">공식계정 콘솔</h1>
               <p className="mt-1 text-center text-[12px] text-slate-400" style={{ wordBreak: "keep-all" }}>
@@ -678,7 +678,7 @@ export default function OfficialConsoleDesk({
       <div className="min-h-[100dvh] bg-slate-100">
         <header className="border-b border-slate-200 bg-white px-4 py-3">
           <div className="mx-auto flex max-w-3xl items-center justify-between">
-            <p className="text-[14px] font-black text-slate-900">VLUÉ 공식계정 콘솔</p>
+            <p className="text-[14px] font-black text-slate-900">VLUE 공식계정 콘솔</p>
             <button
               type="button"
               onClick={() => onLogout?.()}
@@ -695,7 +695,7 @@ export default function OfficialConsoleDesk({
             </div>
             <h1 className="text-lg font-black text-slate-900">신청서가 접수되었습니다</h1>
             <p className="text-sm leading-relaxed text-slate-600" style={{ wordBreak: "keep-all" }}>
-              VLUÉ 관리자 승인 대기 중입니다. 승인 완료 전까지 관리 콘솔은 열리지 않습니다.
+              VLUE 관리자 승인 대기 중입니다. 승인 완료 전까지 관리 콘솔은 열리지 않습니다.
             </p>
             <ul className="space-y-1.5 text-[12px] text-slate-600">
               <li>· 상호/기관/단체명: <strong>{lockedCompany || "—"}</strong></li>
@@ -722,7 +722,7 @@ export default function OfficialConsoleDesk({
       <div className="min-h-[100dvh] bg-slate-100">
         <header className="border-b border-slate-200 bg-white px-4 py-3">
           <div className="mx-auto flex max-w-3xl items-center justify-between">
-            <p className="text-[14px] font-black text-slate-900">VLUÉ 공식계정 콘솔</p>
+            <p className="text-[14px] font-black text-slate-900">VLUE 공식계정 콘솔</p>
             <button
               type="button"
               onClick={() => onLogout?.()}
@@ -762,7 +762,7 @@ export default function OfficialConsoleDesk({
             <VlueBrandMark size={28} className="mx-auto" />
             <h1 className="text-xl font-black text-slate-900">공식계정 신청</h1>
             <p className="text-sm text-slate-600" style={{ wordBreak: "keep-all" }}>
-              승인된 공식계정이 없습니다. 신청서를 제출한 뒤 VLUÉ 관리자 승인을 받으면 전용 콘솔이 열립니다.
+              승인된 공식계정이 없습니다. 신청서를 제출한 뒤 VLUE 관리자 승인을 받으면 전용 콘솔이 열립니다.
             </p>
             <button
               type="button"
@@ -919,7 +919,7 @@ export default function OfficialConsoleDesk({
           </div>
           <p className="text-[11px] leading-relaxed text-slate-500" style={{ wordBreak: "keep-all" }}>
             증빙 확인 후 상호/기관/단체명은 고정됩니다. 대표자 본인 신청은 PASS 실명=등록증 대표자명 일치가 필수이며,
-            담당자 신청은 재직·위임 증빙과 VLUÉ 관리자 승인이 필요합니다. 제출 즉시 이용이 시작되지 않습니다.
+            담당자 신청은 재직·위임 증빙과 VLUE 관리자 승인이 필요합니다. 제출 즉시 이용이 시작되지 않습니다.
           </p>
         </section>
         )}
@@ -937,7 +937,7 @@ export default function OfficialConsoleDesk({
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[15px] font-black text-slate-900">VLUÉ 공식계정 콘솔</p>
+            <p className="text-[15px] font-black text-slate-900">VLUE 공식계정 콘솔</p>
             <p className="truncate text-[11px] text-slate-500">
               {lockedCompany || "공식계정"} · {OFFICIAL_ORG_TYPE_LABELS_KO[orgType]}
               <span className="ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -986,7 +986,7 @@ export default function OfficialConsoleDesk({
         <section className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className="flex items-center gap-2">
             <LayoutTemplate className="h-4 w-4 text-primary-600" />
-            <h2 className="text-sm font-black text-slate-800">공식계정 DCC (선택형 · VLUÉ 템플릿)</h2>
+            <h2 className="text-sm font-black text-slate-800">공식계정 DCC (선택형 · VLUE 템플릿)</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <select
@@ -1204,7 +1204,7 @@ export default function OfficialConsoleDesk({
             <h2 className="text-sm font-black text-slate-800">쇼케이스 · 띠배너 · 로고</h2>
           </div>
           <p className="text-[11px] text-slate-500">
-            발신 시 수신자에게 커스텀 띠배너 송출 · 일반 발신자 수신 시 구글 띠배너. VLUÉ 템플릿 셸을 유지합니다.
+            발신 시 수신자에게 커스텀 띠배너 송출 · 일반 발신자 수신 시 구글 띠배너. VLUE 템플릿 셸을 유지합니다.
           </p>
           <label className="block text-[11px] font-bold text-slate-600">
             쇼케이스 소개
@@ -1378,7 +1378,7 @@ export default function OfficialConsoleDesk({
                 <span className="ml-1 text-[13px] font-semibold text-slate-500">/월 · VAT 포함</span>
               </p>
               <p className="mt-2 text-[12px] text-slate-600" style={{ wordBreak: "keep-all" }}>
-                공식계정 기본 요금은 14,100원/월입니다. 지자체·복지기관 등 VLUÉ 관리자 무상 승인 시 0원입니다.
+                공식계정 기본 요금은 14,100원/월입니다. 지자체·복지기관 등 VLUE 관리자 무상 승인 시 0원입니다.
               </p>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
@@ -1394,7 +1394,7 @@ export default function OfficialConsoleDesk({
             </div>
           </div>
           <p className="text-[11px] leading-relaxed text-slate-500" style={{ wordBreak: "keep-all" }}>
-            결제·청구 변경은 VLUÉ 운영 정책에 따릅니다. 무상 승인 여부는 관리자 콘솔에서만 변경할 수 있습니다.
+            결제·청구 변경은 VLUE 운영 정책에 따릅니다. 무상 승인 여부는 관리자 콘솔에서만 변경할 수 있습니다.
           </p>
         </section>
       )}

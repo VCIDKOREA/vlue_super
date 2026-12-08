@@ -65,7 +65,7 @@ export interface NewsItem {
   region?: string;
 }
 
-/** VLUÉ 스토어 — 홈 공식 광고업체 슬롯 */
+/** VLUE 스토어 — 홈 공식 광고업체 슬롯 */
 export interface StoreAdvertiser {
   id: string;
   name: string;

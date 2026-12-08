@@ -360,7 +360,7 @@ export async function fetchAdminPricingRevenueStats({ planSku, from, to } = {}) 
   return parseJson(res);
 }
 
-/** VLUÉ Signature Sound 게시판 */
+/** VLUE Signature Sound 게시판 */
 export async function fetchAdminSignatureSounds() {
   const res = await fetch(apiUrl("/api/admin/console/signature-sounds"), { headers: adminHeaders() });
   return parseJson(res);

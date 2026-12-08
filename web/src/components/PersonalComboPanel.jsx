@@ -193,7 +193,7 @@ export default function PersonalComboPanel({ membershipTier = "free", onToast })
         amount,
         billingCycle,
         merchantUid,
-        name: `VLUÉ 임직원 콤보 (${billingCycle === "annual" ? "1년" : "1월"})`
+        name: `VLUE 임직원 콤보 (${billingCycle === "annual" ? "1년" : "1월"})`
       });
 
       await postSubscribeComplete({

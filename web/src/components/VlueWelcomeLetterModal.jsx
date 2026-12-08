@@ -51,7 +51,7 @@ export function AutumnLeafSvg({ variant = 0 }) {
 }
 
 /**
- * VLUÉ가 전하는 편지 — 따뜻한 디지털 레터
+ * VLUE가 전하는 편지 — 따뜻한 디지털 레터
  * forceRead: 첫 자동 표시 시 스크롤 유도 (닫기는 항상 가능, 닫으면 다시 안 뜸)
  */
 export default function VlueWelcomeLetterModal({
@@ -367,7 +367,7 @@ export default function VlueWelcomeLetterModal({
         <header className="vlue-letter-head">
           <p className="vlue-letter-eyebrow">Digital Letter</p>
           <h2 id="vlue-letter-title" ref={titleRef} className="vlue-letter-title">
-            {title || "VLUÉ가 전하는 편지"}
+            {title || "VLUE가 전하는 편지"}
           </h2>
           {bgmUrl ? (
             <div className="vlue-letter-bgm-row">

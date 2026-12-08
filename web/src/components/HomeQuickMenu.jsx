@@ -250,7 +250,7 @@ export default function HomeQuickMenu({ isDarkMode = false }) {
             SPACE WORLD
           </span>
           <span className={`block text-[11px] font-bold leading-tight ${isDarkMode ? "text-blue-100" : "text-blue-800"}`}>
-            새로운 탐험을, VLUÉ에서 경험하세요.
+            새로운 탐험을, VLUE에서 경험하세요.
           </span>
         </span>
         <span className="shrink-0 rounded-full bg-blue-700 px-2 py-1 text-[10px] font-black text-white">WORLD</span>

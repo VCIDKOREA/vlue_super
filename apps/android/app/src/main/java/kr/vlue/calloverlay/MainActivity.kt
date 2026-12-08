@@ -50,7 +50,7 @@ import kr.vlue.calloverlay.safetypatch.SafetyPatchLiveProbe
 import android.view.ViewGroup
 
 /**
- * VLUÉ 메인 WebView + 레터링 + 가족보호 + 앱 PIN 잠금
+ * VLUE 메인 WebView + 레터링 + 가족보호 + 앱 PIN 잠금
  */
 class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
     private data class VmapUtterance(val text: String, val id: String)
@@ -1401,7 +1401,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
                   familyStateShare:true
                 }
               });
-              console.info('[VLUÉ] Android VlueFamilyBridge attached');
+              console.info('[VLUE] Android VlueFamilyBridge attached');
             })();
             """.trimIndent()
         webView.evaluateJavascript(script, null)
@@ -1631,7 +1631,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("VLUÉ 레터링 권한")
+            .setTitle("VLUE 레터링 권한")
             .setMessage(
                 "통화 중 쇼케이스를 위해 다음이 필요합니다.\n" +
                     "· 다른 앱 위에 표시 (필수)\n" +
@@ -1681,7 +1681,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
 
     /**
      * 기본 전화 앱(ROLE_DIALER) 안내는 사용하지 않음.
-     * Companion MVP: VLUÉ는 전화 앱이 아니며 삼성 전화 앱 위 오버레이로 쇼케이스만 표시.
+     * Companion MVP: VLUE는 전화 앱이 아니며 삼성 전화 앱 위 오버레이로 쇼케이스만 표시.
      */
     fun promptDefaultDialerIfNeeded() {
         /* no-op */
@@ -2476,7 +2476,7 @@ class MainActivity : AppCompatActivity(), VlueFamilyBridge.FamilyBridgeHost {
         }
 
         /**
-         * 쿠팡 제휴 딥링크를 연 뒤 VLUÉ로 복귀해 24시간 정산 세션만 남긴다.
+         * 쿠팡 제휴 딥링크를 연 뒤 VLUE로 복귀해 24시간 정산 세션만 남긴다.
          * host 는 link.coupang.com / coupang.com 만 허용한다.
          */
         @android.webkit.JavascriptInterface

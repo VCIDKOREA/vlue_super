@@ -25,7 +25,7 @@ function checkHasPinSet() {
 }
 
 /**
- * [VLUÉ] 프리미엄 결제 모달 (PaymentModal)
+ * [VLUE] 프리미엄 결제 모달 (PaymentModal)
  * - Step 1: 'PAY_DETAILS' (추천인 코드 및 분기 결제)
  * - Step 2: 'PIN_VERIFY'
  *     - PIN 미등록 유저: '결제용 6자리 PIN 번호 신규 등록' ➔ '한 번 더 입력하여 확인' (2회 일치 시 저장 & 포트원 V2(KPN) 결제창)
@@ -305,7 +305,7 @@ export default function PaymentModal({
               </button>
             )}
             <div>
-              <span className="text-[11px] font-medium text-blue-600 tracking-tight">VLUÉ PAYMENT</span>
+              <span className="text-[11px] font-medium text-blue-600 tracking-tight">VLUE PAYMENT</span>
               <h2 className="text-[17px] font-semibold text-slate-900 tracking-tight mt-0.5">
                 {step === "PAY_DETAILS" && planTitle}
                 {step === "PIN_VERIFY" &&
@@ -643,7 +643,7 @@ export default function PaymentModal({
               유료 플랜 전환 완료!
             </h3>
             <p className="mt-1 text-[13px] text-slate-500 leading-relaxed">
-              VLUÉ 프리미엄 플랜이 성공적으로 활성화되었습니다.
+              VLUE 프리미엄 플랜이 성공적으로 활성화되었습니다.
             </p>
 
             {/* 결제 정보 요약 박스 (텍스트 오버플로우 완전 교정) */}

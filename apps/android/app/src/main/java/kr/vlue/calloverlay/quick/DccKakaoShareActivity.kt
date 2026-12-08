@@ -118,7 +118,7 @@ class DccKakaoShareActivity : Activity() {
                     Link(webUrl = feed.viewUrl, mobileWebUrl = feed.viewUrl)
                 ),
                 Button(
-                    "나도 VLUÉ 만들기",
+                    "나도 VLUE 만들기",
                     Link(webUrl = feed.createUrl, mobileWebUrl = feed.createUrl)
                 )
             )
@@ -235,7 +235,7 @@ class DccKakaoShareActivity : Activity() {
                     )
                     .put(
                         JSONObject()
-                            .put("title", "나도 VLUÉ 만들기")
+                            .put("title", "나도 VLUE 만들기")
                             .put(
                                 "link",
                                 JSONObject()

@@ -375,7 +375,7 @@ export async function completePortoneIdentity(params: {
 
   if (existing && attachToUserId && existing.id !== attachToUserId) {
     throw new Error(
-      "이미 다른 VLUÉ 계정에 등록된 본인인증입니다. 해당 계정으로 로그인해 주세요."
+      "이미 다른 VLUE 계정에 등록된 본인인증입니다. 해당 계정으로 로그인해 주세요."
     );
   }
 

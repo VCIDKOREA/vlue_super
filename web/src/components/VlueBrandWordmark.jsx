@@ -1,9 +1,9 @@
 import { VLUE_BRAND_WORDMARK } from "../lib/vlueBrandWordmark.js";
+import VlueGeometricWordmark from "./VlueGeometricWordmark.jsx";
 import "./vlue-brand-wordmark.css";
 
 /**
- * 상단/네비 브랜드 표기 — 웹과 동일한 유니코드 텍스트 "VLUÉ" 그대로 사용.
- * (악센트를 CSS로 그리지 않음)
+ * 브랜드 워드마크 — 기하학 PNG 워드마크 (aria/title: VLUE).
  */
 export default function VlueBrandWordmark({
   className = "",
@@ -12,8 +12,17 @@ export default function VlueBrandWordmark({
   ...rest
 }) {
   return (
-    <Tag className={`vlue-brand-wordmark ${className}`.trim()} style={style} {...rest}>
-      {VLUE_BRAND_WORDMARK}
+    <Tag
+      className={`vlue-brand-wordmark ${className}`.trim()}
+      style={style}
+      aria-label={VLUE_BRAND_WORDMARK}
+      {...rest}
+    >
+      <VlueGeometricWordmark
+        decorative
+        className="vlue-brand-wordmark__mark"
+        title={VLUE_BRAND_WORDMARK}
+      />
     </Tag>
   );
 }

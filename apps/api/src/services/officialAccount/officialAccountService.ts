@@ -113,7 +113,7 @@ function assertFullyActiveForManagement(status: string) {
   if (!isOfficialAccountFullyActive(status)) {
     const ux = resolveOfficialAccountReviewUx(status);
     if (ux === "PENDING") {
-      throw new Error("VLUÉ 관리자 승인 대기 중입니다. 승인 완료 후 관리 기능을 이용할 수 있습니다.");
+      throw new Error("VLUE 관리자 승인 대기 중입니다. 승인 완료 후 관리 기능을 이용할 수 있습니다.");
     }
     if (ux === "REJECTED") {
       throw new Error("신청이 반려되었습니다. 반려 사유를 확인한 뒤 재신청해 주세요.");
@@ -273,7 +273,7 @@ export async function completeOfficialBizVerify(input: {
 
 /**
  * 대표자 휴대폰 본인인증 — 사업자등록증상 대표자명과 PASS 실명 일치 필수.
- * 완료 시 즉시 이용 시작이 아니라 VLUÉ 관리자 승인 대기(pending_admin_review)로 전환.
+ * 완료 시 즉시 이용 시작이 아니라 VLUE 관리자 승인 대기(pending_admin_review)로 전환.
  */
 export async function completeOfficialRepPhoneAuth(input: {
   accountId: string;
@@ -372,7 +372,7 @@ export async function submitOfficialApplicationForReview(input: {
   });
 }
 
-/** VLUÉ 관리자 — 승인 대기 큐 */
+/** VLUE 관리자 — 승인 대기 큐 */
 export async function listPendingOfficialAccountReviews(limit = 80) {
   return prisma.officialAccount.findMany({
     where: { status: "pending_admin_review" },
@@ -381,7 +381,7 @@ export async function listPendingOfficialAccountReviews(limit = 80) {
   });
 }
 
-/** VLUÉ 관리자 — 공식계정 신청 승인/반려 */
+/** VLUE 관리자 — 공식계정 신청 승인/반려 */
 export async function reviewOfficialAccountApplication(input: {
   accountId: string;
   decision: "approve" | "reject";

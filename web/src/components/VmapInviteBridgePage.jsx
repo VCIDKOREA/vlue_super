@@ -83,7 +83,7 @@ export default function VmapInviteBridgePage() {
           {status === "missing"
             ? "링크가 올바르지 않습니다. 초대를 다시 받아 주세요."
             : status === "opening"
-              ? "VLUÉ 앱의 가족위치로 이동 중입니다…"
+              ? "VLUE 앱의 가족위치로 이동 중입니다…"
               : "앱이 열리지 않으면 아래 버튼으로 다시 시도하거나 스토어에서 설치해 주세요. V-Map은 가족위치로 통합되었습니다."}
         </p>
 
@@ -93,7 +93,7 @@ export default function VmapInviteBridgePage() {
             onClick={openApp}
             className="mt-8 w-full rounded-2xl bg-[#00A3FF] px-5 py-3.5 text-[15px] font-bold text-white shadow-md"
           >
-            VLUÉ 앱에서 가족위치 열기
+            VLUE 앱에서 가족위치 열기
           </button>
         ) : null}
 
@@ -114,7 +114,7 @@ export default function VmapInviteBridgePage() {
             </a>
           )}
           <a href={links.home} className="block text-[13px] font-medium text-gray-500 underline-offset-2 hover:underline">
-            VLUÉ 홈으로
+            VLUE 홈으로
           </a>
         </div>
       </div>

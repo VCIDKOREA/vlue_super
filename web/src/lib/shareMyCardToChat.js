@@ -21,7 +21,7 @@ export async function buildMyCardChatPayload(myCard, myCardUserId = "me") {
       userId: myCardUserId,
       digitalCardId: cardId,
       membershipTier: myCard?.membershipTier || "free",
-      organization: myCard?.organization || "VLUÉ",
+      organization: myCard?.organization || "VLUE",
       title: myCard?.title || "",
       name: myCard?.name || "",
       phone: myCard?.phone || "",

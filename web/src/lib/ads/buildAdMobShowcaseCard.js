@@ -54,7 +54,7 @@ export function getBrandHighlightSpecs(assets = {}) {
   return [
     assets?.badge || "공식 스폰서",
     assets?.category || "프리미엄 파트너",
-    "VLUÉ 인증 쇼케이스",
+    "VLUE 인증 쇼케이스",
     "VIP 리워드 혜택"
   ];
 }

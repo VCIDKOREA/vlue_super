@@ -29,7 +29,7 @@ function waitRewardedResult(requestId, timeoutMs = 120_000) {
 export async function watchVmapCreateAd() {
   const native = nativeBridge();
   if (typeof native?.showRewardedAd !== "function") {
-    throw new Error("보상형 광고는 VLUÉ Android 앱에서 이용할 수 있습니다.");
+    throw new Error("보상형 광고는 VLUE Android 앱에서 이용할 수 있습니다.");
   }
   const requestId = globalThis.crypto?.randomUUID?.() || `${Date.now()}`;
   const userId = getLocalVlueUserId() || "vmap-local";

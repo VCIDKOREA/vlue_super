@@ -25,14 +25,14 @@ export default function MarketingNavbar({ currentView, onNavigate }) {
               handleNav("home");
             }}
             className="group mr-6 flex shrink-0 items-center gap-1.5 focus:outline-none"
-            aria-label="VLUÉ 홈"
+            aria-label="VLUE 홈"
           >
             <VlueNavLogoMark
               blinkSeq={logoBlinkSeq}
               size={32}
               className="transition-opacity group-hover:opacity-90 group-active:scale-90"
             />
-            <VlueBrandWordmark className="vlue-nav-wordmark text-xl font-black tracking-tight" style={{ color: "#3182F6" }} />
+            <VlueBrandWordmark className="vlue-nav-wordmark text-xl font-black tracking-tight" style={{ color: "#2563eb" }} />
           </button>
 
           <nav className="hidden flex-1 items-center gap-0.5 overflow-x-auto lg:flex">

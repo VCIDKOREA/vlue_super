@@ -56,7 +56,7 @@ class LetteringRingingActivity : Activity() {
         }
         root.addView(
             TextView(this).apply {
-                text = if (outgoing) "VLUÉ 발신 레터링" else "VLUÉ 수신 빅푸시"
+                text = if (outgoing) "VLUE 발신 레터링" else "VLUE 수신 빅푸시"
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -73,7 +73,7 @@ class LetteringRingingActivity : Activity() {
         )
         root.addView(
             TextView(this).apply {
-                text = "VLUÉ 안심통화 · 뒤로가기로 전화 화면으로 돌아갈 수 있습니다."
+                text = "VLUE 안심통화 · 뒤로가기로 전화 화면으로 돌아갈 수 있습니다."
                 setTextColor(Color.parseColor("#94A3B8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setPadding(0, dp(12), 0, 0)

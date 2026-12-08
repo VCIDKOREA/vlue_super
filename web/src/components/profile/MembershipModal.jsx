@@ -40,7 +40,7 @@ const PLAN_BENEFITS = [
   {
     icon: "🔒",
     title: "안심 차단 · 공식 인증 배지",
-    desc: "피싱 의심 번호 탐지와 VLUÉ 공인 인증 마크로 수신자에게 신뢰 제공",
+    desc: "피싱 의심 번호 탐지와 VLUE 공인 인증 마크로 수신자에게 신뢰 제공",
     tag: "보안"
   }
 ];
@@ -97,7 +97,7 @@ function badgeLabel(kind) {
 }
 
 /**
- * [VLUÉ] 멤버십 혜택 카탈로그 · 계정 권한 상태 표시
+ * [VLUE] 멤버십 혜택 카탈로그 · 계정 권한 상태 표시
  * Play 정책: 결제 CTA·외부 결제 유도 문구 없음. 권한은 웹 결제 후 백엔드 동기화로만 반영.
  */
 export default function MembershipModal({
@@ -185,7 +185,7 @@ export default function MembershipModal({
         >
           <div>
             <span className="text-[11px] font-medium text-blue-600 tracking-tight">
-              VLUÉ MEMBERSHIP
+              VLUE MEMBERSHIP
             </span>
             <h2 className="text-[17px] font-semibold tracking-tight mt-0.5">혜택 안내 · 멤버십 상태</h2>
           </div>

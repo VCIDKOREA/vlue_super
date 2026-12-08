@@ -11,8 +11,8 @@ export function isSnsUnlinkedError(raw) {
   const msg = String(raw || "");
   return (
     /연동되어 있지 않습니다/i.test(msg) ||
-    /연동된 VLUÉ 계정이 없습니다/i.test(msg) ||
-    /가입된 VLUÉ 계정이 없습니다/i.test(msg) ||
+    /연동된 VLUE 계정이 없습니다/i.test(msg) ||
+    /가입된 VLUE 계정이 없습니다/i.test(msg) ||
     /가입된 계정이 없습니다/i.test(msg) ||
     /미가입/i.test(msg) ||
     /SOCIAL_NOT_LINKED/i.test(msg) ||

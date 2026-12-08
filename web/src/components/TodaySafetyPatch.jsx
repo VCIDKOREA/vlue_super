@@ -20,7 +20,7 @@ const BRIEF_KEY = "vlue_safety_patch_briefed";
 const NOTICE =
   "TODAY 안심패치가 아직 적용되지 않았습니다. 패치를 진행하여 최신 안전 상태를 동기화하세요.";
 const DISCLOSURE =
-  "본 VLUÉ 안심패치 동기화 서비스는 쿠팡 파트너스 활동의 일환으로, 구매 발생 시 일정액의 수수료를 제공받습니다.";
+  "본 VLUE 안심패치 동기화 서비스는 쿠팡 파트너스 활동의 일환으로, 구매 발생 시 일정액의 수수료를 제공받습니다.";
 
 const FALLBACK_LINES = [
   { icon: "🤖", title: "Gemini AI 안심요약", body: "연결된 가족 수와 이 기기 상태를 확인하는 중입니다." },

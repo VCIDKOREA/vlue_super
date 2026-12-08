@@ -3,7 +3,7 @@ import { isVlueBrandAssetUrl } from "./vlueAvatar.js";
 /**
  * 프로필·회사 로고가 화면에 올라가기 전에 거치는 주소.
  * R2 키(`/bizcard/…`)는 공개 https 로 붙이고,
- * 번들에 박힌 VLUÉ 마크 경로는 사용자 사진으로 쓰지 않는다.
+ * 번들에 박힌 VLUE 마크 경로는 사용자 사진으로 쓰지 않는다.
  */
 const R2_PUBLIC_BASE = String(
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_R2_PUBLIC_BASE_URL) ||

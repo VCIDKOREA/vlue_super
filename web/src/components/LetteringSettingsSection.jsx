@@ -14,7 +14,7 @@ export default function LetteringSettingsSection({
     if (r?.ok) {
       onNotice?.("「권한」에서 전화·통화기록·다른 앱 위에 표시를 허용으로 바꿔 주세요.");
     } else {
-      onNotice?.("앱 설정을 열 수 없습니다. 기기 설정 → 앱 → VLUÉ → 권한으로 이동해 주세요.");
+      onNotice?.("앱 설정을 열 수 없습니다. 기기 설정 → 앱 → VLUE → 권한으로 이동해 주세요.");
     }
   }, [onNotice]);
 

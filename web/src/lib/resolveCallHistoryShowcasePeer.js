@@ -195,7 +195,7 @@ export async function resolveCallHistoryShowcasePeer(phoneRaw, opts = {}) {
         phone: phoneDisplay,
         name: byPhone.card?.name || opts.displayName || "",
         showcaseStyle: snapStyle,
-        verificationItems: ["VLUÉ 인증"]
+        verificationItems: ["VLUE 인증"]
       },
       isPaidLetteringTier(tier) ? tier : "free",
       { peerMode: true, style: snapStyle }
@@ -288,7 +288,7 @@ export async function resolveCallHistoryShowcasePeer(phoneRaw, opts = {}) {
       ownerUserId: userId,
       name: merged.name || opts.displayName || "",
       showcaseStyle: peerStyle,
-      verificationItems: ["VLUÉ 인증"]
+      verificationItems: ["VLUE 인증"]
     },
     isPaidLetteringTier(tier) ? tier : "free",
     { peerMode: true, style: peerStyle }

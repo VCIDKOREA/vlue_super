@@ -70,7 +70,7 @@ export function waitSmsPermission() {
 export async function watchSmsAnalyzeAd() {
   const native = bridge();
   if (typeof native?.showRewardedAd !== "function") {
-    throw new Error("보상형 광고는 VLUÉ Android 앱에서 이용할 수 있습니다.");
+    throw new Error("보상형 광고는 VLUE Android 앱에서 이용할 수 있습니다.");
   }
   const requestId = globalThis.crypto?.randomUUID?.() || `${Date.now()}`;
   const userId = getLocalVlueUserId() || "sms-local";
@@ -86,7 +86,7 @@ export async function watchSmsAnalyzeAd() {
 export async function analyzeSmsMessage(sender, messageText) {
   const native = bridge();
   if (typeof native?.analyzeSms !== "function") {
-    throw new Error("문자 분석은 VLUÉ Android 앱에서 이용할 수 있습니다.");
+    throw new Error("문자 분석은 VLUE Android 앱에서 이용할 수 있습니다.");
   }
   const requestId = globalThis.crypto?.randomUUID?.() || `${Date.now()}`;
   const pending = waitEvent("vlue-sms-analysis", requestId, 45_000);

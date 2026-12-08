@@ -29,7 +29,7 @@ Permissions alone must **never** arm overlays on a fresh install.
 | Phase | Meaning |
 |-------|---------|
 | `BIG_PUSH` | Compact top bar only (**incoming** ringing) |
-| `OUTGOING_LOGO` | Outgoing-only: center VLUÉ logo (no peer BigPush bar) until user tap |
+| `OUTGOING_LOGO` | Outgoing-only: center VLUE logo (no peer BigPush bar) until user tap |
 | `CENTER_SAFE_POPUP` | 경로 검증 · 안심케어 (비회원 주소록) |
 | `CENTER_AUTH_POPUP` | 경로 검증 · 인증 회원 (송출 OFF / DCC 없음) |
 | `FULL_SHOWCASE` | Fullscreen peer showcase (실콘텐츠 + 송출 ON) |
@@ -46,7 +46,7 @@ Permissions alone must **never** arm overlays on a fresh install.
 | Outgoing dialing / connecting | `OUTGOING_LOGO` only — **skip peer BigPush / identity fetch UI** |
 | Audio `MODE_IN_CALL` while still dialing | **Ignore** — must not open popup/showcase |
 | Logo / bar tap while outgoing unanswered | **Honored (v2 one-touch)** — opens best memory entry from `CallPrefetchCache` instantly (member → showcase / safe popup; otherwise 미등록 안심팝업). Never waits, never shows a spinner. |
-| Outgoing logo label | Text sits **above** the logo (nothing below it; `연결중...` is deleted). VLUÉ DB 상호/이름 → that name · saved contact → saved name/상호 · VLUÉ 미등록/unknown/lookup pending → `탭하여 정보확인`. A paid member or a family member of a paid member (server `vlueVerifiedBadge`, not mere identity verification) also shows the cyan seal beside the org or person name (`outgoingLogoShowsMemberBadge`). Connection state no longer changes the text (`CallUiPhasePolicy.outgoingBubbleLabel`, web `resolveOutgoingLogoLabel`). |
+| Outgoing logo label | Text sits **above** the logo (nothing below it; `연결중...` is deleted). VLUE DB 상호/이름 → that name · saved contact → saved name/상호 · VLUE 미등록/unknown/lookup pending → `탭하여 정보확인`. A paid member or a family member of a paid member (server `vlueVerifiedBadge`, not mere identity verification) also shows the cyan seal beside the org or person name (`outgoingLogoShowsMemberBadge`). Connection state no longer changes the text (`CallUiPhasePolicy.outgoingBubbleLabel`, web `resolveOutgoingLogoLabel`). |
 | Card lookup / Safe Care payload arrives while unanswered | Incoming: paint BigPush only. Outgoing: keep logo — **no center popup** |
 
 `remoteConnected` may become true **only** after a real answer path (`enterShowcaseFromAnswer` / InCall `STATE_ACTIVE` after dialing/connecting). Audio `MODE_IN_CALL` alone must **never** open popup/showcase (OEM false positive while still ringing).
@@ -104,7 +104,7 @@ A lower tier may bind first (first paint) but never overwrites a higher tier; a 
 | Event | UI |
 |-------|-----|
 | Peer answers / `ACTION_CONNECTED` / card arrives | Mark `remoteConnected` — **keep `OUTGOING_LOGO`**. Do **not** auto-open popup/showcase |
-| User taps center VLUÉ logo (after answer) | Same decision table as §3a (blink anim on web → expand) |
+| User taps center VLUE logo (after answer) | Same decision table as §3a (blink anim on web → expand) |
 | Confirm on popup / 전화화면 보기 | `MINI_CASE` (same as incoming) |
 | Mini tap restore | Showcase / popup again (same as incoming) |
 
@@ -167,7 +167,7 @@ Do not add parallel “open showcase” / “open popup” helpers that skip thi
 
 ## 6. Regression checklist (manual)
 
-- [x] Outgoing: dialing → center VLUÉ logo (no peer BigPush); answer → logo stays; tap logo → Safe Care / auth popup / showcase; Confirm → Mini — **PASS 2026-09-14**
+- [x] Outgoing: dialing → center VLUE logo (no peer BigPush); answer → logo stays; tap logo → Safe Care / auth popup / showcase; Confirm → Mini — **PASS 2026-09-14**
 - [x] Incoming never shows outgoing center logo — **PASS**
 - [ ] Outgoing still “거는 중”: no center popup (auth/safe-care); logo tap ignored until answer
 - [ ] Outgoing unknown: logo until user tap after answer → 미인증 fullscreen report panel (no auto on answer)

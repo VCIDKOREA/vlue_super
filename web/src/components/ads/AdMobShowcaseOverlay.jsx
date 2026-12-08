@@ -12,12 +12,12 @@ import { CLOSE_SHOWCASE_OVERLAYS_EVENT } from "../../lib/showcase/closeShowcaseO
 import { pushAndroidBackHandler } from "../../lib/androidBackStack.js";
 
 /**
- * AdMob 및 VLUÉ 추천 스폰서 쇼케이스 오버레이
- * - VLUÉ 원본 쇼케이스 세로 카드 프레임(1번 사진 제원) 100% 동일 규격 적용 (PeerShowcasePreview 기반)
+ * AdMob 및 VLUE 추천 스폰서 쇼케이스 오버레이
+ * - VLUE 원본 쇼케이스 세로 카드 프레임(1번 사진 제원) 100% 동일 규격 적용 (PeerShowcasePreview 기반)
  * - 상단 BGM/오디오 트랙 바 및 브랜드 트랙명 강제 복원 (글래스모피즘 칩 + 1:1 사운드 상태 연동)
  * - 모든 스폰서 광고는 100% 동영상(Video) 오토플레이 (ShowcaseMediaPage 내 video 렌더링, poster/img 절대 배제)
  * - 가로 영상(16:9 등)도 세로 카드 프레임 내부에서 object-contain 레터박스로 자연스럽게 스케일링
- * - 비디오 카드 내부 최하단 좌측 [@ceo님이 좋아합니다] + [VLUÉ 프로필 / 브랜드명], 우측 하단 소셜 레일(하트, 댓글, 공유, 더보기) 원본 좌표 고정
+ * - 비디오 카드 내부 최하단 좌측 [@ceo님이 좋아합니다] + [VLUE 프로필 / 브랜드명], 우측 하단 소셜 레일(하트, 댓글, 공유, 더보기) 원본 좌표 고정
  * - 최하단 구좌: 원본 쇼케이스 띠배너(468x60) 위치 및 제원과 동일한 높이로 브랜드 맞춤 CTA 버튼 가로 꽉 차게 배치
  * - 광고 원본 오디오 단독 출력 및 메인 BGM 복원 로직 배제로 오디오 꼬임 방지
  */
@@ -420,7 +420,7 @@ export default function AdMobShowcaseOverlay({ onToast }) {
           )}
         </div>
 
-        {/* VLUÉ 원본 쇼케이스 뷰어 (PeerShowcasePreview 규격 100% 동일) */}
+        {/* VLUE 원본 쇼케이스 뷰어 (PeerShowcasePreview 규격 100% 동일) */}
         <div className="relative min-h-0 flex-1">
           <PeerShowcasePreview
             card={card}

@@ -21,7 +21,7 @@ export default function AccountDeletionPage({ onBack }: AccountDeletionPageProps
             <ArrowLeft className="h-4 w-4" />
             돌아가기
           </button>
-          <p className="text-[12px] font-bold uppercase tracking-wide text-blue-600">VCID KOREA · VLUÉ / VLUÉ Kids</p>
+          <p className="text-[12px] font-bold uppercase tracking-wide text-blue-600">VCID KOREA · VLUE / VLUE Kids</p>
           <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">계정 및 데이터 삭제 요청</h1>
           <p className="mt-2 text-sm text-slate-500">
             이 페이지는 Google Play 데이터 보안 요구사항에 따라 계정 삭제 방법을 안내합니다.
@@ -33,13 +33,13 @@ export default function AccountDeletionPage({ onBack }: AccountDeletionPageProps
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-8">
           <h2 className="text-lg font-black text-slate-900">1. 앱 안에서 삭제 (권장)</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
-            <li>VLUÉ 또는 VLUÉ Kids 앱에 로그인합니다.</li>
+            <li>VLUE 또는 VLUE Kids 앱에 로그인합니다.</li>
             <li>설정(또는 프로필) → <strong>회원 탈퇴</strong>를 선택합니다.</li>
             <li>
               안내에 따라 본인 확인을 완료합니다.
               <ul className="mt-1 list-disc pl-5 text-slate-600">
-                <li>VLUÉ(부모 앱): PASS 본인인증 또는 등록 이메일 인증, 또는 탈퇴 신청(24시간 유예)</li>
-                <li>VLUÉ Kids: 자녀 계정 로그인 후 회원 탈퇴. 보호자(부모) 앱에서 가족 연결을 해지할 수도 있습니다.</li>
+                <li>VLUE(부모 앱): PASS 본인인증 또는 등록 이메일 인증, 또는 탈퇴 신청(24시간 유예)</li>
+                <li>VLUE Kids: 자녀 계정 로그인 후 회원 탈퇴. 보호자(부모) 앱에서 가족 연결을 해지할 수도 있습니다.</li>
               </ul>
             </li>
             <li>탈퇴가 완료되면 계정과 관련 개인정보가 삭제됩니다.</li>
@@ -56,7 +56,7 @@ export default function AccountDeletionPage({ onBack }: AccountDeletionPageProps
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-700">메일에는 다음을 적어 주세요.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-            <li>앱 이름: VLUÉ 또는 VLUÉ Kids</li>
+            <li>앱 이름: VLUE 또는 VLUE Kids</li>
             <li>로그인 ID(또는 닉네임)</li>
             <li>등록 휴대폰 번호(있는 경우)</li>
             <li>제목: 계정 삭제 요청</li>
@@ -92,7 +92,7 @@ export default function AccountDeletionPage({ onBack }: AccountDeletionPageProps
           <h2 className="text-lg font-black text-slate-900">4. 개발자 정보</h2>
           <ul className="mt-3 space-y-1 text-sm text-slate-700">
             <li>운영사: 주식회사 VCID KOREA</li>
-            <li>앱: VLUÉ · VLUÉ Kids</li>
+            <li>앱: VLUE · VLUE Kids</li>
             <li>문의: support@vlue.kr</li>
             <li>주소: 서울 강남구 테헤란로 427</li>
           </ul>

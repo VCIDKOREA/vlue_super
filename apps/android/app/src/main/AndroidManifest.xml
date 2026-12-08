@@ -279,7 +279,7 @@
         <activity
             android:name=".ShareReceiverActivity"
             android:exported="true"
-            android:label="VLUÉ 메모장"
+            android:label="VLUE 메모장"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.VlueCallOverlay">
             <intent-filter>
@@ -317,7 +317,7 @@
                 android:value="Telephony call-state monitor for lettering big-push" />
         </service>
 
-        <!-- VLUÉ 전면 통화 UI (기본 전화앱일 때 DTMF·disconnect) -->
+        <!-- VLUE 전면 통화 UI (기본 전화앱일 때 DTMF·disconnect) -->
         <service
             android:name=".incall.VlueInCallService"
             android:exported="true"
@@ -349,7 +349,7 @@
             android:foregroundServiceType="specialUse|dataSync">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Always-on quick bubble and status actions for VLUÉ keep-alive" />
+                android:value="Always-on quick bubble and status actions for VLUE keep-alive" />
         </service>
 
         <service

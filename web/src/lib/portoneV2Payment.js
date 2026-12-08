@@ -65,7 +65,7 @@ function loadPortOneV2Sdk() {
  * @returns {Promise<{ paymentId: string, paymentResponse: object, complete?: object }>}
  */
 export async function requestPortoneV2Payment(opts = {}) {
-  if (isVlueKidsApp()) throw new Error("VLUÉ Kids에서는 결제를 사용할 수 없습니다.");
+  if (isVlueKidsApp()) throw new Error("VLUE Kids에서는 결제를 사용할 수 없습니다.");
   const storeId = getPortoneV2StoreId();
   const channelKey = getPortoneV2ChannelKey();
   if (!storeId) throw new Error("VITE_PORTONE_V2_STORE_ID 가 필요합니다.");

@@ -31,7 +31,7 @@ object DccKakaoShareCache {
             if (viewUrl.isBlank()) return false
             val imageUrl = content.optString("imageUrl").orEmpty()
             if (!imageUrl.startsWith("https://", ignoreCase = true)) return false
-            val title = content.optString("title").ifBlank { "VLUÉ" }
+            val title = content.optString("title").ifBlank { "VLUE" }
             val description = content.optString("description").orEmpty()
             var createUrl = "https://www.vlue.kr/"
             val buttons = payload.optJSONArray("buttons")
@@ -78,7 +78,7 @@ object DccKakaoShareCache {
             val viewUrl = o.optString("viewUrl")
             if (!imageUrl.startsWith("https://") || viewUrl.isBlank()) return null
             FeedPayload(
-                title = o.optString("title").ifBlank { "VLUÉ" },
+                title = o.optString("title").ifBlank { "VLUE" },
                 description = o.optString("description").orEmpty(),
                 imageUrl = imageUrl,
                 viewUrl = viewUrl,

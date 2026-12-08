@@ -1,7 +1,7 @@
 /**
  * V1 통화·통화목록 — 정제된 규제 매트릭스
  *
- * 판별축: VLUÉ 회원 / 기기 주소록
+ * 판별축: VLUE 회원 / 기기 주소록
  * VLUE 회원 → 케이스함 보기
  * 비회원 → 쇼케이스 전달하기 (카톡·SMS 선택)
  */
@@ -33,7 +33,7 @@ export const CALL_PEER_CTA = Object.freeze({
 const DEVICE_SOURCES = new Set(["device", "device_synced"]);
 
 /**
- * 기기 실제 전화번호부(및 동기화 미가입 연락처)만 — VLUÉ 친구 인덱스는 제외
+ * 기기 실제 전화번호부(및 동기화 미가입 연락처)만 — VLUE 친구 인덱스는 제외
  * @param {string} phone
  * @param {{ sources?: string[], matchedName?: string } | null} [knownHint]
  */
@@ -99,12 +99,12 @@ export function resolveCallPeerMatrixSync(input = {}) {
   if (isVlueMember) {
     cta = CALL_PEER_CTA.OPEN_CASE_ARCHIVE;
     label = "케이스함 보기";
-    description = "상대 VLUÉ 케이스함(피드)으로 이동합니다.";
+    description = "상대 VLUE 케이스함(피드)으로 이동합니다.";
     variant = "case";
   } else if (phone) {
     cta = CALL_PEER_CTA.SHARE_SHOWCASE;
     label = "쇼케이스 전달하기";
-    description = "카카오톡 또는 SMS로 VLUÉ 초대를 보냅니다.";
+    description = "카카오톡 또는 SMS로 VLUE 초대를 보냅니다.";
     variant = "share";
   }
 
@@ -157,6 +157,6 @@ export function resolveInCallKakaoSlot(matrix) {
   return {
     visible: true,
     label: matrix.label || "쇼케이스 전달하기",
-    description: matrix.description || "카카오톡 또는 SMS로 VLUÉ 초대를 보냅니다."
+    description: matrix.description || "카카오톡 또는 SMS로 VLUE 초대를 보냅니다."
   };
 }

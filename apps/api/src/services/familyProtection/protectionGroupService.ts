@@ -188,7 +188,7 @@ export async function sendProtectionSos(userId: string) {
   if (!ownerIds.length) {
     return { ok: false, error: "나를 보호하는 가족이 없습니다.", code: "NO_GUARDIAN" as const };
   }
-  const title = "[긴급] VLUÉ SOS";
+  const title = "[긴급] VLUE SOS";
   const body = "보호 대상이 응급 호출을 보냈습니다. 위치를 확인해 주세요.";
   await prisma.ownerNotification.createMany({
     data: ownerIds.map((ownerUserId) => ({

@@ -2,7 +2,7 @@ import { apiUrl } from "./apiBase.js";
 import { isMaskedPhoneDisplay } from "./dccExposure.js";
 
 /** vCard NOTE — DCC 연락처 저장 시그니처 */
-export const VLUE_VCARD_NOTE = "Saved via VLUÉ Secure Digital Card";
+export const VLUE_VCARD_NOTE = "Saved via VLUE Secure Digital Card";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -55,7 +55,7 @@ export function dccCardToContactProfile(card = {}) {
 
 /** 채팅·지갑·DCC 스냅샷 → vCard 3.0 */
 export function buildLocalContactVcf(profile) {
-  const name = String(profile.name || profile.legalName || "VLUÉ").trim() || "VLUÉ";
+  const name = String(profile.name || profile.legalName || "VLUE").trim() || "VLUE";
   const org = String(profile.organization || profile.company || "").trim();
   const department = String(profile.department || "").trim();
   const title = String(profile.title || profile.position || "").trim();
@@ -118,7 +118,7 @@ async function fetchServerVcf(digitalCardId) {
   const vcf = await res.text();
   const filename =
     parseFilenameFromDisposition(res.headers.get("Content-Disposition")) ||
-    `VLUÉ-${asciiFilename(digitalCardId)}.vcf`;
+    `VLUE-${asciiFilename(digitalCardId)}.vcf`;
   return { vcf, filename };
 }
 
@@ -198,14 +198,14 @@ export async function saveProfileToDeviceContacts(profile) {
         return { ok: false, error: "서버에 등록된 디지털 명함이 없습니다. 지갑에 다시 저장해 주세요." };
       }
       vcf = buildLocalContactVcf(p);
-      filename = `VLUÉ-${asciiFilename(p.name)}.vcf`;
+      filename = `VLUE-${asciiFilename(p.name)}.vcf`;
     }
   } else {
     if (!p.name && !p.phone && !p.email) {
       return { ok: false, error: "저장할 연락처 정보가 없습니다." };
     }
     vcf = buildLocalContactVcf(p);
-    filename = `VLUÉ-${asciiFilename(p.name)}.vcf`;
+    filename = `VLUE-${asciiFilename(p.name)}.vcf`;
   }
 
   if (tryNativeContactBridge(vcf, filename, p)) {
@@ -238,7 +238,7 @@ export async function saveDccCardToDeviceContacts(card) {
     return { ok: false, error: "저장할 연락처 정보가 없습니다." };
   }
   const vcf = buildLocalContactVcf(p);
-  const filename = `VLUÉ-${asciiFilename(p.name || p.organization)}.vcf`;
+  const filename = `VLUE-${asciiFilename(p.name || p.organization)}.vcf`;
 
   if (tryNativeContactBridge(vcf, filename, p)) {
     return { ok: true, method: "native" };

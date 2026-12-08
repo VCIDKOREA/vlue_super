@@ -160,7 +160,7 @@ export function buildPublicDirectorySafeLookupBody(hit: PublicDirectoryHit) {
   const phoneDisplay = phone ? formatPhoneDisplayKR(phone.startsWith("+") ? phone : phone) : "";
   return {
     matched: true,
-    /* 공공·학교 등 디렉터리 매칭 ≠ VLUÉ 회원 본인인증 */
+    /* 공공·학교 등 디렉터리 매칭 ≠ VLUE 회원 본인인증 */
     is_verified: false,
     vlue_verified_badge: false,
     source: "public_directory",

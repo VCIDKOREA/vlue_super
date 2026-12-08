@@ -23,7 +23,7 @@ import org.json.JSONObject
 
 /** 명함 확인 후 기기 연락처에 표준 타입으로 저장 */
 object ContactInsertHelper {
-    const val VLUE_NOTE = "Saved via VLUÉ Secure Digital Card"
+    const val VLUE_NOTE = "Saved via VLUE Secure Digital Card"
     const val REQ_WRITE_CONTACTS = 4106
     private const val TAG = "ContactInsert"
 
@@ -193,7 +193,7 @@ object ContactInsertHelper {
                 type = "text/x-vcard"
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(Intent.EXTRA_TEXT, body)
-                putExtra(Intent.EXTRA_SUBJECT, filename ?: "VLUÉ-contact.vcf")
+                putExtra(Intent.EXTRA_SUBJECT, filename ?: "VLUE-contact.vcf")
             }
             context.startActivity(Intent.createChooser(share, "연락처 저장").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {

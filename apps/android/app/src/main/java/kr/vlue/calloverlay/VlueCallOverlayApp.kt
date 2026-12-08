@@ -10,7 +10,7 @@ import com.google.android.gms.ads.initialization.InitializationStatus
 import com.kakao.sdk.common.KakaoSdk
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** VLUÉ 메인 Application — 레터링 백그라운드 + AdMob 초기화 */
+/** VLUE 메인 Application — 레터링 백그라운드 + AdMob 초기화 */
 class VlueCallOverlayApp : Application() {
     override fun onCreate() {
         super.onCreate()

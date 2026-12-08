@@ -49,7 +49,7 @@ export function fcmMessageElderRemoteApp(appName: string) {
 export function fcmMessageRemoteSecurityStage1(memberName: string) {
   const who = memberName?.trim() || "가족";
   return {
-    title: "🚨 [VLUÉ 긴급] 원격 제어 감지",
+    title: "🚨 [VLUE 긴급] 원격 제어 감지",
     body: `${who} 님의 기기에서 원격 제어 앱이 감지되어 작동 중입니다! 즉시 전화로 확인해 주세요. (피싱범의 전화 차단으로 통화 연결이 안 될 수 있으니 빠른 조치가 필요합니다.)`,
     data: {
       kind: "remote_security_stage1",
@@ -66,8 +66,8 @@ export function fcmMessageRemoteForceQuit(memberName: string, appName?: string) 
   const who = memberName?.trim() || "가족";
   const app = appName?.trim() || "원격 앱";
   return {
-    title: "🚨 [VLUÉ 긴급] 앱 강제 종료",
-    body: `${who} 님의 기기에서 (${app}) VLUÉ 앱이 강제 종료되었습니다. 확인이 필요합니다.`,
+    title: "🚨 [VLUE 긴급] 앱 강제 종료",
+    body: `${who} 님의 기기에서 (${app}) VLUE 앱이 강제 종료되었습니다. 확인이 필요합니다.`,
     data: {
       kind: "remote_security_force_quit",
       stage: "2",
@@ -84,8 +84,8 @@ export function fcmMessageRemoteSessionDeleted(memberName: string, appName?: str
   const who = memberName?.trim() || "가족";
   const app = appName?.trim() || "원격 앱";
   return {
-    title: "🚨 [VLUÉ 긴급] 앱 삭제 감지",
-    body: `${who} 님의 기기에서 (${app}) VLUÉ 앱이 삭제되었습니다. 확인이 필요합니다.`,
+    title: "🚨 [VLUE 긴급] 앱 삭제 감지",
+    body: `${who} 님의 기기에서 (${app}) VLUE 앱이 삭제되었습니다. 확인이 필요합니다.`,
     data: {
       kind: "remote_security_remote_deleted",
       stage: "2",
@@ -101,8 +101,8 @@ export function fcmMessageRemoteSessionDeleted(memberName: string, appName?: str
 export function fcmMessageRemoteNormalDeleted(memberName: string) {
   const who = memberName?.trim() || "가족";
   return {
-    title: "[VLUÉ] 앱 삭제 알림",
-    body: `${who} 님의 기기에서 VLUÉ 앱이 삭제되었습니다.`,
+    title: "[VLUE] 앱 삭제 알림",
+    body: `${who} 님의 기기에서 VLUE 앱이 삭제되었습니다.`,
     data: {
       kind: "remote_security_normal_deleted",
       stage: "2",

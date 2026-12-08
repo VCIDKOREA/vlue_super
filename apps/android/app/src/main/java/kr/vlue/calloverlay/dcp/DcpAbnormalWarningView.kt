@@ -39,7 +39,7 @@ object DcpAbnormalWarningView {
         "공식 국가기관 번호로 확인되었습니다. 디지털인증프로필을 확인하세요."
 
     const val CONTACT_NORMAL_MESSAGE =
-        "VLUÉ 비회원 저장된번호입니다.\n발신 상태 정상 경로 입니다."
+        "VLUE 비회원 저장된번호입니다.\n발신 상태 정상 경로 입니다."
 
     const val VLUE_AUTH_MEMBER_MESSAGE = VlueAuthMemberPopupPolicy.MESSAGE
 
@@ -62,7 +62,7 @@ object DcpAbnormalWarningView {
         val expiredMessage: String = "인증기간이 만료된 번호입니다. 직접 확인 부탁드립니다.",
         val contactSafeCare: Boolean = false,
         val vlueNonMember: Boolean = false,
-        /** VLUÉ 인증 회원 · 공개 DCC/쇼케이스 없음 */
+        /** VLUE 인증 회원 · 공개 DCC/쇼케이스 없음 */
         val vlueAuthMember: Boolean = false,
         /** 유료 회원·유료 가족 — 상호/이름 옆 시안 인증배지 */
         val cyanBadge: Boolean = false,
@@ -145,7 +145,7 @@ object DcpAbnormalWarningView {
                 nameRow.addView(
                     ImageView(ctx).apply {
                         setImageResource(R.drawable.vlue_cyan_verified_seal)
-                        contentDescription = "VLUÉ 인증"
+                        contentDescription = "VLUE 인증"
                         layoutParams = LinearLayout.LayoutParams(dp(ctx, 22), dp(ctx, 22)).apply {
                             marginStart = dp(ctx, 6)
                             gravity = Gravity.CENTER_VERTICAL
@@ -265,7 +265,7 @@ object DcpAbnormalWarningView {
         if (spec.vlueNonMember && !spec.contactSafeCare && spec.intelligenceBadge.isBlank()) {
             card.addView(
                 TextView(ctx).apply {
-                    text = "VLUÉ 비회원"
+                    text = "VLUE 비회원"
                     setTextColor(Color.parseColor("#FDE047"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     typeface = Typeface.DEFAULT_BOLD

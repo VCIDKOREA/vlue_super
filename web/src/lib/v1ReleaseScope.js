@@ -1,5 +1,5 @@
 /**
- * VLUÉ V1 (MVP) 출시 범위 — V2 기능 격리 플래그
+ * VLUE V1 (MVP) 출시 범위 — V2 기능 격리 플래그
  * @see archive-v2/README.md
  */
 

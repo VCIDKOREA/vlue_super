@@ -16,7 +16,7 @@ export const OFFICIAL_ACCOUNT_PURPOSE_KO =
   "불특정 다수 검색·접점 시 회사를 대표하는 미니홈페이지 역할 및 조직원 관리";
 
 export const PERSONAL_DCC_PURPOSE_KO =
-  "개인의 명함·연락처·프로필 전달 (VLUÉ 지정 순서·목록 틀 내 항목만 입력)";
+  "개인의 명함·연락처·프로필 전달 (VLUE 지정 순서·목록 틀 내 항목만 입력)";
 
 export const OFFICIAL_ACCOUNT_MONTHLY_KRW = PRICE_OFFICIAL_ORG_MONTHLY_KRW;
 
@@ -121,7 +121,7 @@ export const OFFICIAL_REP_AUTH_RULE = {
   requirePassPhoneIdentity: true
 } as const;
 
-/** VLUÉ 기본 템플릿 — 레이아웃/띠배너 잘림 방지 규격 */
+/** VLUE 기본 템플릿 — 레이아웃/띠배너 잘림 방지 규격 */
 export const OFFICIAL_TEMPLATE_CONSTRAINTS = {
   keepVlueLayoutShell: true,
   preventStripBannerCrop: true,

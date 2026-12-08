@@ -69,7 +69,7 @@ export default function LetteringBizcardSettingsView({
     return (
       <div className="p-4">
         <button type="button" className="text-[13px] font-bold" onClick={onBack}>뒤로</button>
-        <p className="mt-3 text-[14px] font-bold">VLUÉ Kids에서는 디지털 명함을 만들지 않습니다.</p>
+        <p className="mt-3 text-[14px] font-bold">VLUE Kids에서는 디지털 명함을 만들지 않습니다.</p>
       </div>
     );
   }

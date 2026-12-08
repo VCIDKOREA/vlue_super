@@ -136,7 +136,7 @@
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:paddingTop="4dp"
-        android:text="VLUÉ 레터링 통화 감지 중"
+        android:text="VLUE 레터링 통화 감지 중"
         android:textColor="#E2E8F0"
         android:textSize="13sp"
         android:textStyle="bold" />

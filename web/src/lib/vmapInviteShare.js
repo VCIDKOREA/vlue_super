@@ -276,7 +276,7 @@ export function buildVmapInviteMessage(opts = {}) {
     dest,
     live,
     "",
-    "아래 링크로 VLUÉ 앱에서 바로 입장·동기화하세요.",
+    "아래 링크로 VLUE 앱에서 바로 입장·동기화하세요.",
     joinUrl,
     "",
     "비회원도 간편 가입 후 바로 입장 가능합니다!"

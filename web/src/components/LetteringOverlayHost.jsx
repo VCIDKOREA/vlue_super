@@ -704,7 +704,7 @@ function LetteringOverlayHostInner() {
   const [expanded, setExpanded] = useState(false);
   /* Native BIG_PUSH 창 — 앱 쇼케이스바(접힘) 강제. MiniCase 금지. mini=1 URL 은 MiniCase 부팅 */
   const [forceShowcaseBar, setForceShowcaseBar] = useState(() => !parseOverlayParams().urlMiniCase);
-  /** 발신 전용 — peer BigPush 생략, 중앙 VLUÉ 로고 */
+  /** 발신 전용 — peer BigPush 생략, 중앙 VLUE 로고 */
   const [communityTipLabel, setCommunityTipLabel] = useState("");
   const [outgoingLogoMode, setOutgoingLogoMode] = useState(() => {
     const boot = parseOverlayParams();
@@ -2079,7 +2079,7 @@ function LetteringOverlayHostInner() {
         showToast(msg);
         return { tip, server, summary };
       }
-      showToast("제보 완료 · VLUÉ에 반영됩니다");
+      showToast("제보 완료 · VLUE에 반영됩니다");
       return { tip, server, summary: summary || server?.summary || null };
     },
     [incoming, showToast]

@@ -196,7 +196,7 @@ export default function ShowcaseWebPage({ phone }) {
                 }}
               />
               <span style={{ fontSize: "12px", fontWeight: "800", color: "#38bdf8", letterSpacing: "-0.02em" }}>
-                VLUÉ 인증 쇼케이스
+                VLUE 인증 쇼케이스
               </span>
             </div>
             {displayPhone ? (
@@ -318,7 +318,7 @@ export default function ShowcaseWebPage({ phone }) {
       <div className="showcase-web showcase-web--full-fs" data-vlue-public-showcase="1">
         <div className="showcase-web__fs-topbar">
           <button type="button" className="showcase-web__fs-open-app" onClick={handleAppDownload}>
-            VLUÉ 앱에서 열기
+            VLUE 앱에서 열기
           </button>
         </div>
         <div className="showcase-web__fs-stage">
@@ -378,7 +378,7 @@ export default function ShowcaseWebPage({ phone }) {
           <Check strokeWidth={3} size={11} />
         </span>
         <span className="showcase-web__trust-text">
-          {verified ? "VLUÉ 인증 완료 번호" : "VLUÉ 번호 확인"}
+          {verified ? "VLUE 인증 완료 번호" : "VLUE 번호 확인"}
         </span>
       </header>
 
@@ -393,11 +393,11 @@ export default function ShowcaseWebPage({ phone }) {
 
           {isPaid && orgLine ? <p className="showcase-web__meta">{orgLine}</p> : null}
 
-          {!isPaid && !displayName && !vlueIdLabel ? <p className="showcase-web__meta">VLUÉ 일상 프로필</p> : null}
+          {!isPaid && !displayName && !vlueIdLabel ? <p className="showcase-web__meta">VLUE 일상 프로필</p> : null}
 
           {moodText ? <p className="showcase-web__intro">{moodText}</p> : null}
 
-          {verified ? <span className="showcase-web__badge-row">VLUÉ Showcase</span> : null}
+          {verified ? <span className="showcase-web__badge-row">VLUE Showcase</span> : null}
 
           {photo ? <img className="showcase-web__photo" src={photo} alt="" /> : null}
 

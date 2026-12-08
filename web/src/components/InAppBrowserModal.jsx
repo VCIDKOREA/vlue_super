@@ -27,8 +27,8 @@ function openExternal(url) {
 }
 
 /**
- * [VLUÉ] 실시간 뉴스 인앱 브라우저 모달 (InAppBrowserModal)
- * - 외부 브라우저 이탈 없이 VLUÉ 앱 내에서 기사 원문을 직접 열람
+ * [VLUE] 실시간 뉴스 인앱 브라우저 모달 (InAppBrowserModal)
+ * - 외부 브라우저 이탈 없이 VLUE 앱 내에서 기사 원문을 직접 열람
  * - 상단 헤더: 언론사명, 기사 제목, 외부 브라우저 열기, 새로고침, 닫기 [X]
  * - 상단 프로그레스 바(Progress Bar)로 로딩 상태 시각화
  * - Android 뒤로가기 버튼 및 ESC 키 지원

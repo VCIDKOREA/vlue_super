@@ -412,7 +412,7 @@ export default function SponsorAdSwiper({ className = "" }) {
 
   /**
    * 세로 AD 카드 탭 시:
-   * 4번 밋밋한 팝업 모달 대신 3번 사진과 동일한 VLUÉ Full-Screen 스폰서 쇼케이스 뷰어(ShowcaseViewer)로 바로 열기
+   * 4번 밋밋한 팝업 모달 대신 3번 사진과 동일한 VLUE Full-Screen 스폰서 쇼케이스 뷰어(ShowcaseViewer)로 바로 열기
    */
   const handleCardClick = (card) => {
     const rawVideo = String(card.videoUrl || "").trim();

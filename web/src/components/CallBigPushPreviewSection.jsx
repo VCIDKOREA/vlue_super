@@ -36,8 +36,8 @@ import { trackCallInterfaceUse, trackShowcaseView } from "../lib/productMetrics.
 import { useShowcaseBgm } from "../context/ShowcaseBgmContext.jsx";
 
 /**
- * VLUÉ Showcase — 홈 메인 통화 빅푸시(픽푸시) 미리보기
- * 켜짐/꺼짐 모두 접힘→전체화면 펼침. 꺼짐은 내용만 번호+VLUÉ 인증.
+ * VLUE Showcase — 홈 메인 통화 빅푸시(픽푸시) 미리보기
+ * 켜짐/꺼짐 모두 접힘→전체화면 펼침. 꺼짐은 내용만 번호+VLUE 인증.
  * 우측 통화 아이콘 → 「통화시 전화화면으로 이동합니다」토스트만 (접힘·하단 미리보기 없음).
  *
  * @param {"portal"|"inline"} [expandMode]
@@ -56,7 +56,7 @@ export default function CallBigPushPreviewSection({
 }) {
   const showTierTabs = v1AppShell.callBigPushTierTabs;
   const inlineExpand = expandMode === "inline";
-  /** 프로필 「쇼케이스 켜짐/꺼짐」과 동일 — 꺼짐이면 미리보기도 VLUÉ 인증 팝업만 */
+  /** 프로필 「쇼케이스 켜짐/꺼짐」과 동일 — 꺼짐이면 미리보기도 VLUE 인증 팝업만 */
   const [showcaseOn, setShowcaseOn] = useState(() => readVcidBroadcastOn());
   /** 앱 플로팅 버블 — 기본 ON */
   const [floatingOn, setFloatingOn] = useState(() => readQuickFloatingEnabled());

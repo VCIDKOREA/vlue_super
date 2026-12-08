@@ -185,7 +185,7 @@ export default function SpaceHomeLivingLabApp() {
       {/* —— Top HUD —— */}
       <header className="shlab__top">
         <div className="shlab__brand">
-          <span className="shlab__badge">VLUÉ SPACE HOME</span>
+          <span className="shlab__badge">VLUE SPACE HOME</span>
           <strong className="shlab__zone">{zoneLabel}</strong>
           <button type="button" className="shlab__chip" onClick={() => setStatsOpen((v) => !v)}>
             {statsOpen ? "성능 접기" : "성능"}

@@ -8,7 +8,7 @@ import kr.vlue.calloverlay.runtime.ColdProcessBootstrap
 import kr.vlue.calloverlay.runtime.VlueBackgroundWork
 
 /**
- * VLUÉ 메인 앱 진입점에서 호출 — 레터링 모듈 초기화·권한·세션
+ * VLUE 메인 앱 진입점에서 호출 — 레터링 모듈 초기화·권한·세션
  * PASS 본인인증·가입 완료 후에만 통화 감지/오버레이를 무장한다.
  */
 object LetteringIntegration {

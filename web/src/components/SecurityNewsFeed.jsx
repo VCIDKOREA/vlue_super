@@ -316,7 +316,7 @@ export default function SecurityNewsFeed({ className = "", isDarkMode = false })
                       >
                         {sponsorAd.actionText} ›
                       </span>
-                      <span className="text-[9px] font-medium text-white/50">VLUÉ 공식 쇼케이스</span>
+                      <span className="text-[9px] font-medium text-white/50">VLUE 공식 쇼케이스</span>
                     </div>
                   </aside>
                 ) : null}

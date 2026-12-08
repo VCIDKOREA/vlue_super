@@ -7,10 +7,10 @@ export function getInviteSenderName() {
       localStorage.getItem("vlue_legal_name")?.trim() ||
       localStorage.getItem("myCardDisplayName")?.trim() ||
       localStorage.getItem("vlue_member_handle")?.replace(/^@/, "") ||
-      "VLUÉ 회원"
+      "VLUE 회원"
     );
   } catch {
-    return "VLUÉ 회원";
+    return "VLUE 회원";
   }
 }
 
@@ -25,7 +25,7 @@ export function getInviteSenderHandle() {
 }
 
 /**
- * VLUÉ 추천(초대) 공유 본문 템플릿
+ * VLUE 추천(초대) 공유 본문 템플릿
  * @param {string} [inviteeName]
  * @param {{ omitInvitee?: boolean }} [opts]
  * — omitInvitee / 이름 없음: 통화목록·카톡 피커용 (상대 별명을 넣지 않음)
@@ -37,13 +37,13 @@ export function buildVlueInviteMessage(inviteeName, opts = {}) {
   const omit = Boolean(opts.omitInvitee) || !String(inviteeName || "").trim();
 
   const headline = omit
-    ? `[VLUÉ 추천] ${who}님이 VLUÉ로 초대했습니다.`
-    : `[VLUÉ 추천] ${who}님이 ${String(inviteeName).trim()}님을 VLUÉ로 초대했습니다.`;
+    ? `[VLUE 추천] ${who}님이 VLUE로 초대했습니다.`
+    : `[VLUE 추천] ${who}님이 ${String(inviteeName).trim()}님을 VLUE로 초대했습니다.`;
 
   return [
     headline,
     "",
-    "VLUÉ는 통화 신원 확인·블루 쇼케이스·디지털 인증명함·가족보호로",
+    "VLUE는 통화 신원 확인·블루 쇼케이스·디지털 인증명함·가족보호로",
     "보이스피싱·기관 사칭을 줄이는 신뢰 플랫폼입니다.",
     "",
     "· 앱 설치: " + VLUE_DOWNLOAD_URL,
@@ -55,7 +55,7 @@ export function buildVlueInviteMessage(inviteeName, opts = {}) {
 
 export function buildVlueInviteShareTitle() {
   const sender = getInviteSenderName();
-  return `${sender}님이 VLUÉ로 초대합니다`;
+  return `${sender}님이 VLUE로 초대합니다`;
 }
 
 function toSmsPhone(phoneE164) {
@@ -100,7 +100,7 @@ export async function shareVlueContactInvite(opts = {}) {
 }
 
 /**
- * SMS로 VLUÉ 초대 본문 전송 (통화목록·전달하기)
+ * SMS로 VLUE 초대 본문 전송 (통화목록·전달하기)
  * @param {{ phoneE164?: string, inviteeName?: string, omitInvitee?: boolean, onToast?: (m: string) => void }} opts
  */
 export async function shareVlueInviteViaSms(opts = {}) {

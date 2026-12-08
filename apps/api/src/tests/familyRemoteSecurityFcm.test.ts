@@ -24,7 +24,7 @@ function run() {
   const normalDeleted = fcmMessageRemoteNormalDeleted("이슬기");
   assert.ok(remoteDeleted.body.includes("TeamViewer"));
   assert.ok(remoteDeleted.body.includes("삭제되었습니다"));
-  assert.equal(normalDeleted.body, "이슬기 님의 기기에서 VLUÉ 앱이 삭제되었습니다.");
+  assert.equal(normalDeleted.body, "이슬기 님의 기기에서 VLUE 앱이 삭제되었습니다.");
   assert.ok(!normalDeleted.body.includes("TeamViewer"));
 
   console.log("familyRemoteSecurityFcm.test.ts OK");

@@ -269,7 +269,7 @@ function FriendSearch({
     setSearchActionBusy(uid);
     try {
       const name = hit.displayName || hit.name || hit.handle || "상대";
-      const res = await sendContactFriendRequest(uid, `${name}님, VLUÉ에서 연결해요.`);
+      const res = await sendContactFriendRequest(uid, `${name}님, VLUE에서 연결해요.`);
       if (res.ok) {
         handleFriendAdded({
           userId: uid,
@@ -313,7 +313,7 @@ function FriendSearch({
       });
       onSendRequest?.(
         { id: user.userId, name },
-        `${name}님, VLUÉ에서 연결해요.`
+        `${name}님, VLUE에서 연결해요.`
       );
     }
     void reloadFriendRequests();

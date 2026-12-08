@@ -11,7 +11,7 @@ function isUuid(id) {
   return OWNER_UUID_RE.test(String(id || "").trim());
 }
 
-/** 사람 아바타만 — 회사 로고·VLUÉ 브랜드 마크 제외 */
+/** 사람 아바타만 — 회사 로고·VLUE 브랜드 마크 제외 */
 function pickPeerProfileAvatar(...candidates) {
   for (const raw of candidates) {
     const s = String(raw || "").trim();
@@ -65,7 +65,7 @@ function mapFollowingApiItem(item) {
     {
       id: `following:${userId}`,
       userId,
-      name: String(item.displayName || handle || "VLUÉ 회원").trim(),
+      name: String(item.displayName || handle || "VLUE 회원").trim(),
       subtitle: handle
         ? `@${handle}` === String(item.displayName || "").trim() || handle === String(item.displayName || "").trim()
           ? "팔로잉 중"
@@ -94,7 +94,7 @@ function mapSearchHit(hit, bucket) {
     {
       id: `${bucket}:${userId}`,
       userId,
-      name: String(hit.displayName || handle || "VLUÉ 회원").trim(),
+      name: String(hit.displayName || handle || "VLUE 회원").trim(),
       subtitle:
         bucket === "hashtag" && tagLabel
           ? `#${tagLabel}`
@@ -132,8 +132,8 @@ export function buildBaseRecommendPool({
         {
           id: `pool:${userId}`,
           userId,
-          name: String(u.displayName || u.contactName || handle || "VLUÉ 회원").trim(),
-          subtitle: handle ? `@${handle}` : "주소록 · VLUÉ 회원",
+          name: String(u.displayName || u.contactName || handle || "VLUE 회원").trim(),
+          subtitle: handle ? `@${handle}` : "주소록 · VLUE 회원",
           phone,
           phoneDisplay: phone ? formatLetteringPhoneDisplay(phone) : "",
           avatarUrl: pickPeerProfileAvatar(u.photoUrl, u.avatarUrl, u.profilePhotoUrl),
@@ -156,7 +156,7 @@ export function buildBaseRecommendPool({
         {
           id: `pool:${userId}`,
           userId,
-          name: String(f.cardName || f.name || "VLUÉ 회원").trim(),
+          name: String(f.cardName || f.name || "VLUE 회원").trim(),
           subtitle: [f.cardOrg, f.cardTitle].filter(Boolean).join(" · ") || "추천",
           phone,
           phoneDisplay: phone ? formatLetteringPhoneDisplay(phone) : "",
@@ -309,7 +309,7 @@ export async function loadFollowShowcaseLists({
 
   let trendingHits = [];
   try {
-    const trendRes = await searchShowcaseByTag("#VLUÉ", { mode: "hashtag" });
+    const trendRes = await searchShowcaseByTag("#VLUE", { mode: "hashtag" });
     if (trendRes.ok) trendingHits = trendRes.items || [];
   } catch {
     /* ignore */

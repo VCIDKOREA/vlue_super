@@ -161,8 +161,8 @@ function PhoneCertBadge({ className = "" }) {
   return (
     <span
       className={`ldr-phone-cert-mark${className ? ` ${className}` : ""}`.trim()}
-      title="VLUÉ 인증 번호"
-      aria-label="VLUÉ 인증 번호"
+      title="VLUE 인증 번호"
+      aria-label="VLUE 인증 번호"
     >
       <Check className="ldr-phone-cert-mark__check" strokeWidth={3.2} aria-hidden />
     </span>
@@ -318,7 +318,7 @@ function isCeoOwnerCard(card) {
 
 /**
  * 등록한 회사 로고 URL
- * - CEO: 1번 캡처 VLUÉ 공식 로고 (업로드 PNG 대신)
+ * - CEO: 1번 캡처 VLUE 공식 로고 (업로드 PNG 대신)
  * - 그 외: 업로드 로고 (프로필·워터마크 동일 소스)
  */
 function resolveCardLogoUrl(card) {
@@ -331,7 +331,7 @@ function resolveCardLogoUrl(card) {
 
 /**
  * 중앙 위조방지 워터마크.
- * 유료·일반 회원은 항상 VLUÉ 로고. 회사 로고·프로필 사진으로 바꾸지 않는다.
+ * 유료·일반 회원은 항상 VLUE 로고. 회사 로고·프로필 사진으로 바꾸지 않는다.
  * B2B 대표가 등록한 누끼 PNG 가 있을 때만 그 파일로 바꾼다.
  */
 function CompanyLogoWatermark({ card }) {
@@ -523,7 +523,7 @@ function ProfileHero({ card, incomingNumber = "" }) {
           {cyanBadge ? (
             <span className="ldr-hero__badge ldr-hero__badge--inline">
               <VlueCyanVerifiedSeal size={14} />
-              VLUÉ 인증
+              VLUE 인증
             </span>
           ) : null}
           {identityCopy}
@@ -553,7 +553,7 @@ function ProfileHero({ card, incomingNumber = "" }) {
         {cyanBadge ? (
           <span className="ldr-hero__badge">
             <VlueCyanVerifiedSeal size={14} />
-            VLUÉ 인증
+            VLUE 인증
           </span>
         ) : null}
       </div>

@@ -5,7 +5,7 @@ import AnsimPatchButton from "./AnsimPatchButton.jsx";
 import SecurityNewsFeed from "./SecurityNewsFeed.jsx";
 
 /**
- * [VLUÉ] 메인 홈 화면 개편 구조:
+ * [VLUE] 메인 홈 화면 개편 구조:
  * 1. 상단 검색바 (#해시태그 · @아이디 · 상호 검색)
  * 2. 쇼케이스 프로필 미리보기 (VCID KOREA Showcase)
  * 3. 추천 스폰서 세로 AD 영역 (최대 6개 좌우 스와이프 캐러셀 & 브랜드 타겟팅, 일일 1회/24시간 캐싱 로테이션)

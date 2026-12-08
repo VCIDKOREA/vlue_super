@@ -107,7 +107,7 @@ export default function AgencyDcpMiniPopup({
   return createPortal(
     <div className="agency-dcp-mini-layer" data-dcp-popup={variant}>
       <CompanionMiniCase
-        brandText={expired ? "VLUÉ · 인증 만료" : abnormal ? "VLUÉ DCP · 비정상" : "VLUÉ DCP"}
+        brandText={expired ? "VLUE · 인증 만료" : abnormal ? "VLUE DCP · 비정상" : "VLUE DCP"}
         expandOnTap={false}
         locked={abnormal || expired}
         customBody={stack}

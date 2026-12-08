@@ -129,7 +129,7 @@ export function refreshSafetyPatchBrief() {
   }).then(readJson);
 }
 
-/** 쿠팡 제휴 링크를 연 뒤 VLUÉ로 돌아온다. */
+/** 쿠팡 제휴 링크를 연 뒤 VLUE로 돌아온다. */
 export function openCoupangAffiliateSession(url = COUPANG_AFFILIATE_URL) {
   const native = typeof window !== "undefined" ? window.Android || window.VlueLettering : null;
   if (native && typeof native.openAffiliateAndReturn === "function") {

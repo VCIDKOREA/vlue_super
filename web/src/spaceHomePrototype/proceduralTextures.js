@@ -97,7 +97,7 @@ export function createTvSampleCanvas(size = 512) {
   ctx.fillRect(0, 0, size, size);
   ctx.fillStyle = "rgba(94,196,200,0.9)";
   ctx.font = "bold 42px sans-serif";
-  ctx.fillText("VLUÉ LIVE", 120, 230);
+  ctx.fillText("VLUE LIVE", 120, 230);
   ctx.fillStyle = "rgba(255,255,255,0.65)";
   ctx.font = "22px sans-serif";
   ctx.fillText("Sample Preview · Prototype", 110, 280);

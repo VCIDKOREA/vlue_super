@@ -214,7 +214,7 @@ export async function resolvePublicShowcaseByPhone(phoneRaw) {
     authCycleEndAt: exportSnap?.authCycleEndAt || null,
     authPaidAt: exportSnap?.authPaidAt || null,
     cycleEndAt: exportSnap?.authCycleEndAt || null,
-    verificationItems: ["VLUÉ 인증"],
+    verificationItems: ["VLUE 인증"],
     showcaseStyle
   });
 

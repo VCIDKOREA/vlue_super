@@ -142,7 +142,7 @@ export function consumeSocialOAuthReturn() {
       success: true,
       provider,
       linkOnly: true,
-      message: `${label} 계정이 VLUÉ에 연동되었습니다. 다음부터 간편 로그인을 사용할 수 있습니다.`
+      message: `${label} 계정이 VLUE에 연동되었습니다. 다음부터 간편 로그인을 사용할 수 있습니다.`
     };
   }
 

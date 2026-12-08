@@ -134,7 +134,7 @@ object CardLookupRepository {
             e164,
             CardLookupResult(
                 matched = true,
-                /* 안심 저장·디렉터리 ≠ VLUÉ 회원 인증 */
+                /* 안심 저장·디렉터리 ≠ VLUE 회원 인증 */
                 verified = false,
                 displayName = name,
                 rawJson = json
@@ -239,7 +239,7 @@ object CardLookupRepository {
         val e164 = CardLookupBridge.normalizeKr(rawNumber) ?: rawNumber
         return JSONObject()
             .put("matched", true)
-            /* 공공 디렉터리·안심 저장은 신뢰 경로이지 VLUÉ 회원 인증이 아님 */
+            /* 공공 디렉터리·안심 저장은 신뢰 경로이지 VLUE 회원 인증이 아님 */
             .put("is_verified", false)
             .put("vlue_verified_badge", false)
             .put("source", "public_directory_local")
@@ -381,7 +381,7 @@ object CardLookupRepository {
         }
     }
 
-    /** 발신 폰에서 원격·악성앱이 실행 중일 때 — 수신 VLUÉ 회원이 비정상을 볼 수 있게 보고 */
+    /** 발신 폰에서 원격·악성앱이 실행 중일 때 — 수신 VLUE 회원이 비정상을 볼 수 있게 보고 */
     fun reportOutgoingCallPath(context: Context, reasons: List<String>) {
         if (reasons.isEmpty()) return
         val token = LetteringPrefs.getAccessToken(context)

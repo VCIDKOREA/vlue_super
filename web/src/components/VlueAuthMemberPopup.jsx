@@ -39,11 +39,11 @@ export default function VlueAuthMemberPopup({
         <article className="vlue-auth-member-popup">
           <p className="vlue-auth-member-popup__badge">경로 검증 · 정상</p>
           <p className="vlue-auth-member-popup__msg">
-            VLUÉ 인증 회원으로 확인되었습니다. 공개 설정된 디지털인증명함·쇼케이스가 없습니다.
+            VLUE 인증 회원으로 확인되었습니다. 공개 설정된 디지털인증명함·쇼케이스가 없습니다.
           </p>
           <h1 id="vlue-auth-member-popup-title" className="vlue-auth-member-popup__name">
             <span>{title}</span>
-            {cyanBadge ? <VlueCyanVerifiedSeal size={16} title="VLUÉ 인증" /> : null}
+            {cyanBadge ? <VlueCyanVerifiedSeal size={16} title="VLUE 인증" /> : null}
           </h1>
           <p className="vlue-auth-member-popup__phone">
             <Phone size={16} aria-hidden />

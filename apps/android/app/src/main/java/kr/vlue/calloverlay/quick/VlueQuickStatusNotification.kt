@@ -29,7 +29,7 @@ object VlueQuickStatusNotification {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "VLUÉ 빠른 실행",
+            "VLUE 빠른 실행",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "홈·DCC·가족위치·안심패치 바로가기 및 레터링 상태"
@@ -56,9 +56,9 @@ object VlueQuickStatusNotification {
             !overlayOk ->
                 "표시 권한 필요" to "다른 앱 위 표시 권한을 허용해 주세요"
             letteringOn ->
-                "VLUÉ 레터링 통화 감지 중" to "수신·발신 시 쇼케이스를 표시합니다"
+                "VLUE 레터링 통화 감지 중" to "수신·발신 시 쇼케이스를 표시합니다"
             else ->
-                "VLUÉ 빠른 실행" to "레터링을 켜면 수신·발신 시 쇼케이스를 표시합니다"
+                "VLUE 빠른 실행" to "레터링을 켜면 수신·발신 시 쇼케이스를 표시합니다"
         }
     }
 

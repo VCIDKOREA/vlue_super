@@ -247,7 +247,7 @@ object FamilyProtectionNotificationHelper {
     ) {
         val app = context.applicationContext
         ensureChannel(app)
-        val safeTitle = title.ifBlank { "VLUÉ" }
+        val safeTitle = title.ifBlank { "VLUE" }
         val multiBody = formatInviteBodyLines(body.ifBlank { title })
         val contentPi =
             VlueNotificationWake.activityPendingIntent(app, (tag ?: "family-alert").hashCode()) {

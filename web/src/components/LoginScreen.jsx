@@ -22,7 +22,7 @@ const REMEMBER_KEY = "vlue_remember_login";
 /**
  * 앱 최초 진입용 로그인 화면 (3원화 UI + 화면 전환 UX + 소셜 로그인 예외 처리)
  * 1) [최초 회원가입 (본인인증)] (1순위 - 메인 CTA) -> 전체 화면 전환 (Page Navigation)
- * 2) [VLUÉ 전용 로그인] (2순위 - 보조 버튼) -> 중앙 팝업 모달 (Center Pop-up Dialog)
+ * 2) [VLUE 전용 로그인] (2순위 - 보조 버튼) -> 중앙 팝업 모달 (Center Pop-up Dialog)
  * 3) [SNS 간편로그인] (3순위 - 세컨더리 영역) -> 중앙 팝업 모달 / Bottom Sheet
  * + 미가입 유저 간편로그인 실패 시 안내 토스트 + 최상단 가입 버튼 Shake/Pulse 포커스 애니메이션
  */
@@ -52,7 +52,7 @@ function LoginScreen({
   /** 공식계정 로그인 모달에서 SNS 차단 */
   const [officialLoginOpen, setOfficialLoginOpen] = useState(false);
 
-  // 모달 상태 (VLUÉ 전용 로그인 모달 & SNS 간편로그인 모달)
+  // 모달 상태 (VLUE 전용 로그인 모달 & SNS 간편로그인 모달)
   const [vlueLoginModalOpen, setVlueLoginModalOpen] = useState(false);
   const [snsModalOpen, setSnsModalOpen] = useState(false);
 
@@ -75,7 +75,7 @@ function LoginScreen({
   const [deviceEmailCode, setDeviceEmailCode] = useState("");
   const [deviceEmailHint, setDeviceEmailHint] = useState("");
   const [deviceConflict, setDeviceConflict] = useState(null);
-  const brandName = isVlueKidsApp() ? "VLUÉ Kids" : "VLUÉ";
+  const brandName = isVlueKidsApp() ? "VLUE Kids" : "VLUE";
 
   // 계정 복구 리다이렉트 진입 확인
   useEffect(() => {
@@ -345,12 +345,12 @@ function LoginScreen({
                 <span>가입된 계정이 없습니다</span>
               </div>
               <p className="mt-1 text-[11.5px] leading-relaxed text-blue-800">
-                VLUÉ는 안전한 연결을 위해 최초 1회 <strong>본인인증 가입</strong>이 필수입니다. 아래 버튼을 눌러 회원가입을 완료해 주세요.
+                VLUE는 안전한 연결을 위해 최초 1회 <strong>본인인증 가입</strong>이 필수입니다. 아래 버튼을 눌러 회원가입을 완료해 주세요.
               </p>
             </div>
           )}
 
-          {/* VLUÉ 브랜드 헤더 */}
+          {/* VLUE 브랜드 헤더 */}
           <div className="flex w-full flex-col items-center px-1">
             <img
               src={VLUE_BRAND_LOGO}
@@ -463,10 +463,10 @@ function LoginScreen({
                         />
                       </svg>
                     </span>
-                    <span>VLUÉ 전용 로그인</span>
+                    <span>VLUE 전용 로그인</span>
                   </button>
                   <p className="mt-1.5 text-center text-[11px] font-normal leading-tight text-slate-500 [word-break:keep-all]">
-                    가입 완료된 VLUÉ 아이디 · 비밀번호로 로그인
+                    가입 완료된 VLUE 아이디 · 비밀번호로 로그인
                   </p>
                 </div>
 
@@ -532,7 +532,7 @@ function LoginScreen({
               <>
                 <div className="w-full rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2.5 text-center text-[11.5px] font-medium leading-relaxed text-amber-950 [word-break:keep-all]">
                   공식계정은 카카오·구글·네이버·인스타그램 SNS 연동을 사용할 수 없습니다.
-                  신청서 제출 후 VLUÉ 관리자 승인이 필요합니다.
+                  신청서 제출 후 VLUE 관리자 승인이 필요합니다.
                 </div>
                 <div className="w-full">
                   <button
@@ -567,12 +567,12 @@ function LoginScreen({
 
         {/* 카피라이트 */}
         <p className="shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center text-[11px] font-medium leading-snug text-slate-400">
-          © 2026 VLUÉ Inc. · VCID KOREA
+          © 2026 VLUE Inc. · VCID KOREA
         </p>
       </div>
 
       {/* ============================================================== */}
-      {/* 2) [VLUÉ 전용 로그인] 중앙 팝업 모달 (Center Pop-up Dialog)      */}
+      {/* 2) [VLUE 전용 로그인] 중앙 팝업 모달 (Center Pop-up Dialog)      */}
       {/* ============================================================== */}
       {vlueLoginModalOpen ? (
         <div
@@ -592,7 +592,7 @@ function LoginScreen({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h2 id="vlue-login-modal-title" className="text-[17px] font-bold text-slate-900">
-                  {officialLoginOpen ? "공식계정 로그인" : "VLUÉ 전용 로그인"}
+                  {officialLoginOpen ? "공식계정 로그인" : "VLUE 전용 로그인"}
                 </h2>
                 <p className="text-[11.5px] text-slate-500 mt-0.5">
                   {officialLoginOpen

@@ -253,7 +253,7 @@ export async function resolveVlueShowcasePeer(input = {}) {
         authCycleEndAt,
         authPaidAt,
         cycleEndAt: authCycleEndAt,
-        verificationItems: ["VLUÉ 인증"],
+        verificationItems: ["VLUE 인증"],
         showcaseStyle
       });
 

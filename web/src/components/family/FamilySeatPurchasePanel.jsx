@@ -164,7 +164,7 @@ export default function FamilySeatPurchasePanel({ onComplete }) {
       if (window.Kakao?.Share?.sendDefault) {
         window.Kakao.Share.sendDefault({
           objectType: "text",
-          text: `${name || "가족"}님, VLUÉ 가족보호 초대 링크입니다.\n${url}`,
+          text: `${name || "가족"}님, VLUE 가족보호 초대 링크입니다.\n${url}`,
           link: { mobileWebUrl: url, webUrl: url }
         });
         return;
@@ -315,7 +315,7 @@ export default function FamilySeatPurchasePanel({ onComplete }) {
             <div key={i} className="rounded-lg bg-white px-3 py-2 text-[12px] text-slate-700">
               <strong>{inv.name || "가족"}</strong> · {inv.phone}
               {inv.isVlueMember ? (
-                <p className="mt-0.5 text-emerald-700">VLUÉ 회원 — 앱 푸시·인앱 알림으로 초대 전송</p>
+                <p className="mt-0.5 text-emerald-700">VLUE 회원 — 앱 푸시·인앱 알림으로 초대 전송</p>
               ) : (
                 <div className="mt-1">
                   <p className="text-amber-800">비회원 — 보호 웹 링크를 카카오톡으로 전달해 주세요.</p>

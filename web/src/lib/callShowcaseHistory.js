@@ -87,7 +87,7 @@ const DEMO_ENTRIES = [
       name: "지연",
       displayName: "지연",
       title: "마케터",
-      organization: "VLUÉ 파트너스",
+      organization: "VLUE 파트너스",
       phone: "010-7777-8888",
       membershipTier: "paid",
       photoUrl: AVATAR_JIYEON,
@@ -95,7 +95,7 @@ const DEMO_ENTRIES = [
       companyIntro: "브랜드 성장과 인증 커뮤니케이션",
       website: "https://vlue.partners",
       email: "jiyeon@vlue.partners",
-      verificationItems: ["VLUÉ 본인인증", "사업자 확인", "마케터 경력 5년"]
+      verificationItems: ["VLUE 본인인증", "사업자 확인", "마케터 경력 5년"]
     },
     showcaseSnapshot: baseStyle({
       styleType: "certificate",

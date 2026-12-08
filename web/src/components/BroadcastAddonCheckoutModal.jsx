@@ -89,7 +89,7 @@ export default function BroadcastAddonCheckoutModal({
           amount,
           billingCycle,
           merchantUid: merchant_uid,
-          name: `VLUÉ DCC 추가 (1개월)`,
+          name: `VLUE DCC 추가 (1개월)`,
           buyerName: localStorage.getItem("vlue_legal_name") || undefined,
           buyerTel
         });

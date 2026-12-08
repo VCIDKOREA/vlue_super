@@ -215,7 +215,7 @@ class CallOverlayService : Service() {
     /** 발신: 상대 응답(STATE_ACTIVE / notifyConnected) 후에만 true — 다이얼 OFFHOOK 만으로는 Showcase 금지 */
     private var remoteConnected: Boolean = false
     /**
-     * 발신: 중앙 VLUÉ 로고 탭 후에만 팝업/쇼케이스 자동 경로 허용 (규격 §3b).
+     * 발신: 중앙 VLUE 로고 탭 후에만 팝업/쇼케이스 자동 경로 허용 (규격 §3b).
      * 수신은 항상 무시(정책이 incoming 을 즉시 허용).
      */
     private var outgoingExpandRequestedByUser: Boolean = false
@@ -2519,7 +2519,7 @@ class CallOverlayService : Service() {
             }
             /*
              * 링잉 시작 이후 InCallActivity 가 resume 됐다 = 삼성 **풀 전화 UI**.
-             * VLUÉ 전면·전화앱 task 잔존으로 미니(BELOW=화면 중앙)로 오판하지 않도록 TOP 확정.
+             * VLUE 전면·전화앱 task 잔존으로 미니(BELOW=화면 중앙)로 오판하지 않도록 TOP 확정.
              * 미니 수신 팝업(HUN)은 InCallActivity 를 띄우지 않는다.
              */
             if (ForegroundPackageProbe.fullInCallResumedSince(this, ringingSinceWallMs)) {
@@ -2547,7 +2547,7 @@ class CallOverlayService : Service() {
                     OverlayContext.COMPACT_INCOMING
             }.let { resolved ->
                 /*
-                 * VLUÉ 전면 + 전체 InCall task/resume 아님 → 미니(BELOW).
+                 * VLUE 전면 + 전체 InCall task/resume 아님 → 미니(BELOW).
                  * resumed 가 InCallActivity 이면 풀 UI(TOP) 유지.
                  */
                 if (ourApp &&
@@ -3786,7 +3786,7 @@ class CallOverlayService : Service() {
         val lp: FrameLayout.LayoutParams
         if (currentOutgoing) {
             if (outgoingExpandRequestedByUser) return
-            /* 발신 탭로고 — 원형 VLUÉ 마크 + 위쪽 라벨 (웹 OutgoingCallLogo 와 같은 구성) */
+            /* 발신 탭로고 — 원형 VLUE 마크 + 위쪽 라벨 (웹 OutgoingCallLogo 와 같은 구성) */
             val col = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -3814,7 +3814,7 @@ class CallOverlayService : Service() {
             )
             col.addView(
                 TextView(this).apply {
-                    text = "VLUÉ"
+                    text = "VLUE"
                     setTextColor(Color.WHITE)
                     textSize = 15f
                     typeface = Typeface.DEFAULT_BOLD
@@ -5316,7 +5316,7 @@ class CallOverlayService : Service() {
         )
     }
 
-    /** 좌/우 동일 크롬 — 화면 밖 VLUÉ 탭 */
+    /** 좌/우 동일 크롬 — 화면 밖 VLUE 탭 */
     private fun buildBigPushPeekTab(): FrameLayout {
         val tab = FrameLayout(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
@@ -6291,7 +6291,7 @@ class CallOverlayService : Service() {
         }
     }
 
-    /** 발신: 중앙 VLUÉ 로고 — 작은 창만 (시스템 종료 버튼 터치 통과) */
+    /** 발신: 중앙 VLUE 로고 — 작은 창만 (시스템 종료 버튼 터치 통과) */
     private fun buildOutgoingLogoLayoutParams(): WindowManager.LayoutParams {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY

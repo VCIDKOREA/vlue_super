@@ -41,7 +41,7 @@ export function userHasVerifiedBadge(user) {
 }
 
 /** 지도 HtmlIcon 등 React 밖용 시안 인증 씰 SVG */
-export function verifiedSealSvgHtml(size = 12, title = "VLUÉ 유료 인증") {
+export function verifiedSealSvgHtml(size = 12, title = "VLUE 유료 인증") {
   const s = Math.max(10, Math.min(24, Number(size) || 12));
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:-2px;flex-shrink:0;margin-left:3px" role="img" aria-label="${title}"><title>${title}</title><path d="${SEAL_PATH}" fill="#00d2ff"/><path d="${CHECK_PATH}" fill="#ffffff"/></svg>`;
 }
@@ -58,7 +58,7 @@ export default function UserBadgeLabel({
   className = "",
   nameClassName = "",
   gapClassName = "gap-0.5",
-  title = "VLUÉ 유료 인증",
+  title = "VLUE 유료 인증",
   as: Tag = "span",
   children = null
 }) {

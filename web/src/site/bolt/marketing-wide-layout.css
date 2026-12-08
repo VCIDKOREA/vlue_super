@@ -124,7 +124,7 @@
   }
 }
 
-/* 네비 — VLUÉ메일 / AI엑셀 간격 (데스크탑 xl 이상만 가로 메뉴) */
+/* 네비 — VLUE메일 / AI엑셀 간격 (데스크탑 xl 이상만 가로 메뉴) */
 @media (min-width: 1280px) {
   [data-vlue-site="marketing"] .mkt-nav-items {
     display: flex;
@@ -175,7 +175,7 @@
 [data-vlue-site="marketing"] .mkt-nav-logo-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 [data-vlue-site="marketing"] .mkt-nav-logo-mark {

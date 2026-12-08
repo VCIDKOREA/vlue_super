@@ -60,11 +60,11 @@ function readPointerPoint(e, prev) {
 }
 
 /**
- * 발신 통화 — BigPush 대신 화면 상하좌우 정중앙 VLUÉ 로고(흰 테두리).
+ * 발신 통화 — BigPush 대신 화면 상하좌우 정중앙 VLUE 로고(흰 테두리).
  * 탭 시 눈 깜빡임 후 네이티브 expandOutgoingShowcase.
  *
  * 텍스트는 **로고 상단**에만 표시한다 (하단 「연결중...」 삭제).
- *  - VLUÉ DB 상호/이름 · 저장된 연락처 이름/상호
+ *  - VLUE DB 상호/이름 · 저장된 연락처 이름/상호
  *  - 미등록/모르는 번호 → 「탭하여 정보확인」
  * 호스트가 `label` 을 주입하고, 비어 있으면 「탭하여 정보확인」.
  */
@@ -212,7 +212,7 @@ export default function OutgoingCallLogo({
             <VlueCyanVerifiedSeal
               size={12}
               className="outgoing-call-logo__badge"
-              title="VLUÉ 인증"
+              title="VLUE 인증"
             />
           ) : null}
         </span>

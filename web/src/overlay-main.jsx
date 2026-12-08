@@ -55,7 +55,7 @@ class OverlayErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     const text = `${error?.stack || error} ${info?.componentStack || ""}`;
-    console.error("[VLUÉ overlay]", error, info);
+    console.error("[VLUE overlay]", error, info);
     try {
       window.Android?.logJsError?.(`overlay-boundary ${text}`);
     } catch {

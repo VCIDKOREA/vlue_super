@@ -149,8 +149,8 @@ function composeReason(input: {
   knownName: string;
 }) {
   const bits: string[] = [];
-  if (input.reportPhishing > 0) bits.push("VLUÉ에 스미싱·사기 신고 이력이 있는 번호");
-  else if (input.reportTotal > 0) bits.push("VLUÉ 신고 이력이 있는 번호");
+  if (input.reportPhishing > 0) bits.push("VLUE에 스미싱·사기 신고 이력이 있는 번호");
+  else if (input.reportTotal > 0) bits.push("VLUE 신고 이력이 있는 번호");
   if (input.impersonation && input.band === "mobile") {
     bits.push("기관·택배·금융 안내를 일반 010 번호로 보냈습니다");
   } else if (input.impersonation && input.band === "international") {
