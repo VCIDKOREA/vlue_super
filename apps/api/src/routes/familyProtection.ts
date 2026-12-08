@@ -111,7 +111,8 @@ familyProtectionRoutes.post("/seats/bind-drafts", requireUserHeader, async (c) =
     const need = Math.max(0, n - Number(current.activeFamilySlots || 0));
     let seats = current;
     if (need > 0) {
-      seats = await upsertSeatCounts(me, { activeDelta: need });
+      await upsertSeatCounts(me, { activeDelta: need });
+      seats = await getFamilyProtectionSlots(me);
     }
     const drafts = Array.isArray(body.drafts)
       ? body.drafts.map((d) => ({ name: String(d.name || ""), phone: String(d.phone || "") }))
